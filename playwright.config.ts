@@ -32,7 +32,7 @@ export const shared = defineConfig({
 // The specs that take screenshots or race a real-time window (a 200 to 400 ms ease or click window): they run on one
 // worker, as the desktop and phone projects, whose names the screenshots and the specs' skips read. The rest run in
 // parallel, as the -parallel projects: `npm run e2e` runs both sets, one after the other
-const SERIAL = /[\\/](dimension|graph-floats|graph-interaction|graph|graph3d|legend|parts|relationships|sample|workbench)\.spec\.ts$/;
+const SERIAL = /[\\/](density|dimension|graph-floats|graph-interaction|graph|graph3d|legend|parts|relationships|sample|workbench)\.spec\.ts$/;
 // The performance check and the ladder report run only through `npm run e2e:perf` and `npm run e2e:ladder`
 const PERF = ["**/perf.spec.ts", "**/ladder.spec.ts"];
 
