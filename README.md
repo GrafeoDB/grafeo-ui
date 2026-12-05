@@ -3,8 +3,8 @@
 React parts for the Grafeo apps: the workbench shell, the query editor, the graph view in 2D and 3D, results, the inspector, label styling, the IDE panels and full-page screens. Every part follows the Grafeo design in dark and light, from one set of design tokens. In both themes its text passes WCAG AA contrast (4.5:1).
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.3.4/docs/workbench-light.png">
-  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.3.4/docs/workbench-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/workbench-light.png">
+  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/workbench-dark.png">
 </picture>
 
 ## Install
