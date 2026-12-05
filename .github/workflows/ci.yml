@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # 22.18 or later: it runs the TypeScript in scripts/ and eslint.config.ts as is
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: End-to-end, ${{ matrix.set }} (behaviour; screenshots as artifact)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # parallel: 4 workers; serial: the screenshot and timing specs, on 1 worker (playwright.config.ts)
+        set: [parallel, serial]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # 22.18 or later: it runs the TypeScript in scripts/ and eslint.config.ts as is
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chrome
+        run: npx playwright install --with-deps chrome
+      # The baselines are Windows renders and are compared locally. Here every screenshot is written
+      # fresh (Linux renders) instead of compared, so the behaviour tests still run and the images
+      # come out as an artifact to look at.
+      - name: Run Playwright
+        run: npm run e2e:${{ matrix.set }} -- --update-snapshots=all
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.set }}
+          path: |
+            tests/e2e/__screenshots__
+            test-results
+          if-no-files-found: ignore

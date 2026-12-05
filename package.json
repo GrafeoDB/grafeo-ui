@@ -1,0 +1,132 @@
+{
+  "name": "@grafeo-db/ui",
+  "version": "0.3.4",
+  "description": "Shared React parts for the Grafeo apps: graph view, query editor, results, inspector and app shell.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sample": {
+      "types": "./dist/types/sample/index.d.ts",
+      "import": "./dist/sample.js"
+    },
+    "./headless": {
+      "types": "./dist/types/headless/index.d.ts",
+      "import": "./dist/headless.js"
+    },
+    "./testing": {
+      "types": "./dist/types/testing/index.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./brand/*": "./dist/brand/*"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  },
+  "files": [
+    "dist",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "dev": "vite demo --config vite.config.ts",
+    "build": "vite build && tsc -p tsconfig.build.json && node scripts/check-types.ts",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "npm run e2e:parallel && npm run e2e:serial",
+    "e2e:parallel": "playwright test --project=desktop-parallel --project=phone-parallel --workers=4",
+    "e2e:serial": "playwright test --project=desktop --project=phone --workers=1",
+    "e2e:perf": "playwright test -c playwright.perf.config.ts",
+    "e2e:ladder": "playwright test -c playwright.ladder.config.ts",
+    "sync-tokens": "node scripts/sync-design-tokens.ts"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "error"
+    }
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "kosmeo": "^0.2.0",
+    "@lezer/highlight": "^1.2.5",
+    "@sigma/node-border": "^4.0.0",
+    "@ui-sdk/core": "0.1.0-beta.17",
+    "@ui-sdk/react": "0.1.0-beta.17",
+    "graphology": "^0.26.0",
+    "graphology-layout": "^0.6.1",
+    "sigma": "4.0.6",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "29.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "typescript-eslint": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/eslint-plugin": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/parser": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/type-utils": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/utils": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/project-service": {
+      "typescript": "$typescript"
+    },
+    "@typescript-eslint/tsconfig-utils": {
+      "typescript": "$typescript"
+    }
+  }
+}

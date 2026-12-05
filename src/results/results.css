@@ -1,0 +1,386 @@
+/* The results panel: header, warnings strip, table, JSON and plan. */
+
+.gu-results {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--gu-surface);
+  color: var(--gu-foreground);
+}
+
+.gu-results[data-collapsed="true"],
+.gu-results-hidden {
+  height: auto;
+}
+
+.gu-results-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.gu-results .gu-eyebrow,
+.gu-results-header .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-results-spacer {
+  flex: 1;
+}
+
+.gu-results-tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.gu-results-tabs button {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1 var(--gu-font-ui);
+  cursor: pointer;
+}
+
+.gu-results-tabs button:hover {
+  color: var(--gu-foreground);
+}
+
+.gu-results-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--gu-foreground);
+  color: var(--gu-foreground);
+}
+
+.gu-results-meta {
+  flex: none;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-results-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  cursor: pointer;
+}
+
+.gu-results-toggle:hover {
+  background: var(--gu-muted);
+}
+
+/* Copy CSV and Copy JSON: the shared small button */
+.gu-results-copy {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* Every label in one cell: the button is as wide as its longest label, the unseen ones keep their room */
+.gu-results-copy-labels {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.gu-results-copy-labels > * {
+  grid-area: 1 / 1;
+}
+
+.gu-results-copy-labels > [aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.gu-results-tabs button:focus-visible,
+.gu-results-toggle:focus-visible,
+.gu-warnings-head:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-results-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* An app's view in place of the tabs: it scrolls, in the panel's side margins */
+.gu-results-view {
+  overflow: auto;
+  padding: 0 12px;
+}
+
+/* A panel with no control of its own is a tab stop (the tabs pattern): the focus ring sits inside its edge */
+.gu-results-body:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-results-scroll {
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+/* A browser makes a scroll box without a control a tab stop: it gets the token ring, inside its edge */
+.gu-results-scroll:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+/* The table */
+.gu-results-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  font: 400 13px/1.45 var(--gu-font-ui);
+}
+
+.gu-results-table th {
+  position: sticky;
+  top: 0;
+  max-width: 28ch;
+  height: 28px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+  color: var(--gu-muted-foreground);
+  font: 500 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gu-results-table td {
+  max-width: 36ch;
+  height: 28px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--gu-border);
+  white-space: nowrap;
+}
+
+.gu-results-table tbody tr:hover td {
+  background: var(--gu-muted);
+}
+
+.gu-cell-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gu-cell-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A node cell that selects its node: the same row, as a plain button */
+.gu-cell-node-button {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-box);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A relationship's type as a button: a 24px target in the 28px row, its text level with the row's */
+.gu-cell-edge-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-box);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.gu-cell-node-button:hover .gu-cell-text,
+.gu-cell-edge-button:hover .gu-cell-text {
+  text-decoration: underline;
+  text-decoration-color: var(--gu-muted-foreground);
+  text-underline-offset: 2px;
+}
+
+.gu-cell-node-button:focus-visible,
+.gu-cell-edge-button:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-cell-node .gu-label-chip {
+  flex: none;
+  max-width: 14ch;
+}
+
+.gu-cell-edge .gu-cell-text,
+.gu-cell-null {
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-cell-null {
+  color: var(--gu-muted-foreground);
+}
+
+.gu-results-table td.gu-cell-num,
+.gu-results-table td.gu-cell-mono {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-results-table td.gu-cell-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gu-results-limit {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+/* JSON and plan */
+.gu-results-pre {
+  margin: 0;
+  padding: 12px;
+  font: 400 12px/1.5 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  tab-size: 2;
+  white-space: pre;
+}
+
+/* The warnings strip */
+/* The strip's list shows about 8 warnings, then scrolls, and the strip takes at most half the panel, so a long list
+   never pushes the table out (at the shell's 210px, 8 rows and the header would) */
+.gu-warnings {
+  /* A row is a line of its message and its padding; 1lh resolves on the list, whose line height the rows take */
+  --gu-warning-pad: 2px;
+  --gu-warning-row: calc(1lh + 2 * var(--gu-warning-pad));
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 50%;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+}
+
+.gu-warnings-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--gu-foreground);
+  font: inherit;
+  text-align: left;
+}
+
+button.gu-warnings-head {
+  cursor: pointer;
+}
+
+.gu-warnings .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-warn-icon {
+  flex: none;
+  color: var(--gu-status-warn);
+}
+
+.gu-warnings-count {
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-warnings-list {
+  /* The cap counts rows only, not the padding under them */
+  box-sizing: content-box;
+  max-height: calc(8 * var(--gu-warning-row));
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 12px 6px;
+  list-style: none;
+}
+
+.gu-warning {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: var(--gu-warning-pad) 0;
+}
+
+.gu-warning .gu-warn-icon {
+  align-self: center;
+}
+
+.gu-warning-message {
+  min-width: 0;
+  color: var(--gu-foreground);
+  overflow-wrap: anywhere;
+}
+
+.gu-warning-code {
+  flex: none;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-warning-position {
+  margin-left: 8px;
+}
+
+/* On a narrow screen the row count gives way, so Copy CSV stays in view */
+/* A phone: the header keeps the toggle (named Results), the tabs and both copies; the eyebrow and the count go */
+@media (max-width: 480px) {
+  .gu-results-meta,
+  .gu-results-header > .gu-eyebrow {
+    display: none;
+  }
+}

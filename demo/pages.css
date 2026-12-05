@@ -1,0 +1,357 @@
+/* Demo only: the mockup's page details that are not primitives (stats, chips, the token reveal, epoch picks). */
+
+/* The four screens stand one under the other, each at its natural height */
+.demo-tall {
+  height: auto;
+  min-height: 100%;
+}
+
+.demo-pages-screen + .demo-pages-screen {
+  border-top: 1px dashed var(--gu-border-strong);
+}
+
+.demo-pages:not(.demo-pages-one) .gu-page {
+  height: auto;
+  overflow: visible;
+}
+
+.demo-pages-one {
+  min-height: 0;
+}
+
+.demo-pages-one .demo-pages-screen {
+  height: 100%;
+}
+
+/* A refused list fills the page's body, as in the mockup */
+.demo-pages .gu-data-table-note {
+  min-height: 420px;
+}
+
+.demo-muted {
+  color: var(--gu-muted-foreground);
+}
+
+.demo-link {
+  color: var(--gu-link);
+  font-weight: 500;
+}
+
+.demo-strong {
+  font-weight: 500;
+}
+
+.demo-seq,
+.demo-num {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-seq {
+  color: var(--gu-muted-foreground);
+}
+
+.demo-spacer {
+  flex: 1;
+}
+
+/* Chips */
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+  color: var(--gu-muted-foreground);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  white-space: nowrap;
+}
+
+.gu-page-title .demo-chip {
+  font-weight: 400;
+}
+
+.demo-chip-strong {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.demo-chip-ram,
+.demo-chip-disk,
+.demo-chip-none {
+  color: var(--gu-muted-foreground);
+}
+
+.demo-chip-ram {
+  color: var(--gu-foreground);
+}
+
+.demo-chip-ram::before,
+.demo-chip-disk::before,
+.demo-chip-none::before {
+  content: "";
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.demo-chip-ram::before {
+  background: var(--gu-foreground);
+}
+
+.demo-chip-disk::before {
+  border: 1.5px solid var(--gu-muted-foreground);
+}
+
+.demo-chip-none::before {
+  border: 1.5px dashed var(--gu-muted-foreground);
+}
+
+/* Stats: figures split by hairlines, no boxes */
+/* In a section the last figure gets more room (a date); the wide strip on Databases splits evenly */
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.5fr);
+}
+
+.demo-stats-wide .demo-stats {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.demo-stats + .demo-stats {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--gu-border);
+}
+
+.demo-stats-wide {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.demo-stat {
+  min-width: 0;
+  padding: 0 16px;
+  border-left: 1px solid var(--gu-border);
+}
+
+.demo-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Narrow screens: three figures a row, so a value such as 0.6.2 keeps room to show */
+@media (max-width: 640px) {
+  .demo-stats,
+  .demo-stats-wide .demo-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .demo-stat:nth-child(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+.demo-stat-label {
+  display: block;
+  margin-bottom: 8px;
+  overflow: hidden;
+  color: var(--gu-muted-foreground);
+  font: 500 10.5px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.demo-stat-value {
+  overflow: hidden;
+  font: 500 17px/1.1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-stat-value small {
+  margin-left: 3px;
+  color: var(--gu-muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.demo-stat-date {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.demo-narrow {
+  max-width: 520px;
+}
+
+.demo-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+/* Restore to a point in time */
+.demo-field-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.demo-epoch {
+  width: 140px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-hint {
+  color: var(--gu-muted-foreground);
+  font-size: 12px;
+}
+
+.demo-hint .demo-num {
+  color: var(--gu-foreground);
+}
+
+.demo-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.demo-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 11.5px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  cursor: pointer;
+}
+
+.demo-pick b {
+  color: var(--gu-foreground);
+  font-weight: 400;
+}
+
+.demo-pick:hover,
+.demo-pick-on {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.demo-pick-on {
+  background: var(--gu-selected);
+}
+
+/* Danger zone */
+.demo-danger-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.demo-danger-row p {
+  max-width: 60ch;
+  margin: 0;
+}
+
+/* The token shown once */
+.demo-reveal {
+  margin: 16px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--gu-border-strong);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-background);
+  box-shadow: inset 2px 0 0 var(--gu-primary);
+}
+
+.demo-reveal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.demo-reveal-head strong {
+  font-weight: 600;
+}
+
+.demo-reveal p {
+  margin: 0 0 10px;
+  color: var(--gu-muted-foreground);
+}
+
+.demo-secret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-secret code {
+  display: flex;
+  flex: 0 1 460px;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+  background: var(--gu-surface);
+  font: 400 13px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.demo-reveal .demo-usage {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.demo-usage code {
+  color: var(--gu-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.demo-after-reveal {
+  margin-top: 12px;
+}
+
+/* Saved queries: the first line takes the room left and truncates */
+.demo-saved td:nth-child(1) {
+  max-width: 220px;
+}
+
+.demo-qname {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.demo-saved td:nth-child(3) {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.demo-qline {
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}

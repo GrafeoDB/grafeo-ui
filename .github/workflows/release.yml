@@ -1,0 +1,42 @@
+name: Release
+
+# A version tag (v0.1.0) publishes @grafeo-db/ui to npm through trusted publishing: no token,
+# no provenance (the repo is private). The `npm` environment admits only v* tags.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish @grafeo-db/ui
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # 22.18 or later: it runs the TypeScript in scripts/ and eslint.config.ts as is
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Update npm (trusted publishing needs 11.5.1 or later)
+        run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - name: Check that the tag matches the package version
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match package.json ($version)"
+            exit 1
+          fi
+      - run: npm run lint
+      - run: npm test
+      # prepack builds dist/ again inside npm publish
+      - name: Publish
+        run: bash scripts/npm-publish.sh

@@ -1,0 +1,274 @@
+/* Inspector-tab panels: transaction, stats, import and vector search; the compare table in the results area. */
+
+.gu-panel {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.gu-panel > .gu-eyebrow {
+  margin-bottom: 0;
+}
+
+.gu-panel-state,
+.gu-panel-empty,
+.gu-panel-hint {
+  margin: 0;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gu-panel-form {
+  display: grid;
+  gap: 8px;
+}
+
+.gu-panel-field {
+  display: grid;
+  gap: 4px;
+  font: 500 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-panel-field > span {
+  color: var(--gu-muted-foreground);
+}
+
+.gu-panel-mono {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-panel-number {
+  width: 96px;
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-panel-text {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 120px;
+  padding: 6px 8px;
+  resize: vertical;
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-panel-file {
+  height: auto;
+  padding: 6px 8px;
+}
+
+.gu-panel-outcome p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 400 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-panel-outcome p[data-ok="false"] {
+  color: var(--gu-destructive);
+}
+
+.gu-panel-ran {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--gu-border);
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.4 var(--gu-font-ui);
+  overflow-wrap: anywhere;
+}
+
+/* Kept in the page while empty, as a live region must be, without a box */
+.gu-panel-ran:empty {
+  position: absolute;
+  padding: 0;
+  border: 0;
+}
+
+.gu-panel .gu-state-note {
+  height: auto;
+  padding: 8px 0;
+}
+
+/* ---------- Segmented choice ---------- */
+.gu-choice {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+}
+
+.gu-choice-item {
+  flex: 1;
+  height: var(--gu-density-compact-control);
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--gu-radius-control) - 2px);
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1 var(--gu-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gu-choice-item:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--gu-foreground);
+}
+
+/* As a disabled button; aria-disabled keeps focus, for an option that says why */
+.gu-choice-item:disabled,
+.gu-choice-item[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gu-choice-item[data-pressed] {
+  background: var(--gu-selected);
+  color: var(--gu-foreground);
+}
+
+.gu-choice-item:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* ---------- Transaction log ---------- */
+.gu-tx-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--gu-border);
+}
+
+.gu-tx-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.gu-tx-time {
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-tx-failed {
+  color: var(--gu-destructive);
+  font: 500 11px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.gu-tx-statement {
+  flex-basis: 100%;
+  min-width: 0;
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Stats ---------- */
+.gu-stats {
+  margin: 0;
+  border-top: 1px solid var(--gu-border);
+}
+
+.gu-stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--gu-border);
+  font: 400 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-stats-row dt {
+  color: var(--gu-muted-foreground);
+}
+
+.gu-stats-row dd {
+  margin: 0;
+  text-align: end;
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Compare ---------- */
+.gu-compare-differs {
+  color: var(--gu-destructive);
+  font: 500 11px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.gu-compare-error {
+  color: var(--gu-destructive);
+}
+
+.gu-tx-elapsed {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-stats-meter {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+}
+
+.gu-compare-query {
+  font: 400 12px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  min-width: 14ch;
+  display: inline-block;
+}
+
+.gu-stats-meter::-webkit-meter-bar {
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--gu-border);
+}
+
+.gu-stats-meter::-webkit-meter-optimum-value,
+.gu-stats-meter::-webkit-meter-suboptimum-value,
+.gu-stats-meter::-webkit-meter-even-less-good-value {
+  border-radius: 3px;
+  background: var(--gu-ring);
+}
+
+.gu-stats-meter::-moz-meter-bar {
+  border-radius: 3px;
+  background: var(--gu-ring);
+}
+
+/* A table wider than its area scrolls instead of clipping the Note column */
+.gu-compare-scroll {
+  overflow-x: auto;
+}
+
+.gu-compare-scroll:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}

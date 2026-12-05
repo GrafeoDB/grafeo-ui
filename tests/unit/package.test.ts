@@ -1,0 +1,303 @@
+import { execFileSync, execSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { inflateSync } from "node:zlib";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// The npm page and tarball are public while the repo is private: these tests pin what goes out.
+const root = path.resolve(import.meta.dirname, "../..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+const pkg = JSON.parse(read("package.json"));
+// A Windows drive path: a capital letter, a colon and a slash or backslash (case-sensitive, so "https://" is not one)
+const DRIVE_PATH = /(?<![A-Za-z])[A-Z]:[\\/]/;
+
+/** An 8-bit RGBA PNG's size and pixels (enough of the format for the favicon). */
+function decodePng(png: Buffer) {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  expect([png[24], png[25]], "8-bit RGBA").toEqual([8, 6]);
+  const chunks: Buffer[] = [];
+  for (let at = 8; at < png.length; ) {
+    const length = png.readUInt32BE(at);
+    if (png.toString("latin1", at + 4, at + 8) === "IDAT") chunks.push(png.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * 4;
+  const rows: Uint8Array[] = [];
+  // Undo each row's filter (none, sub, up, average, Paeth)
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const out = new Uint8Array(stride);
+    const up = rows[y - 1] ?? new Uint8Array(stride);
+    for (let i = 0; i < stride; i++) {
+      const a = i >= 4 ? out[i - 4] : 0;
+      const b = up[i];
+      const c = i >= 4 ? up[i - 4] : 0;
+      const p = a + b - c;
+      const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+      const predict = [0, a, b, (a + b) >> 1, paeth][filter];
+      out[i] = (line[i] + predict) & 0xff;
+    }
+    rows.push(out);
+  }
+  return { width, height, pixel: (x: number, y: number) => [...rows[y].subarray(x * 4, x * 4 + 4)] };
+}
+
+describe("package contents", () => {
+  let files: string[] = [];
+  // A build of the source as it is now, made for this run: a dist/ left from older source cannot pass for it. It sits
+  // under node_modules/, so its imports of react and the rest resolve as they will in an app
+  let fresh = "";
+
+  beforeAll(() => {
+    fresh = mkdtempSync(path.join(root, "node_modules", ".gu-build-"));
+    execFileSync(process.execPath, [path.join(root, "node_modules/vite/bin/vite.js"), "build", "--outDir", fresh, "--emptyOutDir", "--logLevel", "error"], {
+      cwd: root,
+      stdio: "pipe",
+    });
+    // The tarball is built from dist/ (prepack builds it on publish): build it when a fresh checkout has none
+    if (!existsSync(path.join(root, "dist/index.js"))) execSync("npm run build", { cwd: root, stdio: "ignore" });
+    const out = execSync("npm pack --dry-run --json --ignore-scripts", { cwd: root, encoding: "utf8" });
+    files = JSON.parse(out)[0].files.map((f: { path: string }) => f.path.replace(/\\/g, "/"));
+  }, 120_000);
+
+  afterAll(() => {
+    if (fresh) rmSync(fresh, { recursive: true, force: true });
+  });
+
+  it("ships the build, its types, the fonts and both font licences", () => {
+    expect(files).toContain("dist/index.js");
+    expect(files).toContain("dist/style.css");
+    expect(files).toContain("dist/types/index.d.ts");
+    expect(files.some((f) => f.endsWith(".woff2"))).toBe(true);
+    expect(files.some((f) => f.endsWith("OFL-instrument-sans.txt"))).toBe(true);
+    expect(files.some((f) => f.endsWith("OFL-jetbrains-mono.txt"))).toBe(true);
+  });
+
+  it("ships the third-party notices the build writes from the production dependencies", async () => {
+    const { thirdPartyNotices } = await import("../../scripts/third-party.ts");
+    expect(readFileSync(path.join(fresh, "THIRD-PARTY.txt"), "utf8")).toBe(thirdPartyNotices(root));
+    expect(files).toContain("dist/THIRD-PARTY.txt");
+  });
+
+  it("ships the Grafeo mark for app icons, under @grafeo-db/ui/brand/", () => {
+    expect(files).toContain("dist/brand/favicon.svg");
+    expect(files).toContain("dist/brand/favicon-32.png");
+    // An app imports them by the package's name, through its exports
+    const resolve = createRequire(path.join(root, "package.json")).resolve;
+    for (const file of ["favicon.svg", "favicon-32.png"]) {
+      expect(path.relative(root, resolve(`${pkg.name}/brand/${file}`)).split(path.sep).join("/")).toBe(`dist/brand/${file}`);
+    }
+    // The SVG is the design system's file as it is: it switches with the colour scheme
+    expect(readFileSync(path.join(fresh, "brand/favicon.svg"), "utf8")).toBe(read("src/brand/favicon.svg"));
+    expect(read("src/brand/favicon.svg")).toMatch(/prefers-color-scheme:\s*dark/);
+  });
+
+  it("favicon-32.png is the dark G on the dark square: 32 by 32, clear corners, #0d111b inside", () => {
+    const { width, height, pixel } = decodePng(readFileSync(path.join(fresh, "brand/favicon-32.png")));
+    expect([width, height]).toEqual([32, 32]);
+    // The 3px corners leave the very corner mostly clear (its edge is antialiased); the square's colour just inside it
+    for (const [x, y] of [[0, 0], [31, 0], [0, 31], [31, 31]]) expect(pixel(x, y)[3], `${x},${y}`).toBeLessThan(64);
+    expect(pixel(3, 16)).toEqual([0x0d, 0x11, 0x1b, 255]);
+    // The G is light on it
+    let light = 0;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (pixel(x, y)[0] > 0xc0) light++;
+    expect(light).toBeGreaterThan(40);
+  });
+
+  it("the packed dist/ has the files a build of the current source makes", () => {
+    const slash = (f: string) => f.split(path.sep).join("/");
+    const built = readdirSync(fresh, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => slash(path.relative(fresh, path.join(f.parentPath, f.name))));
+    const shipped = files.filter((f) => f.startsWith("dist/") && !f.startsWith("dist/types/")).map((f) => f.slice("dist/".length));
+    expect(shipped.sort(), "dist/ is out of date: run `npm run build` and test again").toEqual(built.sort());
+  });
+
+  it("ships the README screenshots", () => {
+    expect(files).toContain("docs/workbench-dark.png");
+    expect(files).toContain("docs/workbench-light.png");
+  });
+
+  it("the build loads in plain Node, which resolves a deep import only by its full file name", () => {
+    // Node and webpack resolve an ES module's imports strictly: "pkg/worker" fails where "pkg/worker.js" loads
+    const entry = pathToFileURL(path.join(fresh, "index.js")).href;
+    expect(() =>
+      execFileSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(entry)})`], {
+        cwd: root,
+        stdio: "pipe",
+      }),
+    ).not.toThrow();
+    // A Node process start: about 0.3 s alone, over 6 s on a loaded machine
+  }, 30_000);
+
+  it("the sample entry is data only: it loads in plain Node and imports no React, Sigma or CSS", () => {
+    const sample = readFileSync(path.join(fresh, "sample.js"), "utf8");
+    expect(sample).not.toMatch(/from\s*["'](react|react-dom|sigma|three|graphology)/);
+    expect(sample).not.toMatch(/\.css["']/);
+    const entry = pathToFileURL(path.join(fresh, "sample.js")).href;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `const s = await import(${JSON.stringify(entry)}); console.log([s.sampleGraph.nodes.length, s.toInserts().length].join(" "))`], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(out.trim()).toBe("34 101");
+    // An app imports it by the package's name, through its exports
+    expect(pkg.exports["./sample"]).toEqual({ types: "./dist/types/sample/index.d.ts", import: "./dist/sample.js" });
+    expect(files).toContain("dist/sample.js");
+    expect(files).toContain("dist/types/sample/index.d.ts");
+  }, 30_000);
+
+  it("the headless entry loads in plain Node and imports no React, Sigma, three.js or CSS", () => {
+    // The module specifiers of a chunk, in statement position: `import … from "x"`, `export … from "x"`, a bare
+    // `import "x"`, or `import("x")`; text in a string that only looks like one is not
+    const specifiers = (code: string) =>
+      [...code.matchAll(/(?:(?:^|[;{}]|\*\/)\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']|(?:^|[;{}]|\*\/)\s*import\s*["']|\bimport\s*\(\s*["'`])([^"'`]+)["'`]/gm)].map((m) => m[1]);
+    expect(specifiers('import "./a.js";\nexport { b } from "./c.js";\nimport * as r from "react/jsx-runtime";\nconst s = "import x from \'sigma\'";\nawait import("./d.js");')).toEqual([
+      "./a.js", "./c.js", "react/jsx-runtime", "./d.js",
+    ]);
+    // After a comment on the same line, and a dynamic import with a template literal
+    expect(specifiers('/*! banner */import"react";const t = await import(`./e.js`);')).toEqual(["react", "./e.js"]);
+    // A package by its name, never another that starts the same (`reactive`)
+    const banned = /^(?:react|react-dom|sigma|three|graphology|@ui-sdk\/[^/]+|@codemirror\/[^/]+)(?:\/|$)/;
+    expect(["react", "react/jsx-runtime", "@ui-sdk/react/tooltip", "reactive", "threejs-lite"].map((n) => banned.test(n))).toEqual([true, true, true, false, false]);
+    // The entry and every chunk it reaches
+    const reached = new Map<string, string[]>();
+    const walk = (file: string) => {
+      if (reached.has(file)) return;
+      const found = specifiers(readFileSync(file, "utf8"));
+      reached.set(file, found);
+      for (const name of found) if (name.startsWith("./") || name.startsWith("../")) walk(path.resolve(path.dirname(file), name));
+    };
+    walk(path.join(fresh, "headless.js"));
+    for (const [file, found] of reached) {
+      expect(found.filter((n) => banned.test(n) || n.endsWith(".css")), path.basename(file)).toEqual([]);
+    }
+    const entry = pathToFileURL(path.join(fresh, "headless.js")).href;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `const h = await import(${JSON.stringify(entry)}); console.log([typeof h.selectAllInput, h.pca3([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]).length, typeof h.layoutQuality].join(" "))`], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(out.trim()).toBe("function 4 function");
+    expect(pkg.exports["./headless"]).toEqual({ types: "./dist/types/headless/index.d.ts", import: "./dist/headless.js" });
+    expect(files).toContain("dist/headless.js");
+  }, 30_000);
+
+  it("the testing entry loads in plain Node, with the stubs and the shims", () => {
+    const entry = pathToFileURL(path.join(fresh, "testing.js")).href;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `const t = await import(${JSON.stringify(entry)}); console.log(typeof t.GraphViewStub, typeof t.GraphView3DStub, typeof t.installDomShims)`], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(out.trim()).toBe("function function function");
+    expect(pkg.exports["./testing"]).toEqual({ types: "./dist/types/testing/index.d.ts", import: "./dist/testing.js" });
+    expect(files).toContain("dist/testing.js");
+  }, 30_000);
+
+  it("leaves process.env.NODE_ENV to the app's bundler, so development warnings stay out of production", () => {
+    expect(readFileSync(path.join(fresh, "index.js"), "utf8")).toContain("process.env.NODE_ENV");
+  });
+
+  it("ships nothing from the repo's internals", () => {
+    const internal = files.filter((f) =>
+      /^(demo|tests|tokens|scripts|src|\.[^/]+)\//.test(f) || f === "DEVELOPMENT.md" || f.startsWith("."),
+    );
+    expect(internal).toEqual([]);
+  });
+});
+
+describe("public API", () => {
+  it("does not export the layout, separator and popover-placement internals", async () => {
+    const api = await import("../../src/index.js");
+    for (const name of ["SEPARATOR_STEP", "startEngineLayout", "LAYOUT_CAP_MS", "placement"]) {
+      expect(api, name).not.toHaveProperty(name);
+    }
+    expect(read("src/index.ts")).not.toMatch(/\bLayoutRun\b/);
+    // The source's first import happens inside the test: more than the default timeout on a loaded machine
+  }, 30_000);
+});
+
+describe("README text", () => {
+  it("has no UTF-8 that was read as another encoding and written back (an ellipsis turned into three characters)", () => {
+    // U+00E2 U+20AC starts a curly quote, dash or ellipsis decoded as Windows-1252; U+00C3 and U+00C2 start others
+    // Built from code points, so this file holds none of the characters it looks for
+    const garbled = [[0xe2, 0x20ac], [0xc3], [0xc2]].map((codes) => String.fromCharCode(...codes));
+    const readme = read("README.md");
+    expect(garbled.filter((seq) => readme.includes(seq))).toEqual([]);
+  });
+});
+
+describe("package metadata", () => {
+  it("links to no repository, homepage or issue tracker", () => {
+    expect(pkg).not.toHaveProperty("repository");
+    expect(pkg).not.toHaveProperty("homepage");
+    expect(pkg).not.toHaveProperty("bugs");
+  });
+
+  it("installs kosmeo from the registry: a local file: or link: dependency fails every consumer's install", () => {
+    expect(pkg.dependencies.kosmeo).toMatch(/^\^?\d+\.\d+\.\d+$/);
+  });
+
+  it("asks for React 19.2 at least, which useEffectEvent needs", () => {
+    expect(pkg.peerDependencies).toMatchObject({ react: "^19.2.0", "react-dom": "^19.2.0" });
+  });
+
+  it("builds before packing, so a stale dist/ cannot be published", () => {
+    expect(pkg.scripts.prepack).toBe("npm run build");
+  });
+
+  it("is publishable under Apache-2.0", () => {
+    expect(pkg).not.toHaveProperty("private");
+    expect(pkg.license).toBe("Apache-2.0");
+  });
+
+  it("publishes publicly without provenance, which would name the private repo", () => {
+    expect(pkg.publishConfig).toEqual({ access: "public", provenance: false });
+  });
+});
+
+describe("public text", () => {
+  const readme = read("README.md");
+  const changelog = read("CHANGELOG.md");
+
+  it("the README has no development section", () => {
+    expect(readme).not.toMatch(/^## Development\b/m);
+  });
+
+  it("the README names no repo internals or local paths", () => {
+    // A dot-folder of the repo (its CI, a tool's own) is no reader's business
+    expect(readme).not.toMatch(/(^|[\s(`"'])\.[A-Za-z][\w-]*\//m);
+    expect(readme).not.toMatch(/DEVELOPMENT\.md|sync-tokens|github\.com\/StevenBtw/i);
+    expect(readme).not.toMatch(DRIVE_PATH);
+  });
+
+  it("no tracked file names a local drive path: scripts, tests and the demo take paths as arguments", () => {
+    const text = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
+      .split("\n")
+      .filter((f) => f && !/\.(png|jpe?g|ico|woff2?|ttf|otf|wasm)$/.test(f));
+    const named = text.filter((f) => existsSync(path.join(root, f)) && DRIVE_PATH.test(read(f)));
+    expect(named).toEqual([]);
+  });
+
+  it("README images load from the published package at this version", () => {
+    const images = [...readme.matchAll(/(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]);
+    expect(images.length).toBeGreaterThan(0);
+    // jsDelivr serves files from the published tarball; the repo is private, so nothing links there
+    const base = `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}/docs/`;
+    for (const url of images) expect(url.startsWith(base), url).toBe(true);
+  });
+
+  it("the CHANGELOG has a heading for this version, open or dated, without em dashes", () => {
+    const version = pkg.version.replace(/\./g, "\\.");
+    expect(changelog).toMatch(new RegExp(`^## \\[${version}\\] - (Unreleased|\\d{4}-\\d{2}-\\d{2})$`, "m"));
+    expect(changelog).not.toMatch(/—/);
+    expect(readme).not.toMatch(/—/);
+  });
+
+  it("the LICENSE appendix has no template brackets left", () => {
+    expect(read("LICENSE")).not.toMatch(/Copyright \[/);
+  });
+});

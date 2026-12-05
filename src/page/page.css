@@ -1,0 +1,716 @@
+/* Page primitives: Button, Page and PageSection, DataTable, Dialog, ConfirmDialog, ShortcutHelp. */
+
+/* ---------- Button ---------- */
+.gu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--gu-density-compact-control);
+  padding: 0 12px;
+  border: 1px solid var(--gu-border-strong);
+  border-radius: var(--gu-radius-control);
+  background: transparent;
+  color: var(--gu-foreground);
+  font: 500 13px/1 var(--gu-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gu-button:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--gu-muted-foreground);
+}
+
+.gu-button:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-button-primary {
+  border-color: var(--gu-primary);
+  background: var(--gu-primary);
+  color: var(--gu-primary-foreground);
+}
+
+.gu-button-primary:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--gu-ring);
+}
+
+.gu-button-ghost {
+  border-color: transparent;
+  color: var(--gu-muted-foreground);
+}
+
+.gu-button-ghost:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+/* Outlined in the destructive colour on the surface; never a red fill */
+.gu-button-danger {
+  border-color: var(--gu-destructive);
+  background: var(--gu-surface);
+  color: var(--gu-destructive);
+}
+
+.gu-button-danger:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--gu-destructive);
+  box-shadow: inset 0 0 0 1px var(--gu-destructive);
+}
+
+.gu-button-sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* aria-disabled looks the same and keeps focus (Run while a query runs) */
+.gu-button:disabled,
+.gu-button[aria-disabled="true"] {
+  border-color: var(--gu-border);
+  background: transparent;
+  color: var(--gu-muted-foreground);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gu-button-ghost:disabled,
+.gu-button-ghost[aria-disabled="true"] {
+  border-color: transparent;
+}
+
+/* A shortcut hint inside a button, such as Run's Ctrl ↵ */
+.gu-button kbd {
+  margin-left: 2px;
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  opacity: 0.8;
+}
+
+/* ShortcutHelp's button is the shared 30px .gu-icon-button (base.css) */
+
+/* ---------- Page and PageSection ---------- */
+.gu-page {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  background: var(--gu-surface);
+  color: var(--gu-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gu-page-inner {
+  max-width: 1120px;
+  padding: 22px 28px 40px;
+}
+
+.gu-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.gu-page-heading {
+  min-width: 0;
+}
+
+.gu-page-breadcrumb {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 600 20px/1.2 var(--gu-font-heading);
+}
+
+.gu-page-meta {
+  margin: 6px 0 0;
+  color: var(--gu-muted-foreground);
+  font: 400 12.5px/1.4 var(--gu-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-page-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.gu-page-section {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 28px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.gu-page-section:last-child {
+  border-bottom: 0;
+}
+
+.gu-page-eyebrow {
+  display: block;
+  margin: 2px 0 8px;
+  color: var(--gu-muted-foreground);
+  font: 500 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gu-page-eyebrow-danger {
+  color: var(--gu-destructive);
+}
+
+.gu-page-section-text {
+  margin: 0 0 12px;
+  color: var(--gu-muted-foreground);
+  font-size: 12.5px;
+}
+
+.gu-page-section-body {
+  min-width: 0;
+}
+
+/* Narrow screens: the label column goes above the content */
+@media (max-width: 760px) {
+  .gu-page-inner {
+    padding: 16px 16px 32px;
+  }
+
+  .gu-page-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* ---------- DataTable ---------- */
+.gu-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.gu-data-table th {
+  position: sticky;
+  top: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+  color: var(--gu-muted-foreground);
+  font: 500 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.gu-data-table td {
+  height: var(--gu-density-compact-row);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--gu-border);
+  white-space: nowrap;
+}
+
+/* A default cell's text: a long value ends in an ellipsis (the full value is in its title) */
+.gu-data-table-text {
+  display: block;
+  max-width: 36ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In an end-aligned column a cut value keeps to the end edge, like the column's other values */
+.gu-data-table-end .gu-data-table-text {
+  margin-left: auto;
+}
+
+.gu-data-table th:first-child,
+.gu-data-table td:first-child {
+  padding-left: 0;
+}
+
+.gu-data-table th:last-child,
+.gu-data-table td:last-child {
+  padding-right: 0;
+}
+
+.gu-data-table-end {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gu-data-table th.gu-data-table-end {
+  text-align: right;
+}
+
+/* Rows that open something, and marked rows: a selected band with a primary edge */
+.gu-data-table-links tbody tr {
+  cursor: pointer;
+}
+
+.gu-data-table-links th:first-child,
+.gu-data-table-links td:first-child,
+.gu-data-table-marked td:first-child {
+  padding-left: 8px;
+}
+
+.gu-data-table-links tbody tr:hover td,
+.gu-data-table-marked td {
+  background: var(--gu-selected);
+}
+
+.gu-data-table-links tbody tr:hover td:first-child,
+.gu-data-table-marked td:first-child {
+  box-shadow: inset 2px 0 0 var(--gu-ring);
+}
+
+/* The first cell's button reads as the cell's text; hover and focus give it the link colour */
+.gu-data-table-open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.gu-data-table-links tbody tr:hover .gu-data-table-open,
+.gu-data-table-open:focus-visible {
+  color: var(--gu-link);
+}
+
+.gu-data-table-open:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-data-table-empty {
+  margin: 0;
+  padding: 18px 0;
+  color: var(--gu-muted-foreground);
+}
+
+/* The refusal in place of the rows; the caller sets any larger height */
+.gu-data-table-note {
+  display: flex;
+  padding: 32px 0;
+}
+
+/* ---------- Dialog ---------- */
+.gu-dialog {
+  box-sizing: border-box;
+  width: 452px;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border: 1px solid var(--gu-border-strong);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-popover);
+  color: var(--gu-popover-foreground);
+  box-shadow: var(--gu-shadow-float);
+  font: 400 13px/1.45 var(--gu-font-ui);
+}
+
+.gu-dialog::backdrop {
+  background: color-mix(in srgb, var(--gu-background) 70%, transparent);
+}
+
+.gu-dialog:focus-visible {
+  outline: none;
+}
+
+.gu-dialog-title {
+  margin: 0;
+  padding: 16px 18px 0;
+  font: 600 16px/1.3 var(--gu-font-heading);
+}
+
+.gu-dialog-body {
+  padding: 8px 18px 18px;
+}
+
+.gu-dialog-text {
+  margin: 0 0 14px;
+  color: var(--gu-muted-foreground);
+}
+
+.gu-dialog-text:last-child {
+  margin-bottom: 0;
+}
+
+.gu-dialog-text strong {
+  color: var(--gu-popover-foreground);
+  font-weight: 500;
+}
+
+.gu-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--gu-border);
+}
+
+/* A labelled field, as in a typed confirmation */
+.gu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gu-field > label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.gu-mono {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--gu-density-compact-control);
+  padding: 0 10px;
+  border: 1px solid var(--gu-input);
+  border-radius: var(--gu-radius-control);
+  background: var(--gu-background);
+  color: var(--gu-foreground);
+  font: 400 13px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+/* A field with a problem: its message is linked by aria-describedby */
+.gu-input[aria-invalid="true"] {
+  border-color: var(--gu-destructive);
+}
+
+.gu-input::placeholder {
+  color: var(--gu-muted-foreground);
+}
+
+.gu-input:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* ---------- ShortcutHelp ---------- */
+.gu-shortcuts {
+  margin: 0;
+}
+
+.gu-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--gu-density-compact-row);
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.gu-shortcut:last-child {
+  border-bottom: 0;
+}
+
+.gu-shortcut dt {
+  display: flex;
+  gap: 4px;
+  flex: none;
+  min-width: 112px;
+}
+
+.gu-shortcut dd {
+  margin: 0;
+}
+
+.gu-shortcut kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--gu-border-strong);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-background);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+/* The toast: a floating layer at the bottom right (above the phone tab bar on a phone); a new message fades in over
+   the one it replaces */
+.gu-toast-region {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  width: min(356px, calc(100vw - 32px));
+  height: var(--toast-front-height, 0);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gu-toast {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--gu-border-strong);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-popover);
+  color: var(--gu-popover-foreground);
+  box-shadow: var(--gu-shadow-float);
+  font: 400 13px/1.4 var(--gu-font-ui);
+  user-select: none;
+  pointer-events: auto;
+  transition: opacity var(--gu-duration-base) var(--gu-ease-out), translate var(--gu-duration-base) var(--gu-ease-out);
+}
+
+.gu-toast[data-starting-style],
+.gu-toast[data-ending-style] {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+.gu-toast:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* On a phone: full width, 16px above the bars a phone shell has at the bottom (--gu-shell-bottom, 0 without one) */
+@media (max-width: 640px), (max-height: 500px) {
+  .gu-toast-region {
+    inset: auto 16px calc(var(--gu-shell-bottom, 0px) + 16px);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-toast {
+    transition: none;
+  }
+}
+
+/* ---------- AnchoredCard: a card at a point (NodePopover is one) ---------- */
+.gu-root.gu-card {
+  position: fixed;
+  z-index: 40;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  /* In a short window (a phone on its side) the card scrolls within the room its side of the anchor has, as the menu does */
+  max-height: var(--available-height, none);
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-popover);
+  color: var(--gu-popover-foreground);
+  box-shadow: var(--gu-shadow-float);
+}
+
+/* As a sheet: along the bottom, full width, above the shell's bars (0 outside a shell), scrolling past half the
+   window. Inline, so these place it instead of the popover's anchor */
+.gu-root.gu-card-sheet {
+  inset: auto 0 calc(var(--gu-shell-tabs-height, 0px) + var(--gu-shell-status-height, 0px));
+  width: auto;
+  max-width: none;
+  max-height: 50dvh;
+  margin: 0;
+  overflow-y: auto;
+  border-width: 1px 0 0;
+  border-radius: var(--gu-radius-box) var(--gu-radius-box) 0 0;
+}
+
+/* A phone's touch target: 44px, in the sheet's corner */
+.gu-card-sheet .gu-card-close {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+}
+
+/* A read-only card focuses itself (initialFocus "card"); a sheet, flush with the window's edges, draws it inside */
+.gu-root.gu-card:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-root.gu-card-sheet:focus-visible {
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-card-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  cursor: pointer;
+}
+
+.gu-card-close:hover {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.gu-card-close:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-card-title {
+  margin: 6px 0 0;
+  font: 600 14px/1.3 var(--gu-font-ui);
+  overflow-wrap: anywhere;
+}
+
+/* A title with nothing above it starts at the top; on a sheet it leaves room for Close */
+.gu-card > .gu-card-title:first-child,
+.gu-card-close + .gu-card-title {
+  margin-top: 0;
+}
+
+/* A line under the title that describes the card, such as a relationship's ends */
+.gu-card-description {
+  margin: 2px 0 0;
+  color: var(--gu-muted-foreground);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The content under the title; its first child's own top margin collapses into this one */
+.gu-card-body {
+  margin-top: 8px;
+}
+
+/* Whatever comes first under Close (the title, or an app's header) keeps clear of it */
+.gu-card-sheet > .gu-card-close + * {
+  padding-right: 44px;
+}
+
+/* The input at the small button's height and font, beside a gu-button-sm */
+.gu-input.gu-input-sm,
+.gu-input-sm {
+  height: 24px;
+  padding: 0 8px;
+  font: 400 12px/1 var(--gu-font-ui);
+}
+
+/* A Field with a hint or an error: the field, then those lines, as one block of the form */
+.gu-panel-field-group {
+  display: grid;
+  gap: 4px;
+  font: 500 12px/1.4 var(--gu-font-ui);
+}
+
+/* ---------- Tooltip ---------- */
+.gu-root.gu-tooltip {
+  z-index: 50;
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-popover);
+  color: var(--gu-popover-foreground);
+  box-shadow: var(--gu-shadow-float);
+  font: 400 12px/1.4 var(--gu-font-ui);
+  overflow-wrap: break-word;
+}
+
+/* ---------- Menu (MenuPopup and its items; GraphMenu is one) ---------- */
+.gu-root.gu-menu {
+  z-index: 40;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
+  /* A long menu scrolls inside the room between its anchor and the window edge */
+  max-height: var(--available-height);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-box);
+  background: var(--gu-popover);
+  color: var(--gu-popover-foreground);
+  box-shadow: var(--gu-shadow-float);
+  font: 400 13px/1.4 var(--gu-font-ui);
+}
+
+/* An item's description: a muted line under its label, in the item's colour while it is highlighted or focused */
+.gu-menu-item-label,
+.gu-menu-item-description {
+  display: block;
+}
+
+.gu-menu-item-description {
+  color: var(--gu-muted-foreground);
+  font-size: 12px;
+}
+
+.gu-menu [role="menuitem"][data-highlighted] .gu-menu-item-description,
+.gu-menu [role="menuitem"]:focus-visible .gu-menu-item-description {
+  color: inherit;
+}
+
+.gu-menu [role="menuitem"] {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--gu-radius-control);
+  cursor: default;
+  outline: none;
+}
+
+.gu-menu [role="menuitem"][data-highlighted],
+.gu-menu [role="menuitem"]:focus-visible {
+  background: var(--gu-accent);
+  color: var(--gu-accent-foreground);
+}
+
+/* The accent band alone is near the menu's own surface: a keyboard focus also gets the ring, inside the item */
+.gu-menu [role="menuitem"]:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-menu [role="menuitem"][data-destructive] {
+  color: var(--gu-destructive);
+}
+
+.gu-menu [role="separator"] {
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--gu-border);
+}
+
+.gu-menu .gu-menu-label {
+  display: block;
+  margin: 0;
+  padding: 6px 10px 4px;
+}

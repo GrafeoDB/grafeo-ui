@@ -1,0 +1,930 @@
+/* The app shell: one grid for the top bar, sidebar, work areas and status bar; then the top bar, query tabs,
+   sidebar and status bar themselves. The grid templates come from AppShell as custom properties. */
+
+.gu-shell {
+  display: grid;
+  grid-template-columns: var(--gu-shell-columns);
+  grid-template-rows: var(--gu-shell-rows);
+  grid-template-areas: var(--gu-shell-areas);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Every area may shrink below its content, so a long value or a wide table never stretches the grid */
+.gu-shell > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.gu-shell-top {
+  grid-area: top;
+}
+
+.gu-shell-sidebar {
+  grid-area: side;
+  overflow-y: auto;
+  border-right: 1px solid var(--gu-border);
+  background: var(--gu-background);
+}
+
+.gu-shell-editor {
+  grid-area: editor;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+}
+
+.gu-shell-main {
+  grid-area: canvas;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--gu-background);
+}
+
+/* The main area takes focus back from a closed drawer */
+.gu-shell-main:focus {
+  outline: none;
+}
+
+.gu-shell-main:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-shell-inspector {
+  grid-area: insp;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+}
+
+.gu-shell-results {
+  grid-area: results;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+}
+
+.gu-shell-page {
+  grid-area: page;
+  overflow: auto;
+  background: var(--gu-surface);
+}
+
+.gu-shell-lesson-header {
+  grid-area: lhead;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-background);
+}
+
+.gu-shell-lesson-panel {
+  grid-area: lpanel;
+  overflow-y: auto;
+  border-right: 1px solid var(--gu-border);
+  background: var(--gu-background);
+}
+
+.gu-shell-status {
+  grid-area: status;
+}
+
+/* While a page shows, the work areas stay mounted but take no room: hidden wins over each area's own display */
+.gu-shell > [hidden] {
+  display: none !important;
+}
+
+/* A part fills its area (the separator and the close button are positioned, so they take no room) */
+.gu-shell-editor > *,
+.gu-shell-main > *,
+.gu-shell-inspector > *,
+.gu-shell-results > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gu-shell-editor > * {
+  flex: none;
+}
+
+/* Simple: the results are a drawer over the bottom of the graph */
+.gu-shell[data-variant="simple"] .gu-shell-results {
+  grid-area: canvas;
+  align-self: end;
+  z-index: 3;
+  height: var(--gu-shell-results-size);
+  border: 1px solid var(--gu-border);
+  border-bottom: 0;
+  border-radius: var(--gu-radius-box) var(--gu-radius-box) 0 0;
+  box-shadow: var(--gu-shadow-float);
+}
+
+/* A collapsed results drawer is as tall as its header */
+.gu-shell[data-variant="simple"] .gu-shell-results[data-collapsed="true"] {
+  height: auto;
+}
+
+/* Separators: an 8px grip centred on the hairline; it shows a line while hovered, dragged or focused */
+.gu-shell-separator {
+  position: absolute;
+  z-index: 4;
+  flex: none;
+  touch-action: none;
+}
+
+.gu-shell-separator[data-orientation="horizontal"] {
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.gu-shell-separator[data-orientation="vertical"] {
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.gu-shell-separator::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background-color var(--gu-duration-fast) var(--gu-ease-out);
+}
+
+.gu-shell-separator[data-orientation="horizontal"]::after {
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+}
+
+.gu-shell-separator[data-orientation="vertical"]::after {
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+}
+
+.gu-shell-separator:hover::after,
+.gu-shell-separator:active::after {
+  background: var(--gu-border-strong);
+}
+
+.gu-shell-separator:focus-visible {
+  outline: none;
+}
+
+.gu-shell-separator:focus-visible::after {
+  background: var(--gu-ring);
+}
+
+/* Close buttons for the drawers, shown on narrow screens only */
+.gu-shell-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  cursor: pointer;
+}
+
+.gu-shell-close:hover {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.gu-shell-close:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-shell-scrim {
+  display: none;
+}
+
+/* ---------- Narrow screens: one column; the sidebar and the inspector become drawers ---------- */
+
+@media (max-width: 899.98px) {
+  .gu-shell {
+    grid-template-columns: var(--gu-shell-narrow-columns);
+    grid-template-rows: var(--gu-shell-narrow-rows);
+    grid-template-areas: var(--gu-shell-narrow-areas);
+  }
+
+  /* The drawer and its scrim stay inside the shell, which an app may not give the whole window */
+  .gu-shell-sidebar {
+    position: absolute;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(300px, calc(100% - 56px));
+    border-right: 1px solid var(--gu-border);
+    box-shadow: var(--gu-shadow-float);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--gu-duration-base) var(--gu-ease-out),
+      visibility 0s linear var(--gu-duration-base);
+  }
+
+  .gu-shell-sidebar[data-open="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--gu-duration-base) var(--gu-ease-out);
+  }
+
+  .gu-shell-sidebar-close {
+    display: flex;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+  }
+
+  .gu-shell-scrim {
+    display: block;
+    position: absolute;
+    z-index: 19;
+    inset: 0;
+    background: color-mix(in srgb, var(--gu-background) 70%, transparent);
+  }
+
+  .gu-shell-lesson-panel {
+    max-height: 40vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--gu-border);
+  }
+
+  /* The inspector: a drawer over the bottom of the graph while something is selected */
+  .gu-shell-inspector {
+    grid-area: canvas;
+    align-self: end;
+    z-index: 3;
+    /* Leaves part of the graph in view above it */
+    height: min(320px, 58%);
+    border: 1px solid var(--gu-border);
+    border-bottom: 0;
+    border-radius: var(--gu-radius-box) var(--gu-radius-box) 0 0;
+    box-shadow: var(--gu-shadow-float);
+  }
+
+  .gu-shell[data-inspector-open="false"] .gu-shell-inspector {
+    display: none;
+  }
+
+  .gu-shell-separator-inspector {
+    display: none;
+  }
+
+  .gu-shell-inspector-close {
+    display: flex;
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-shell-sidebar,
+  .gu-shell-sidebar[data-open="true"],
+  .gu-shell-separator::after {
+    transition: none;
+  }
+}
+
+/* ---------- Top bar ---------- */
+
+.gu-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--gu-border);
+  background: var(--gu-background);
+  color: var(--gu-foreground);
+}
+
+.gu-topbar-sidebar-button {
+  display: none;
+  margin-right: -8px;
+}
+
+.gu-topbar-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* With href: the mark and the name as one link, drawn as without it */
+.gu-topbar-home {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--gu-radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.gu-topbar-home:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-topbar-mark {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.gu-topbar-name {
+  font: 500 15px/1 var(--gu-font-ui);
+}
+
+.gu-topbar-version {
+  padding: 3px 6px;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+  color: var(--gu-muted-foreground);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-topbar-tabs {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.gu-topbar-spacer {
+  flex: 1;
+}
+
+.gu-topbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 899.98px) {
+  .gu-shell[data-sidebar] .gu-topbar-sidebar-button {
+    display: inline-flex;
+  }
+
+  .gu-topbar {
+    gap: 12px;
+  }
+
+  .gu-topbar-version {
+    display: none;
+  }
+
+  .gu-query-tab-button {
+    max-width: 168px;
+  }
+}
+
+/* A phone keeps the mark and gives the name's room to the query tabs */
+@media (max-width: 599.98px) {
+  .gu-topbar:has(.gu-topbar-tabs) .gu-topbar-name {
+    display: none;
+  }
+}
+
+/* ---------- Query tabs ---------- */
+
+.gu-query-tabs {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 100%;
+}
+
+.gu-query-tablist {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* On a narrow screen more tabs than fit is likely: a thin scrollbar shows there are more */
+@media (max-width: 899.98px) {
+  .gu-query-tablist {
+    scrollbar-width: thin;
+  }
+}
+
+/* A phone scrolls the strip by touch and the keyboard, as a tab strip: no bar under the tabs */
+@media (max-width: 640px), (max-height: 500px) {
+  .gu-query-tablist {
+    scrollbar-width: none;
+  }
+}
+
+.gu-query-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-left: 1px solid var(--gu-border);
+  color: var(--gu-muted-foreground);
+}
+
+.gu-query-tab:hover {
+  color: var(--gu-foreground);
+}
+
+.gu-query-tab[data-active="true"] {
+  background: var(--gu-surface);
+  box-shadow: inset 0 -2px 0 var(--gu-ring);
+  color: var(--gu-foreground);
+}
+
+/* The name being edited (F2 or a double-click): outside the tablist, over its tab's box (placed by QueryTabs), so the
+   strip does not move. The clip lies over the tablist, so the field shows only where its tab does */
+.gu-query-tab-rename {
+  position: absolute;
+  z-index: 1;
+  /* clip, not hidden: a hidden box still scrolls to show a focused field wider than it */
+  overflow: clip;
+  pointer-events: none;
+}
+
+/* In the tab name's type, so starting an edit adds only the border */
+.gu-query-tab-input {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0 6px 0 13px;
+  border: 1px solid var(--gu-input);
+  border-radius: var(--gu-radius-control);
+  background: var(--gu-surface);
+  color: var(--gu-foreground);
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  pointer-events: auto;
+}
+
+.gu-query-tab-input:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-query-tab-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  height: 100%;
+  padding: 0 4px 0 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 12px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gu-query-tab-lang {
+  flex: none;
+  color: var(--gu-link);
+}
+
+.gu-query-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gu-query-tab-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* The close button shows on the active tab and on hover; touch screens always show it */
+.gu-query-tab[data-active="true"] .gu-query-tab-close,
+.gu-query-tab:hover .gu-query-tab-close,
+.gu-query-tab:focus-within .gu-query-tab-close {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .gu-query-tab-close {
+    opacity: 1;
+  }
+}
+
+.gu-query-tab-close:hover {
+  background: var(--gu-accent);
+  color: var(--gu-foreground);
+}
+
+.gu-query-tab-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--gu-border);
+  border-right: 1px solid var(--gu-border);
+  background: none;
+  color: var(--gu-muted-foreground);
+  cursor: pointer;
+}
+
+.gu-query-tab-add:hover {
+  color: var(--gu-foreground);
+}
+
+.gu-query-tab-button:focus-visible,
+.gu-query-tab-close:focus-visible,
+.gu-query-tab-add:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+/* ---------- Sidebar ---------- */
+
+.gu-sidebar {
+  min-width: 0;
+}
+
+.gu-sidebar-section {
+  padding: 14px 14px 12px;
+}
+
+.gu-sidebar-section + .gu-sidebar-section {
+  border-top: 1px solid var(--gu-border);
+}
+
+.gu-sidebar .gu-sidebar-title,
+.gu-sidebar-section .gu-sidebar-title {
+  display: block;
+  margin: 0 0 10px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.gu-sidebar-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gu-sidebar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% + 16px);
+  height: 28px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-foreground);
+  font: 400 13px/1 var(--gu-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gu-sidebar-item:hover {
+  background: var(--gu-selected);
+}
+
+.gu-sidebar-item[aria-current="true"] {
+  background: var(--gu-selected);
+  box-shadow: inset 2px 0 0 var(--gu-ring);
+}
+
+.gu-sidebar-item[aria-disabled="true"] {
+  color: var(--gu-muted-foreground);
+  cursor: default;
+}
+
+.gu-sidebar-item[aria-disabled="true"]:not([aria-current="true"]):hover {
+  background: none;
+}
+
+.gu-sidebar-item:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.gu-sidebar-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gu-sidebar-item-meta {
+  flex: none;
+  color: var(--gu-muted-foreground);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A fold: its eyebrow is the button, a chevron at the end of the row turns as it opens (the legend's fold) */
+.gu-fold-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gu-fold-trigger .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-fold-trigger:hover .gu-eyebrow {
+  color: var(--gu-foreground);
+}
+
+.gu-fold-trigger::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border: solid var(--gu-muted-foreground);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--gu-duration-fast) var(--gu-ease-out);
+}
+
+.gu-fold-trigger[aria-expanded="false"]::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+.gu-fold-trigger:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* A step apart from what is above it in a section, as the lists are */
+.gu-sidebar-body > * + .gu-fold,
+.gu-sidebar-body > * + .gu-sidebar-group {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-fold-trigger::after {
+    transition: none;
+  }
+}
+
+/* A refusal in a section: a compact note in line with the items, not a centred block */
+.gu-sidebar-section .gu-state-note {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  height: auto;
+  padding: 2px 0;
+  text-align: left;
+  font-size: 12px;
+}
+
+.gu-sidebar-section .gu-state-note-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+/* ---------- Status bar ---------- */
+
+.gu-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  border-top: 1px solid var(--gu-border);
+  background: var(--gu-background);
+  color: var(--gu-muted-foreground);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gu-statusbar-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The counts on the right are never cut: the items on the left give way, each cut with an ellipsis. Counts wider
+   than the whole bar (a narrow phone) scroll within it, as the query tab strip does */
+.gu-statusbar-end {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gu-statusbar-end .gu-status-item {
+  flex: none;
+}
+
+/* A phone's bar is narrow: closer items leave the left ones more room */
+@media (max-width: 640px), (max-height: 500px) {
+  .gu-statusbar,
+  .gu-statusbar-group {
+    gap: 12px;
+  }
+}
+
+.gu-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gu-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A tone colours the dot; the text keeps the readable foreground, since the status colours are not text colours */
+.gu-status-item[data-tone] {
+  color: var(--gu-foreground);
+}
+
+.gu-status-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gu-muted-foreground);
+}
+
+.gu-status-item[data-tone="ok"] .gu-status-dot {
+  background: var(--gu-status-ok);
+}
+
+.gu-status-item[data-tone="warn"] .gu-status-dot {
+  background: var(--gu-status-warn);
+}
+
+.gu-status-item[data-tone="error"] .gu-status-dot {
+  background: var(--gu-status-error);
+}
+
+/* Phone: the top bar, one view and the status bar in a column; the tab list sits at the bottom of the view */
+.gu-shell-phone {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The bars are as tall as the shell says (its --gu-shell-*-height), so a sheet can sit just above them */
+.gu-shell-phone > .gu-shell-top {
+  flex: none;
+  height: var(--gu-shell-top-height);
+}
+
+.gu-shell-phone > .gu-shell-status {
+  flex: none;
+  height: var(--gu-shell-status-height);
+}
+
+.gu-shell-phone-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gu-phone-tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gu-phone-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--gu-background);
+}
+
+/* A view fills its panel, as it fills the main area in the grid */
+.gu-phone-panel > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The query editor too, also inside an app's own wrapper: the code area takes the height, with no cap */
+.gu-phone-panel .gu-editor {
+  flex: 1 1 auto;
+}
+
+.gu-phone-panel .gu-editor-code {
+  display: flex;
+  flex-direction: column;
+}
+
+.gu-phone-panel .gu-editor-code .cm-editor {
+  flex: 1;
+  max-height: none;
+}
+
+.gu-phone-list {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--gu-shell-tabs-height, auto);
+  border-top: 1px solid var(--gu-border);
+  background: var(--gu-surface);
+}
+
+.gu-phone-list button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 2px solid transparent;
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1 var(--gu-font-ui);
+  cursor: pointer;
+}
+
+/* A tab's count, such as the table's rows */
+.gu-phone-count {
+  margin-left: 2px;
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+}
+
+.gu-phone-list button[aria-selected="true"] {
+  border-top-color: var(--gu-foreground);
+  color: var(--gu-foreground);
+}
+
+.gu-phone-list button:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}

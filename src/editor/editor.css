@@ -1,0 +1,83 @@
+/* The query editor: a compact toolbar over CodeMirror in the Grafeo theme. */
+
+.gu-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--gu-surface);
+  color: var(--gu-foreground);
+}
+
+.gu-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+/* The language select: 28px, the control radius, the 3:1 field border (the buttons are the shared Button) */
+.gu-editor-select {
+  height: 28px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--gu-input);
+  border-radius: var(--gu-radius-control);
+  color: var(--gu-foreground);
+  font: 400 13px/1 var(--gu-font-ui);
+  cursor: pointer;
+  appearance: none;
+  /* The chevron, drawn in the muted colour */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--gu-muted-foreground) 50%) right 11px top 12px / 4px 4px no-repeat,
+    linear-gradient(135deg, var(--gu-muted-foreground) 50%, transparent 50%) right 7px top 12px / 4px 4px no-repeat,
+    var(--gu-background);
+}
+
+.gu-editor-select:hover:not(:disabled) {
+  border-color: var(--gu-muted-foreground);
+}
+
+.gu-editor-select:disabled {
+  cursor: default;
+}
+
+.gu-editor-select:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-editor-database {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--gu-muted-foreground);
+  font: 400 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The app's own controls, at the toolbar's end; after the database name they sit next to it */
+.gu-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.gu-editor-database + .gu-editor-actions {
+  margin-left: 0;
+}
+
+/* The code area grows with the query up to a cap, then scrolls */
+.gu-editor-code {
+  flex: 1;
+  min-height: 0;
+}
+
+.gu-editor-code .cm-editor {
+  min-height: 72px;
+  max-height: 240px;
+}
