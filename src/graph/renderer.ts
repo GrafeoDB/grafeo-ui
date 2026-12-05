@@ -173,7 +173,7 @@ type ExtentInternals = {
   getStagePadding(): number;
   internals: { settings: { autoRescaleContent: string } };
 };
-const sigmaProto = Sigma.prototype as unknown as { computeNodeExtent(this: ExtentInternals): Extent; processNodes(this: ExtentInternals): void };
+const sigmaProto = Sigma.prototype as unknown as { computeNodeExtent(this: ExtentInternals): Extent; processNodes(this: ExtentInternals): boolean };
 const baseExtent = sigmaProto.computeNodeExtent;
 const baseProcessNodes = sigmaProto.processNodes;
 const naturalSigmas = new WeakSet<object>();
@@ -200,7 +200,7 @@ Object.defineProperty(DeferredSigma.prototype, "processNodes", {
     const content = settings.autoRescaleContent;
     if (naturalSigmas.has(this) && naturalExtent(this, baseExtent.call(this))) settings.autoRescaleContent = "positions";
     try {
-      baseProcessNodes.call(this);
+      return baseProcessNodes.call(this);
     } finally {
       settings.autoRescaleContent = content;
     }
