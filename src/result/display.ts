@@ -2,13 +2,18 @@ import type { ResultEdge, ResultNode } from "./types.js";
 
 const NAME_KEYS = ["name", "title", "label"];
 
-/** The first non-empty string among the name, title and label properties, else the id. */
+/**
+ * The first non-empty string among the name, title and label properties, else the id: for an http(s) IRI, its local
+ * name (what follows its last # or /), the whole IRI when nothing does.
+ */
 export function displayName(node: ResultNode): string {
   for (const key of NAME_KEYS) {
     const v = node.properties[key];
     if (typeof v === "string" && v.trim() !== "") return v;
   }
-  return node.id;
+  if (!/^https?:\/\//i.test(node.id)) return node.id;
+  const local = node.id.slice(Math.max(node.id.lastIndexOf("#"), node.id.lastIndexOf("/")) + 1);
+  return local === "" ? node.id : local;
 }
 
 /**

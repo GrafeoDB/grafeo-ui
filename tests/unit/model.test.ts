@@ -43,6 +43,18 @@ describe("result helpers", () => {
     expect(displayName(node("1", [], { name: 5 }))).toBe("1");
   });
 
+  it("displayName shortens an http(s) IRI id to its local name, and keeps any other id whole", () => {
+    const iri = "https://docs.grafeo.dev/datasets/silicon-valley/id#invested-in-russ-hanneman-pied-piper-1";
+    expect(displayName(node(iri))).toBe("invested-in-russ-hanneman-pied-piper-1");
+    expect(displayName(node("http://example.org/people/ada"))).toBe("ada");
+    expect(displayName(node(iri, [], { name: "Russ" }))).toBe("Russ");
+    // Nothing after the last / or #: the whole IRI
+    expect(displayName(node("https://example.org/people/"))).toBe("https://example.org/people/");
+    // Not an http(s) IRI: as it is
+    expect(displayName(node("urn:isbn:0451450523"))).toBe("urn:isbn:0451450523");
+    expect(displayName(node("a/b#c"))).toBe("a/b#c");
+  });
+
   it("categoryOf is the first label or null", () => {
     expect(categoryOf(node("1", ["P", "Q"]))).toBe("P");
     expect(categoryOf(node("1"))).toBeNull();
