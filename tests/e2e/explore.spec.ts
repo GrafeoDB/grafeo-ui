@@ -1,15 +1,21 @@
 import { expect, test } from "@playwright/test";
+import { LAYOUT_CAP_MS } from "../../src/graph/layout.js";
+
+// A layout ends by the time limit at the latest, and a slow machine may use all of it
+const LAYOUT_WAIT = LAYOUT_CAP_MS + 10_000;
+// A test waits for four layouts at most
+test.describe.configure({ timeout: 4 * LAYOUT_WAIT });
 
 // ?part=explore: a dataset and a layout picked from the toolbar lay the graph out, with kosmeo, without falling back
 
 test("a picked dataset and layout lay out with kosmeo, and the URL keeps them", async ({ page }) => {
   await page.goto("/?part=explore&theme=dark");
   const numbers = page.locator(".demo-explore-numbers");
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
 
   await page.getByRole("button", { name: /^Graph:/ }).click();
   await page.getByRole("menuitem", { name: "Folders: grafeo crates" }).click();
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
 
   // The probe of kosmeo's presets has ended: an item a build lacks is marked by now
   await expect(page.getByRole("toolbar", { name: "Explore" })).toHaveAttribute("data-probed", "");
@@ -17,7 +23,7 @@ test("a picked dataset and layout lay out with kosmeo, and the URL keeps them", 
   await expect(page.getByRole("menuitem", { name: "radial" })).not.toHaveAttribute("aria-disabled");
   await page.getByRole("menuitem", { name: "radial" }).click();
 
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   await expect(numbers).not.toHaveAttribute("data-fell-back");
   await expect(numbers).toContainText("kosmeo radial");
   await expect(numbers).toContainText(/Backend\s*wasm/);
@@ -29,14 +35,14 @@ test("a picked dataset and layout lay out with kosmeo, and the URL keeps them", 
   // The bookmarked view opens as it was
   await page.reload();
   await expect(page.getByRole("button", { name: "Layout: radial" })).toBeVisible();
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   await expect(numbers).toContainText("kosmeo radial");
 });
 
 test("the kosmeo preset, kosmeo's own default, lays the graph out without a fallback", async ({ page }) => {
   await page.goto("/?part=explore&theme=dark&graph=sample&layout=kosmeo");
   const numbers = page.locator(".demo-explore-numbers");
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   await expect(numbers).not.toHaveAttribute("data-fell-back");
   await expect(numbers).toContainText("kosmeo kosmeo");
   await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done");
@@ -46,7 +52,7 @@ test("an option kosmeo refuses still draws the graph, and the numbers say why", 
   // hide and focus are refused until kosmeo builds them; once built, they lay out with kosmeo and nothing falls back
   await page.goto("/?part=explore&theme=dark&graph=sample&layout=focus&hide=auto");
   const numbers = page.locator(".demo-explore-numbers");
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done");
   if ((await numbers.getAttribute("data-fell-back")) !== null) {
     await expect(numbers).toContainText(/Fell back\s*\S+/);
@@ -59,7 +65,7 @@ test("an option kosmeo refuses still draws the graph, and the numbers say why", 
 test("hide auto on classic draws kosmeo's lower layer, with fewer crossings on top", async ({ page }) => {
   await page.goto("/?part=explore&theme=dark&graph=sample&layout=classic&hide=auto");
   const numbers = page.locator(".demo-explore-numbers");
-  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   await expect(numbers).not.toHaveAttribute("data-fell-back");
   await expect(numbers).toContainText(/Lower layer\s*\S+: \d+ nodes, \d+ edges/);
   const text = await numbers.innerText();
@@ -79,14 +85,14 @@ for (const [layout, meanMax] of [["kosmeo", 0], ["tree", 0], ["classic", 1.5 * 5
   test(`hiding a type on an open ${layout} view keeps the visible nodes${meanMax ? " within 1.5 edge lengths" : " in place"}`, async ({ page }) => {
     await page.goto(`/?part=explore&theme=dark&graph=sample&layout=${layout}&dimension=2.5d&hide=off`);
     const numbers = page.locator(".demo-explore-numbers");
-    await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+    await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
     type Gu = { graph: { mapNodes<T>(fn: (id: string, a: { x: number; y: number; background?: boolean }) => T): T[] } };
     const at = () => page.evaluate(() => (window as unknown as { __gu: Gu }).__gu.graph.mapNodes((id, a) => [id, a.x, a.y, a.background === true] as const));
     const before = new Map((await at()).map(([id, x, y]) => [id, [x, y]]));
 
     await page.getByRole("button", { name: /^Hide:/ }).click();
     await page.getByRole("menuitem", { name: "City", exact: true }).click();
-    await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+    await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
     await expect(numbers).not.toHaveAttribute("data-fell-back");
     await expect(numbers).toContainText(`kosmeo ${layout}`);
     await expect(numbers).toContainText(/Lower layer\s*City: 6 nodes/);
@@ -105,7 +111,7 @@ test("the density draws a 9,001-node graph without an error: faint edges, small 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?part=explore&theme=dark&graph=communities-9001-36004&layout=classic&dimension=2d");
-  await expect(page.locator(".demo-explore-numbers")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+  await expect(page.locator(".demo-explore-numbers")).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
   // The measure runs once the drawing has been still for a moment
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await expect.poll(() => page.evaluate(() => (window as any).__gu.drawing().edgesOnMove), { timeout: 10_000 }).toBe("hidden");
@@ -124,7 +130,7 @@ for (const layout of ["springs", "focus", "grouped"]) {
     test(`${layout} lays out 1,000 nodes in ${dimension} with kosmeo, without a fallback`, async ({ page }) => {
       await page.goto(`/?part=explore&theme=dark&graph=tree-1000&layout=${layout}&dimension=${dimension}`);
       const numbers = page.locator(".demo-explore-numbers");
-      await expect(numbers).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+      await expect(numbers).toHaveAttribute("data-state", "done", { timeout: LAYOUT_WAIT });
       await expect(numbers).not.toHaveAttribute("data-fell-back");
       await expect(numbers).toContainText("kosmeo");
     });

@@ -1,4 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { LAYOUT_CAP_MS } from "../../src/graph/layout.js";
+
+// A layout ends by the time limit at the latest, and a slow machine may use all of it
+const LAYOUT_WAIT = LAYOUT_CAP_MS + 10_000;
+// A test waits for two layouts at most
+test.describe.configure({ timeout: 2 * LAYOUT_WAIT });
 
 // A page under the given worker-src. Chromium does not throw for a refused worker: it fails later with an error event.
 // The package's workers are files of its own ('self')
@@ -21,7 +27,7 @@ async function withWorkerSrc(page: Page, policy: string) {
 test("under worker-src 'self' alone, kosmeo lays the graph out in its worker, on WebAssembly", async ({ page }) => {
   const refused = await withWorkerSrc(page, "'self'");
   await page.goto("/?part=graph&theme=dark&layout=classic&nodes=300&edges=600");
-  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: 10_000 });
+  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   expect(await page.evaluate(() => window.__gu?.engineTiming?.()?.backend)).toBe("wasm");
   expect(refused).toEqual([]);
 });
@@ -54,7 +60,7 @@ test("under a CSP without 'wasm-unsafe-eval', kosmeo lays the graph out with its
   });
   await page.goto("/?part=graph&theme=dark&layout=classic&nodes=300&edges=600");
   // The JS build is about twice as slow as WebAssembly: still well under this
-  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: 30_000 });
+  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { fellBack, backend } = await page.evaluate(() => ({ fellBack: (window as any).__fellBack, backend: window.__gu?.engineTiming?.()?.backend }));
   expect(fellBack).toBeNull();
@@ -62,18 +68,20 @@ test("under a CSP without 'wasm-unsafe-eval', kosmeo lays the graph out with its
 });
 
 test("under a CSP that refuses every worker, kosmeo lays the graph out on the main thread, as its worker does", async ({ page, context }) => {
-  const url = "/?part=graph&theme=dark&layout=classic&nodes=300&edges=600";
+  // No time limit: a limit reached on one page and not the other would move its positions
+  test.setTimeout(2 * LAYOUT_WAIT);
+  const url = "/?part=graph&theme=dark&layout=classic&nodes=300&edges=600&cap=0";
   const placed = () => page.evaluate(() => window.__gu!.graph!.mapNodes((id, a) => `${id} ${a.x} ${a.y}`));
   const refused = await withWorkerSrc(page, "'none'");
   await page.goto(url);
-  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: 10_000 });
+  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   expect(await page.evaluate(() => window.__gu?.engineTiming?.()?.backend)).toBe("wasm, main thread");
   expect(refused.length, "the page did refuse the worker").toBeGreaterThan(0);
   const here = await placed();
   // The same graph in kosmeo's worker: the same positions, to the bit
   const other = await context.newPage();
   await other.goto(url);
-  await expect(other.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: 10_000 });
+  await expect(other.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   expect(await other.evaluate(() => window.__gu?.engineTiming?.()?.backend)).toBe("wasm");
   expect(await other.evaluate(() => window.__gu!.graph!.mapNodes((id, a) => `${id} ${a.x} ${a.y}`))).toEqual(here);
 });
@@ -81,7 +89,7 @@ test("under a CSP that refuses every worker, kosmeo lays the graph out on the ma
 test("a layout kosmeo refuses is drawn with classic, and the stage says why", async ({ page }) => {
   // A name kosmeo has no preset for
   await page.goto("/?part=graph&theme=dark&layout=nosuch&nodes=1000&edges=2000");
-  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: 10_000 });
+  await expect(page.locator(".gu-graph")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   const note = page.locator('.gu-graph-note[role="status"] > .gu-float');
   await expect(note).toHaveText(/^Shown with classic instead of nosuch: .+\.$/);
   expect(await page.evaluate(() => window.__gu?.engineTiming?.()?.backend)).toBe("wasm");
@@ -90,7 +98,7 @@ test("a layout kosmeo refuses is drawn with classic, and the stage says why", as
 test("under a CSP that refuses every worker, the 3D layout still runs", async ({ page }) => {
   await withWorkerSrc(page, "'none'");
   await page.goto("/?part=graph3d&theme=dark");
-  await expect(page.locator(".gu-graph3d")).toHaveAttribute("data-layout", "done", { timeout: 10_000 });
+  await expect(page.locator(".gu-graph3d")).toHaveAttribute("data-layout", "done", { timeout: LAYOUT_WAIT });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const positions: [string, number[]][] = await page.evaluate(() => [...(window as any).__gu.three.positions()]);
   expect(positions.length).toBeGreaterThan(0);
