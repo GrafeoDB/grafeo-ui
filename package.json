@@ -3,6 +3,10 @@
   "version": "0.3.4",
   "description": "Shared React parts for the Grafeo apps: graph view, query editor, results, inspector and app shell.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GrafeoDB/graph-ui.git"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -30,8 +34,7 @@
     "./brand/*": "./dist/brand/*"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": false
+    "access": "public"
   },
   "files": [
     "dist",

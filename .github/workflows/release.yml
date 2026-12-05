@@ -1,7 +1,7 @@
 name: Release
 
-# A version tag (v0.1.0) publishes @grafeo-db/ui to npm through trusted publishing: no token,
-# no provenance (the repo is private). The `npm` environment admits only v* tags.
+# A version tag (v0.4.0) publishes @grafeo-db/ui to npm through trusted publishing: no token,
+# with provenance. The `npm` environment admits only v* tags.
 on:
   push:
     tags: ["v*"]
