@@ -60,6 +60,8 @@ Layout release: kosmeo lays graphs out, with its classic preset as the new defau
 
 ### Fixed
 
+- **The fit keeps the graph clear of the note and the view switch**: the first fit and Fit in `GraphView` frame the graph clear of the app's note and a `ViewSwitch` laid over the stage too, as they did of the tools and the legend, and `GraphView3D` frames it below the tools, the note and the switch. A lit result's nodes no longer hide under its note.
+- **A node named by an IRI shows its local name**: a node with no `name`, `title` or `label` whose id is an http(s) IRI is named by what follows the IRI's last `#` or `/` ("invested-in-russ-hanneman-pied-piper-1"), where the whole IRI ran across the graph.
 - **Dialogs stay open under StrictMode**: `Dialog` and `ConfirmDialog` no longer close themselves right after opening in a React development build, where they reported `onClose` or `onCancel` unasked.
 - **The graph menu takes focus under StrictMode**: `GraphMenu` focuses its first item as it opens in a React development build too, so the arrow keys move in it.
 - **The sample's KNOWS queries find every friend**: in `sampleQueries`, "Who Richard knows", "Friends of friends" and "Shortest path" follow KNOWS in either direction, as the graph draws it; "Who Richard knows" now returns 7 people where it returned 4. "Friends of friends" leaves out people already known.
