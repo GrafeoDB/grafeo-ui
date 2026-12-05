@@ -96,7 +96,18 @@ export function createScene3D(
   labelLayer: HTMLElement,
   nodes: SceneNode[],
   edges: [string, string][],
-  { reducedMotion, onPick, given }: { reducedMotion: boolean; onPick(id: string | null): void; given?: Map<string, Point3> },
+  {
+    reducedMotion,
+    onPick,
+    given,
+    clearTop,
+  }: {
+    reducedMotion: boolean;
+    onPick(id: string | null): void;
+    given?: Map<string, Point3>;
+    /** The pixels at the stage's top under the app's floats (tools, note, view switch), which the fit keeps clear. */
+    clearTop?: () => number;
+  },
 ): Scene3D {
   // Throws without WebGL; nothing is added to the page before it
   const renderer = new WebGLRenderer({ antialias: true });
@@ -614,7 +625,15 @@ export function createScene3D(
       const centre = min.clone().add(max).multiplyScalar(0.5);
       // The margin leaves the density's scale out, so Fit frames as the first fit did, before the density measured
       const largest = nodes.reduce((r, _, i) => Math.max(r, baseRadiusOf(i)), 0);
-      const distance = Math.max(fitDistance(points, centre, FOV, camera.aspect) + largest * 2, unit);
+      // The graph stays in the stage's middle, clear of the floats at the top: framed in the share of the height left
+      // when as much is kept clear at the bottom, at least a third of it
+      // shortcut: the bottom band stays empty, upgrade to a view offset (camera.setViewOffset) if a tall top band
+      // leaves the graph too small on a phone
+      const height = stage.clientHeight;
+      const clear = height > 0 ? Math.max(0, clearTop?.() ?? 0) : 0;
+      const share = height > 0 ? Math.max(1 / 3, (height - 2 * clear) / height) : 1;
+      const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) * share) * 360) / Math.PI;
+      const distance = Math.max(fitDistance(points, centre, fov, camera.aspect / share) + largest * 2, unit);
       const direction = camera.position.clone().sub(controls.target);
       if (direction.lengthSq() < 1e-12) direction.set(0.35, 0.3, 1);
       direction.normalize();

@@ -187,6 +187,33 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+// The Playground's lit result in 3D: the switch, the tools and the note along the top. A node's centre with a few pixels
+// round it (its drawn radius is not handed out) stays clear of them, after the first fit and after Fit
+test("the fit, the first one and Fit, keeps every node clear of the switch, the tools and the note", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const note = "The result is lit: 20 of 64 nodes, 25 of 152 relationships. The legend counts the whole graph.";
+  // 1,000 nodes: a cloud that fills the fitted sphere up to the top band
+  await page.goto(url(`theme=dark&tools=1&nodes=1000&edges=2000&note=${encodeURIComponent(note)}`));
+  await settled(page);
+  const covered = async () => {
+    const floats = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".gu-view-switch, .gu-graph-tools, .gu-graph-note > .gu-float")]
+        .map((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+        .filter((b) => b.width > 0),
+    );
+    const r = 4;
+    return (await projected(page))
+      .filter((n) => floats.some((f) => n.x - r < f.right && f.left < n.x + r && n.y - r < f.bottom && f.top < n.y + r))
+      .map((n) => n.id);
+  };
+  expect(await covered(), "first fit").toEqual([]);
+  await page.locator(".gu-graph3d-stage").focus();
+  await page.keyboard.press("+");
+  await page.keyboard.press("+");
+  await page.getByRole("button", { name: "Fit", exact: true }).click();
+  await expect.poll(covered, { message: "Fit" }).toEqual([]);
+});
+
 test("under reduced motion the nodes show at their final layout from the first frame", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(url("theme=dark"));
