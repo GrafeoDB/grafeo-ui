@@ -111,7 +111,7 @@ vi.mock("../../src/graph/renderer.js", () => ({
       lost: () => fake.lost,
       select: (id: string | null) => selected.push(id),
       placeLabels: () => {},
-      relabel: () => void fake.relabels++, frame: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {},
+      relabel: () => void fake.relabels++, frame: () => {}, natural: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {},
     };
   },
 }));

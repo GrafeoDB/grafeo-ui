@@ -21,7 +21,7 @@ vi.mock("../../src/graph/renderer.js", () => ({
       graphToViewport: (p: unknown) => p, getBBox: () => ({ x: [0, 1], y: [0, 1] }), getCustomBBox: () => null,
     };
     return {
-      sigma, select: () => {}, placeLabels: () => {}, swap: () => {}, lost: () => false, relabel: () => {}, frame: () => {},
+      sigma, select: () => {}, placeLabels: () => {}, swap: () => {}, lost: () => false, relabel: () => {}, frame: () => {}, natural: () => {},
       captionWidth: () => 0, drawSwapped: () => {}, cursor: () => {}, reink: () => {},
     };
   },

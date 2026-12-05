@@ -54,6 +54,7 @@ import "./demo.css";
 //                          fixture for the phone caption test
 //   &nodes=N&edges=M       a generated result of that size instead of the sample
 //   &cap=MS                the layout time limit (layoutCapMs): MS instead of 30 s, 0 for none
+//   &natural=0             a small graph stretched to the stage (fitNatural={false}) instead of drawn at its natural size
 //   &budget=auto|N         kosmeo's work budget in units (layoutOptions.budget), for the ladder's calibration
 //   &theta=T               classic's Barnes-Hut accuracy (layoutOptions.theta): 0 sums every pair, a slow run to drag into
 //   &interact=1            the graph with box select, pinning, context menu, double click and connect wired to
@@ -269,6 +270,7 @@ function GraphPart() {
   const shared: Omit<GraphViewProps, "result" | "layout" | "hide" | "onHideChange"> = {
     running,
     layoutCapMs: capMs,
+    ...(params.get("natural") === "0" ? { fitNatural: false } : {}),
     ...(budget || theta ? { layoutOptions: { ...(budget ? { budget: budget === "auto" ? budget : Number(budget) } : {}), ...(theta ? { theta: Number(theta) } : {}) } } : {}),
     anchorId,
     relayout,

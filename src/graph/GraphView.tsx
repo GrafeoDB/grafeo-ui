@@ -250,6 +250,13 @@ export interface GraphViewProps {
    */
   viewBox?: { x?: number; y?: number; width: number; height: number };
   /**
+   * A small graph is drawn at no more than 3 pixels per layout unit (kosmeo's, the circular and random layouts'
+   * pixels), centred, so 3 to 5 nodes are not stretched corner to corner; a larger graph fits the stage as before.
+   * `false` stretches every graph to the stage. Given positions (`layout="given"`) are the app's own units
+   * and always fit the stage or the `viewBox`. Default: true.
+   */
+  fitNatural?: boolean;
+  /**
    * A query's match: these nodes and edges (result ids) stay lit, the match's edges at 2px in `litTone` and its
    * nodes' captions in the foreground, while every other node and edge fades to 18% opacity. List an edge's two
    * nodes with it. It is separate from `highlight` (a text search, which dims by colour): with both, the match fades
@@ -474,7 +481,7 @@ function GraphCanvas({
   result, selectedId, onSelect, layoutCapMs, onReady, onSelectMany, selectedIds,
   selectionMode, onSelectionModeChange, pinnedIds, onPin, onContextMenu, onDoubleClick, highlight, hiddenCategories, onToggleCategory, legendFolded, onLegendFoldChange, defaultLegendFolded, tools, note,
   connectFrom = null, onConnect, onConnectCancel, pins, view, hostRef, liveRef, graph, kept, from, still, anchor, warmEdit, hideMove, hide = null, layoutOptions, onHideChange, onHideResult, onLayoutFallback, layout: layoutName = "classic",
-  viewBox, match = null, litTone = "highlight", stage = "background", labelFont = "mono", edgeTone, arrows = true, edgeAlpha, edgeTint, nodeScale,
+  viewBox, fitNatural = true, match = null, litTone = "highlight", stage = "background", labelFont = "mono", edgeTone, arrows = true, edgeAlpha, edgeTint, nodeScale,
   edgesOnMove,
 }: GraphViewProps & {
   result: QueryResult;
@@ -498,6 +505,11 @@ function GraphCanvas({
   const rootRef = useRef<HTMLDivElement>(null);
   // The renderer while it shows this canvas's graph
   const rendererRef = useRef<Renderer | null>(null);
+  // Read as the renderer starts, which a change alone does not restart
+  const naturalRef = useRef(fitNatural);
+  useLayoutEffect(() => {
+    naturalRef.current = fitNatural;
+  });
   // Where an ease the view started is going, while it runs
   const easing = useRef<CameraState | null>(null);
   // The graph the renderer draws: until the effect for a new graph has run, the renderer still shows the last graph
@@ -968,6 +980,7 @@ function GraphCanvas({
       }
       // While given positions are framed in a box, the graph draws as that SVG would: sizes and captions in box units
       created.frame(layoutName === "given" && givenBox ? givenBox : null);
+      created.natural(naturalRef.current && layoutName !== "given");
       // Kept outside the canvas, so it outlives a written state between two results
       let drawn = false;
       onFrame = () => {
@@ -1211,6 +1224,10 @@ function GraphCanvas({
     liveRef.current.radial = radial;
     rendererRef.current?.relabel();
   }, [radial, liveRef]);
+  // A change after the renderer started (its start reads naturalRef)
+  useEffect(() => {
+    rendererRef.current?.natural(fitNatural && layoutName !== "given");
+  }, [fitNatural, layoutName]);
   const fitted = useCallback(() => {
     const sigma = rendererRef.current?.sigma;
     const stage = stageRef.current;

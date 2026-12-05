@@ -60,7 +60,7 @@ vi.mock("../../src/graph/renderer.js", () => ({
         frame: () => {},
         xs: graph ? graph.mapNodes((_id, a) => a.x as number) : [],
       });
-    return { sigma, swap, lost: () => false, select: () => {}, placeLabels: () => {}, relabel: () => {}, frame: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {} };
+    return { sigma, swap, lost: () => false, select: () => {}, placeLabels: () => {}, relabel: () => {}, frame: () => {}, natural: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {} };
   },
 }));
 

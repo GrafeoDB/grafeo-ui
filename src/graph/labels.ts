@@ -15,6 +15,11 @@ export const LABEL_EDGE = 4;
 export const LABEL_SIZE = 11;
 /** The room Sigma keeps around the graph inside the stage, in px (its default): the renderer's, and a layout's frame. */
 export const STAGE_PADDING = 30;
+/**
+ * The most pixels per layout unit natural framing draws: above the 2.6 the 34-node sample gets on a 1440px stage, so
+ * mid-size graphs keep their size, while 3 to 5 nodes stop at 3 times their layout's size instead of filling the stage.
+ */
+export const NATURAL_SCALE = 3;
 
 /**
  * Caption widths in px in the label font, measured on a canvas of their own, once per label: the renderer's measure,
