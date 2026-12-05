@@ -783,23 +783,31 @@ function GraphCanvas({
     return () => window.removeEventListener("keydown", cancel, { capture: true });
   }, [connecting]);
 
-  /** A float's box in stage pixels, or null when it is not shown. */
-  const floatBox = useCallback((selector: string): Rect | null => {
+  /** A float's box in stage pixels, or null when it is not shown; `scope` the element it is in, the view by default. */
+  const floatBox = useCallback((selector: string, scope: HTMLElement | null = rootRef.current): Rect | null => {
     const stage = stageRef.current;
-    const shown = rootRef.current?.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
+    const shown = scope?.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
     if (!stage || !shown || shown.width === 0) return null;
     const box = stage.getBoundingClientRect();
     return { left: shown.left - box.left, top: shown.top - box.top, right: shown.right - box.left, bottom: shown.bottom - box.top };
   }, []);
   // What a drawer covers at the stage's bottom: read by the fit and the captions, which keep clear of it
   const shellCover = useShellCover();
-  /** The floats captions and the fit keep clear of: the legend and the app's tools (not the note, which is small). */
+  /**
+   * The floats captions and the fit keep clear of: the legend, the app's tools, the note under them and the view switch
+   * the app lays over the stage (beside the view, as the cursor's reveal finds it).
+   */
   const floats = useCallback((): Float[] => {
     const legend = floatBox(".gu-legend");
     const tools = floatBox(".gu-graph-tools");
+    const note = floatBox(".gu-graph-note");
+    const views = floatBox(".gu-view-switch", rootRef.current?.parentElement ?? null);
     return [
       ...(legend ? [{ ...legend, edge: "bottom" as const, side: "left" as const }] : []),
       ...(tools ? [{ ...tools, edge: "top" as const, side: "right" as const }] : []),
+      ...(views ? [{ ...views, edge: "top" as const, side: "left" as const }] : []),
+      // Centred: the fit's cut below it is what keeps the graph clear; the side only names the cut beside it
+      ...(note ? [{ ...note, edge: "top" as const, side: "right" as const }] : []),
     ];
   }, [floatBox]);
   // Read when a kosmeo layout starts: the box it lays the graph out for, the stage above a drawer inside the padding
