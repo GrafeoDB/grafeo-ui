@@ -3,8 +3,8 @@ import { LAYOUT_CAP_MS } from "../../src/graph/layout.js";
 
 // A layout ends by the time limit at the latest, and a slow machine may use all of it
 const LAYOUT_WAIT = LAYOUT_CAP_MS + 10_000;
-// A test waits for two layouts at most
-test.describe.configure({ timeout: 2 * LAYOUT_WAIT });
+// A test waits for two layouts at most, with room for its steps around them
+test.describe.configure({ timeout: 2 * LAYOUT_WAIT + 10_000 });
 
 // A page under the given worker-src. Chromium does not throw for a refused worker: it fails later with an error event.
 // The package's workers are files of its own ('self')
@@ -69,7 +69,7 @@ test("under a CSP without 'wasm-unsafe-eval', kosmeo lays the graph out with its
 
 test("under a CSP that refuses every worker, kosmeo lays the graph out on the main thread, as its worker does", async ({ page, context }) => {
   // No time limit: a limit reached on one page and not the other would move its positions
-  test.setTimeout(2 * LAYOUT_WAIT);
+  test.setTimeout(2 * LAYOUT_WAIT + 10_000);
   const url = "/?part=graph&theme=dark&layout=classic&nodes=300&edges=600&cap=0";
   const placed = () => page.evaluate(() => window.__gu!.graph!.mapNodes((id, a) => `${id} ${a.x} ${a.y}`));
   const refused = await withWorkerSrc(page, "'none'");

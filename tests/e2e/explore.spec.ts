@@ -3,8 +3,8 @@ import { LAYOUT_CAP_MS } from "../../src/graph/layout.js";
 
 // A layout ends by the time limit at the latest, and a slow machine may use all of it
 const LAYOUT_WAIT = LAYOUT_CAP_MS + 10_000;
-// A test waits for four layouts at most
-test.describe.configure({ timeout: 4 * LAYOUT_WAIT });
+// A test waits for four layouts at most, with room for its steps around them
+test.describe.configure({ timeout: 4 * LAYOUT_WAIT + 10_000 });
 
 // ?part=explore: a dataset and a layout picked from the toolbar lay the graph out, with kosmeo, without falling back
 
