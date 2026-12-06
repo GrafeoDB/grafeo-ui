@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { inflateSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// The npm page and tarball are public while the repo is private: these tests pin what goes out.
+// These tests pin what goes out in the npm tarball and what its page links to.
 const root = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const pkg = JSON.parse(read("package.json"));
@@ -231,8 +231,8 @@ describe("README text", () => {
 });
 
 describe("package metadata", () => {
-  it("links to no repository, homepage or issue tracker", () => {
-    expect(pkg).not.toHaveProperty("repository");
+  it("links to the public repository, and to no homepage or issue tracker of its own", () => {
+    expect(pkg.repository).toEqual({ type: "git", url: "git+https://github.com/GrafeoDB/graph-ui.git" });
     expect(pkg).not.toHaveProperty("homepage");
     expect(pkg).not.toHaveProperty("bugs");
   });
@@ -254,8 +254,8 @@ describe("package metadata", () => {
     expect(pkg.license).toBe("Apache-2.0");
   });
 
-  it("publishes publicly without provenance, which would name the private repo", () => {
-    expect(pkg.publishConfig).toEqual({ access: "public", provenance: false });
+  it("publishes publicly, with the provenance trusted publishing gives from the public repo", () => {
+    expect(pkg.publishConfig).toEqual({ access: "public" });
   });
 });
 
@@ -285,7 +285,7 @@ describe("public text", () => {
   it("README images load from the published package at this version", () => {
     const images = [...readme.matchAll(/(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]);
     expect(images.length).toBeGreaterThan(0);
-    // jsDelivr serves files from the published tarball; the repo is private, so nothing links there
+    // jsDelivr serves the published tarball's files, so each version's page shows that version's pictures
     const base = `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}/docs/`;
     for (const url of images) expect(url.startsWith(base), url).toBe(true);
   });

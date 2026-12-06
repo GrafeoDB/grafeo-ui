@@ -104,7 +104,7 @@ export const GraphView3DStub = recording<GraphView3DProps, (props: GraphView3DPr
     const ready = useStableCallback(props.onReady);
     const { result } = props;
     useEffect(() => {
-      ready({ positions: () => new Map(), camera: () => ({ position: [0, 0, 1], target: [0, 0, 0] }), fit: () => {}, drawing: () => ({ ...STILL_DRAWING, depthCue: false }) } satisfies GraphView3DApi);
+      ready({ positions: () => new Map(), camera: () => ({ position: [0, 0, 1], target: [0, 0, 0], lowered: 0 }), fit: () => {}, drawing: () => ({ ...STILL_DRAWING, depthCue: false }) } satisfies GraphView3DApi);
     }, [result, ready]);
     return <div className="gu-graph3d" data-layout="done" role="region" aria-label="3D graph" tabIndex={0} />;
   },

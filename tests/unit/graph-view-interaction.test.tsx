@@ -58,7 +58,7 @@ vi.mock("../../src/graph/renderer.js", () => ({
       // Each graph shown starts its own list of what it was told to select
       swap: () => void (fake.selects = []),
       lost: () => false,
-      relabel: () => {}, frame: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {},
+      relabel: () => {}, frame: () => {}, natural: () => {}, captionWidth: () => 0, drawSwapped: () => {}, reink: () => {},
       cursor: (id: string | null, edge?: string | null) => {
         fake.cursors.push(id);
         fake.edgeCursors.push(edge ?? null);

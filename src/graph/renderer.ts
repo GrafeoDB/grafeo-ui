@@ -9,7 +9,7 @@ import { EDGE_PICKING_PADDING } from "./gestures.js";
 import { neighbourhood } from "./interaction.js";
 import { raisedOf } from "./layers.js";
 import {
-  byLabelPriority, LABEL_BOX, LABEL_GAP, LABEL_MARGIN, LABEL_SIZE, PLACED_LABELS_MAX, placeLabels, radialSides, STAGE_PADDING, textMeasure, type LabelItem,
+  byLabelPriority, LABEL_BOX, LABEL_GAP, LABEL_MARGIN, LABEL_SIZE, NATURAL_SCALE, PLACED_LABELS_MAX, placeLabels, radialSides, STAGE_PADDING, textMeasure, type LabelItem,
   type LabelSide,
 } from "./labels.js";
 import { prefersReducedMotion, ZOOM_DURATION } from "./motion.js";
@@ -86,6 +86,11 @@ export interface Renderer {
    */
   frame(box: { width: number; height: number } | null): void;
   /**
+   * Draw a small graph at no more than NATURAL_SCALE pixels per graph unit, centred, or stretched to the stage as Sigma
+   * frames it (false). A larger graph is framed as before either way.
+   */
+  natural(on: boolean): void;
+  /**
    * The keyboard cursor, or null: drawn as a hovered node is (its relationships lit, the rest dimmed, its label shown
    * on top), also next to a selection, which keeps its ring. While set, the pointer's hover lights nothing. With `edge`
    * (one of the node's relationships) the cursor is on that relationship: it alone is lit, 2px, with its two ends.
@@ -154,6 +159,55 @@ const DeferredSigma = class extends Sigma {
     return building ? this : super.refresh(...args);
   }
 } as unknown as typeof Sigma;
+
+// shortcut: Sigma 4.0.6 frames the nodes' extent to the stage at ratio 1, stretching a small graph across it, and has no
+// limit on that scale. For a renderer with natural framing on, a graph that would draw at more than NATURAL_SCALE pixels
+// per unit both ways (the stage less its padding, which holds the nodes' radii) has its extent widened around its
+// middle to the stage's size over NATURAL_SCALE, and Sigma's fit of the node sizes, which would build the extent again
+// from the positions, is skipped for that pass: ratio 1 then shows NATURAL_SCALE pixels per unit, on every process
+// (each progress frame, each fit). Any other graph is Sigma's to frame, at NATURAL_SCALE or less already. computeNodeExtent and processNodes are private. Drop this when Sigma takes a
+// maximum scale
+type Extent = { x: [number, number]; y: [number, number] };
+type ExtentInternals = {
+  getDimensions(): { width: number; height: number };
+  getStagePadding(): number;
+  internals: { settings: { autoRescaleContent: string } };
+};
+const sigmaProto = Sigma.prototype as unknown as { computeNodeExtent(this: ExtentInternals): Extent; processNodes(this: ExtentInternals): boolean };
+const baseExtent = sigmaProto.computeNodeExtent;
+const baseProcessNodes = sigmaProto.processNodes;
+const naturalSigmas = new WeakSet<object>();
+/** The extent widened to the stage, or null when the graph does not fit inside it both ways. */
+const naturalExtent = (sigma: ExtentInternals, extent: Extent): Extent | null => {
+  const { width, height } = sigma.getDimensions();
+  const pad = sigma.getStagePadding();
+  const [roomX, roomY] = [(width - 2 * pad) / NATURAL_SCALE, (height - 2 * pad) / NATURAL_SCALE];
+  if (extent.x[1] - extent.x[0] >= roomX || extent.y[1] - extent.y[0] >= roomY) return null;
+  const widen = ([low, high]: [number, number], room: number): [number, number] => [(low + high) / 2 - room / 2, (low + high) / 2 + room / 2];
+  return { x: widen(extent.x, roomX), y: widen(extent.y, roomY) };
+};
+Object.defineProperty(DeferredSigma.prototype, "computeNodeExtent", {
+  value: function computeNodeExtent(this: ExtentInternals): Extent {
+    const extent = baseExtent.call(this);
+    return (naturalSigmas.has(this) && naturalExtent(this, extent)) || extent;
+  },
+  writable: true,
+  configurable: true,
+});
+Object.defineProperty(DeferredSigma.prototype, "processNodes", {
+  value: function processNodes(this: ExtentInternals) {
+    const settings = this.internals.settings;
+    const content = settings.autoRescaleContent;
+    if (naturalSigmas.has(this) && naturalExtent(this, baseExtent.call(this))) settings.autoRescaleContent = "positions";
+    try {
+      return baseProcessNodes.call(this);
+    } finally {
+      settings.autoRescaleContent = content;
+    }
+  },
+  writable: true,
+  configurable: true,
+});
 
 // shortcut: Sigma 4 evaluates every edge's styles again on each full refresh (on 36,004 edges, about 150 to 300 ms of
 // it), also when the edge's attributes and state are the same objects as last time, as after a layout, which moves the
@@ -935,6 +989,12 @@ export function createRenderer(
     // the frame swap() scheduled, so nothing is drawn twice
     drawSwapped: () => void (undrawn && sigma.refresh({ partialGraph: {} })),
     frame: frameBox,
+    natural: (on) => {
+      if (naturalSigmas.has(sigma) === on) return;
+      if (on) naturalSigmas.add(sigma);
+      else naturalSigmas.delete(sigma);
+      sigma.refresh({ schedule: true });
+    },
     cursor: setCursor,
     drawing: () => ({ ...inked }),
     reink: () => {

@@ -36,18 +36,18 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 ## The README screenshots
 
-The npm page is public and the repo is private, so README images load from the published package through jsDelivr: `https://cdn.jsdelivr.net/npm/@grafeo-db/ui@<version>/docs/…`. For a release:
+README images load from the published package through jsDelivr, so each version's npm page shows that version's pictures: `https://cdn.jsdelivr.net/npm/@grafeo-db/ui@<version>/docs/…`. For a release:
 
 1. Copy `tests/e2e/__screenshots__/workbench-{dark,light}-desktop-win32.png` to `docs/workbench-{dark,light}.png` when the workbench look changed.
 2. Set the version in the README's image URLs to the new `package.json` version; `tests/unit/package.test.ts` fails until they match.
 
 ## What goes public
 
-The tarball holds `dist/`, `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE` and `package.json`; the build puts both OFL font licences in `dist/`. `tests/unit/package.test.ts` pins this, and checks that `package.json` has no `repository`, `homepage` or `bugs` field and that the README has no development section or repo internals.
+The tarball holds `dist/`, `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE` and `package.json`; the build puts both OFL font licences in `dist/`. `tests/unit/package.test.ts` pins this, and checks that `package.json` links the repository (and no `homepage` or `bugs`) and that the README has no development section or repo internals.
 
 ## Releasing
 
-A version tag publishes to npm through `.github/workflows/release.yml`, using npm trusted publishing: no token, and no provenance, because the repo is private. The `npm` GitHub environment admits only `v*` tags; it has no approval step (the plan doesn't allow required reviewers on a private repo), so push a tag only when releasing.
+A version tag publishes to npm through `.github/workflows/release.yml`, using npm trusted publishing: no token, with provenance. The `npm` GitHub environment admits only `v*` tags and has no approval step, so push a tag only when releasing.
 
 1. The build bundles the installed kosmeo into the layout workers, so release with the kosmeo the package depends on, from npm: after a kosmeo release, `npm install` (to refresh the lock), rebuild and run the checks. Never release from a tree with a local kosmeo tarball installed.
 2. Set `version` in `package.json`, date the CHANGELOG heading (`## [<version>] - YYYY-MM-DD`), and point the README image URLs at the new version.

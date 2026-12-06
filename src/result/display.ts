@@ -2,13 +2,21 @@ import type { ResultEdge, ResultNode } from "./types.js";
 
 const NAME_KEYS = ["name", "title", "label"];
 
-/** The first non-empty string among the name, title and label properties, else the id. */
+/**
+ * The first non-empty string among the name, title and label properties, else the id: for an http(s) IRI, its local
+ * name (its fragment, else its path's last segment, never its query), the whole IRI when that is empty.
+ */
 export function displayName(node: ResultNode): string {
   for (const key of NAME_KEYS) {
     const v = node.properties[key];
     if (typeof v === "string" && v.trim() !== "") return v;
   }
-  return node.id;
+  // Scheme and host, then the path, the query and the fragment; kept as written, where URL would percent-encode them
+  const iri = /^https?:\/\/[^/?#]*([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/i.exec(node.id);
+  if (!iri) return node.id;
+  const [, path, fragment] = iri;
+  const local = fragment || path.slice(path.lastIndexOf("/") + 1);
+  return local === "" ? node.id : local;
 }
 
 /**

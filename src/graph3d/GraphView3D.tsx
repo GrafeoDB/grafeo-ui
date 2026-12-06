@@ -26,7 +26,8 @@ import { threeDName } from "./names.js";
 export interface GraphView3DApi {
   /** Each node's position now, in layout units (or the units of the given positions). */
   positions(): Map<string, Point3>;
-  camera(): { position: Point3; target: Point3 };
+  /** The camera; `lowered`: how far below the stage's middle the view's middle sits, as a share of its height. */
+  camera(): { position: Point3; target: Point3; lowered: number };
   /** Frame every node, as the Fit button does. */
   fit(): void;
   /** What the drawing chose for the graph's density: its edge alpha, tint, node scale, fog and more. */
@@ -272,6 +273,7 @@ function Canvas3D({
           scene = createScene3D(stage, labels, live.current.nodes, edges, {
             reducedMotion,
             given,
+            clearTop: () => floatsBottom(stage),
             onPick: (id) => {
               setOwn({ graph, id });
               props.current.onSelect?.(id);
@@ -461,6 +463,26 @@ function Canvas3D({
       </div>
     </div>
   );
+}
+
+/**
+ * How far down the stage the floats along its top reach, in pixels with a gap: the app's tools and note, and the view
+ * switch an app lays over the stage beside the view. 0 with none over the stage's top half.
+ */
+function floatsBottom(stage: HTMLElement): number {
+  const root = stage.parentElement;
+  const box = stage.getBoundingClientRect();
+  const floats = [
+    ...(root?.querySelectorAll<HTMLElement>(".gu-graph-tools, .gu-graph-note > .gu-float") ?? []),
+    ...(root?.parentElement?.querySelectorAll<HTMLElement>(".gu-view-switch") ?? []),
+  ];
+  let bottom = 0;
+  for (const float of floats) {
+    const b = float.getBoundingClientRect();
+    const over = b.width > 0 && b.bottom > box.top && b.top < box.top + box.height / 2 && b.right > box.left && b.left < box.right;
+    if (over) bottom = Math.max(bottom, b.bottom - box.top + 8);
+  }
+  return bottom;
 }
 
 /**

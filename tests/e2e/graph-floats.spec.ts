@@ -50,6 +50,43 @@ test("tools sit top right on a wide stage, under the view switch on a narrow one
   }
 });
 
+/** Each node's box on screen that is outside the stage or under the switch, the tools, the note or the legend. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { graph, sigma } = (window as any).__gu;
+    const stage = document.querySelector<HTMLElement>(".gu-graph-stage")!.getBoundingClientRect();
+    const floats = [...document.querySelectorAll<HTMLElement>(".gu-view-switch, .gu-graph-tools, .gu-graph-note > .gu-float, .gu-legend")]
+      .map((el) => el.getBoundingClientRect())
+      .filter((b) => b.width > 0);
+    const hits: string[] = [];
+    graph.forEachNode((id: string) => {
+      const data = sigma.getNodeDisplayData(id);
+      if (!data || data.hidden) return;
+      const p = sigma.framedGraphToViewport(data);
+      const r = sigma.scaleSize(data.size);
+      const b = { left: stage.left + p.x - r, top: stage.top + p.y - r, right: stage.left + p.x + r, bottom: stage.top + p.y + r };
+      const out = b.left < stage.left || b.top < stage.top || b.right > stage.right || b.bottom > stage.bottom;
+      const under = floats.some((f) => b.left < f.right && f.left < b.right && b.top < f.bottom && f.top < b.bottom);
+      if (out || under) hits.push(id);
+    });
+    return hits;
+  });
+
+// The Playground's lit result: the note's text, the switch and the tools along the top, the legend at the bottom left
+test("the fit, the first one and Fit to view, keeps every node clear of the switch, the tools, the note and the legend", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const graph of ["", "&nodes=300&edges=600"]) {
+    const note = "The result is lit: 20 of 64 nodes, 25 of 152 relationships. The legend counts the whole graph.";
+    await page.goto(`/?part=graph&theme=dark&tools=1&legend=1${graph}&note=${encodeURIComponent(note)}`);
+    await settled(page);
+    expect(await covered(page), `${graph || "sample"}: first fit`).toEqual([]);
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.getByRole("button", { name: "Fit to view" }).click();
+    await expect.poll(() => covered(page), { message: `${graph || "sample"}: Fit to view` }).toEqual([]);
+  }
+});
+
 test("on a narrow stage under a drawer, a full legend, the tools, the note, the switch and the zoom column never overlap", async ({ page }) => {
   for (const height of [844, 600]) {
     await page.setViewportSize({ width: 390, height });

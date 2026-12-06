@@ -46,6 +46,8 @@ const DASH = 0.12;
 export interface CameraState {
   position: Point3;
   target: Point3;
+  /** How far below the stage's middle the view's middle sits, as a share of the stage's height: the fit's room for floats. */
+  lowered: number;
 }
 
 export interface Scene3D {
@@ -96,7 +98,18 @@ export function createScene3D(
   labelLayer: HTMLElement,
   nodes: SceneNode[],
   edges: [string, string][],
-  { reducedMotion, onPick, given }: { reducedMotion: boolean; onPick(id: string | null): void; given?: Map<string, Point3> },
+  {
+    reducedMotion,
+    onPick,
+    given,
+    clearTop,
+  }: {
+    reducedMotion: boolean;
+    onPick(id: string | null): void;
+    given?: Map<string, Point3>;
+    /** The pixels at the stage's top under the app's floats (tools, note, view switch), which the fit keeps clear. */
+    clearTop?: () => number;
+  },
 ): Scene3D {
   // Throws without WebGL; nothing is added to the page before it
   const renderer = new WebGLRenderer({ antialias: true });
@@ -456,6 +469,16 @@ export function createScene3D(
     placeLabels();
   };
 
+  // How far below the stage's middle the fit put the graph's middle, as a share of the stage's height
+  let lowered = 0;
+  /** Updates the projection, with the frame's middle `lowered` down the stage. */
+  function aim(): void {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (lowered > 0 && w > 0 && h > 0) camera.setViewOffset(w, h, 0, -lowered * h, w, h);
+    else camera.clearViewOffset();
+  }
+
   function resize(): void {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
@@ -463,7 +486,7 @@ export function createScene3D(
     if (w === 0 || h === 0) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    aim();
     dirty = true;
   }
   resize();
@@ -614,13 +637,20 @@ export function createScene3D(
       const centre = min.clone().add(max).multiplyScalar(0.5);
       // The margin leaves the density's scale out, so Fit frames as the first fit did, before the density measured
       const largest = nodes.reduce((r, _, i) => Math.max(r, baseRadiusOf(i)), 0);
-      const distance = Math.max(fitDistance(points, centre, FOV, camera.aspect) + largest * 2, unit);
+      // The graph stays clear of the floats at the top: framed in the height below them, with its middle lowered into
+      // that band. Floats over more than two thirds of the stage leave it the lowest third, under them
+      const height = stage.clientHeight;
+      const clear = height > 0 ? Math.max(0, clearTop?.() ?? 0) : 0;
+      const share = height > 0 ? Math.max(1 / 3, (height - clear) / height) : 1;
+      lowered = (1 - share) / 2;
+      const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) * share) * 360) / Math.PI;
+      const distance = Math.max(fitDistance(points, centre, fov, camera.aspect / share) + largest * 2, unit);
       const direction = camera.position.clone().sub(controls.target);
       if (direction.lengthSq() < 1e-12) direction.set(0.35, 0.3, 1);
       direction.normalize();
       camera.near = Math.max(distance / 1000, 1e-4);
       camera.far = distance * 20;
-      camera.updateProjectionMatrix();
+      aim();
       controls.minDistance = unit * 0.2;
       controls.maxDistance = distance * 8;
       cameraTo(centre.clone().add(direction.multiplyScalar(distance)), centre, ease);
@@ -642,7 +672,7 @@ export function createScene3D(
       takeCamera();
       dirty = true;
     },
-    camera: () => ({ position: camera.position.toArray(), target: controls.target.toArray() }),
+    camera: () => ({ position: camera.position.toArray(), target: controls.target.toArray(), lowered }),
     moved: () => userMoved,
     fly(on) {
       flying = on;

@@ -5,7 +5,7 @@
 # under the `next` dist-tag, so `latest` stays on the last full release.
 #
 # Publishing uses npm trusted publishing: the job needs `id-token: write` and npm 11.5.1 or later,
-# and no token. Provenance is off (publishConfig), because the source repository is private.
+# and no token; npm attaches provenance from the public repository.
 set -euo pipefail
 
 name=$(node -p "require('./package.json').name")

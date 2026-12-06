@@ -5,7 +5,7 @@ import { PORT } from "../../playwright.config.js";
 
 // The demo sets window.__gu = { three, firstPositions, selected, workers, remount } on the 3D page
 type Point3 = [number, number, number];
-type Cam = { position: Point3; target: Point3 };
+type Cam = { position: Point3; target: Point3; lowered: number };
 
 // The camera's field of view (FOV in scene3d.ts, which this test cannot import: it loads the worker through Vite)
 const FOV = 50;
@@ -60,7 +60,7 @@ function projected(page: Page) {
   return page.evaluate((fov) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { three } = (window as any).__gu;
-    const { position: eye, target } = three.camera() as Cam;
+    const { position: eye, target, lowered } = three.camera() as Cam;
     const sub = (a: number[], b: number[]) => a.map((v, i) => v - b[i]);
     const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
     const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -75,7 +75,7 @@ function projected(page: Page) {
       const z = dot(d, forward);
       const x = dot(d, right) / (z * tan * (box.width / box.height));
       const y = dot(d, up) / (z * tan);
-      return { id, z, x: box.left + ((x + 1) / 2) * box.width, y: box.top + ((1 - y) / 2) * box.height };
+      return { id, z, x: box.left + ((x + 1) / 2) * box.width, y: box.top + ((1 - y) / 2 + lowered) * box.height };
     });
   }, FOV);
 }
@@ -184,6 +184,40 @@ for (const theme of ["dark", "light"] as const) {
       await drawingStill(page);
       await expect(page).toHaveScreenshot(`graph3d-${theme}-${info.project.name}.png`);
     });
+  });
+}
+
+// The Playground's lit result in 3D: the switch, the tools and the note along the top. A node's centre with a few pixels
+// round it (its drawn radius is not handed out) stays clear of them, after the first fit and after Fit
+for (const short of [false, true]) {
+  // Short: the floats take more than a third of the stage's height
+  test(`the fit, the first one and Fit, keeps every node clear of the switch, the tools and the note${short ? ", on a short stage" : ""}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (short) await page.setViewportSize({ width: page.viewportSize()!.width, height: 300 });
+    const note = "The result is lit: 20 of 64 nodes, 25 of 152 relationships. The legend counts the whole graph.";
+    // 1,000 nodes: a cloud that fills the fitted sphere up to the top band
+    await page.goto(url(`theme=dark&tools=1&nodes=1000&edges=2000&note=${encodeURIComponent(note)}`));
+    await settled(page);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lowered = await page.evaluate(() => ((window as any).__gu.three.camera() as Cam).lowered);
+    if (short) expect(lowered, "a band over a third of the stage").toBeGreaterThan(1 / 6);
+    const covered = async () => {
+      const floats = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".gu-view-switch, .gu-graph-tools, .gu-graph-note > .gu-float")]
+          .map((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+          .filter((b) => b.width > 0),
+      );
+      const r = 4;
+      return (await projected(page))
+        .filter((n) => floats.some((f) => n.x - r < f.right && f.left < n.x + r && n.y - r < f.bottom && f.top < n.y + r))
+        .map((n) => n.id);
+    };
+    expect(await covered(), "first fit").toEqual([]);
+    await page.locator(".gu-graph3d-stage").focus();
+    await page.keyboard.press("+");
+    await page.keyboard.press("+");
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    await expect.poll(covered, { message: "Fit" }).toEqual([]);
   });
 }
 

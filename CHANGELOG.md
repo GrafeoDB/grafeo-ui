@@ -2,14 +2,14 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-06
 
 Layout release: kosmeo lays graphs out, with its classic preset as the new default, drawn at 1,000 and 9,001 nodes in 0.35 to 0.95 s where ForceAtlas2 ran to its 3 s cap. ForceAtlas2 is removed, so positions differ from 0.3.4's and `layout="force"`, `layoutIterations` and `reducedMotionSyncMax` are gone (see Removed for what replaces them). React 19.2 is the new floor, graphs draw by their density by default (fainter edges and smaller nodes where they crowd; see Changed to turn it off), and a page with a Content-Security-Policy needs `worker-src 'self'` for the layout workers.
 
 ### Added
 
 - **kosmeo lays the graph out**: `layout` takes kosmeo's twelve presets ("classic", "kosmeo", "stress", "multilevel", "springs", "focus", "layered", "tree", "radial", "balloon", "grouped", "circle"), as `LayoutName` lists them, run in a module worker on its WebAssembly build, or its plain-JavaScript build where the page refuses WebAssembly. On the ladder of test graphs (1,000 to 20,000 nodes, two families) classic is on par with or better than ForceAtlas2 on crossings, overlaps, edges through a node and stress at every size, in 211 to 1,503 ms from the call to done.
-- **The graph follows a dragged node**: with `classic` in 2D and no `hide`, the nodes up to 3 hops from a dragged node move with it, while the layout runs and once it is done, and every other node stays exactly where it is; `unpin(id)` frees a dropped node and the graph settles around it. Under other presets and in 2.5D the node moves alone and a drag stops a running layout, as in 0.3.4.
+- **The graph follows a dragged node**: with `classic` in 2D and 2.5D, the nodes up to 3 hops from a dragged node move with it, while the layout runs and once it is done, and every other node stays exactly where it is; `unpin(id)` frees a dropped node and the graph settles around it. Under other presets the node moves alone and a drag stops a running layout, as in 0.3.4.
 - **kosmeo's own options**: `layoutOptions` (`LayoutEngineOptions`) passes kosmeo's options over the ones the view sets, so the app's value wins.
 - **A refused layout says so**: a preset kosmeo refuses (a size or option it doesn't take) runs again as classic with the view's own settings, then on a circle, and `onLayoutFallback` gets a `LayoutFallback` (`preset`, `ran`, `error`, `code`, `detail`). The stage shows the reason under the app's note, as `layoutFallbackNote` words it ("Shown with classic instead of focus: …").
 - **The 2.5D view**: `hide` (`HideChoice`) puts a node or relationship type on a lower layer, drawn faint, with the paths through its nodes as dashed relationships; "auto" lets kosmeo pick the type that removes the most crossings, and `onHideChange` hears the choice. `derivedEdgeOf` tells a dashed relationship apart, and `DerivedRelationshipCard` shows its ends and the node it goes through.
@@ -35,6 +35,7 @@ Layout release: kosmeo lays graphs out, with its classic preset as the new defau
 - **The default layout is kosmeo's classic**: `layout` defaults to "classic" where it was "force". First load draws 1,000 nodes in 349 to 372 ms and 9,001 in 926 to 954 ms (page start to drawn, production build), where ForceAtlas2 took 3,245 to 3,613 ms.
 - **The 3D view's default layout is classic**: `GraphView3D` without `layout` is laid out by kosmeo's classic, as `GraphView` is, where its own force layout ran; its worker (`layout3d.worker-*.js`) is gone from the package. Where kosmeo refuses classic, the view shows kosmeo's reason in place of the graph.
 - **The layout time limit is 30 s**: `layoutCapMs` defaults to 30,000 ms (was 3,000), and 0 or null sets no limit; `GraphView3D` takes it too, for its kosmeo layouts. kosmeo's own preset does its full crossing work at every size (about 40 s at 1,000 nodes in a browser), so a large graph meets the limit.
+- **A small result keeps its size**: `GraphView` draws a small graph at no more than 3 px per layout unit, centred, where 3 to 5 nodes were stretched corner to corner (a 3-node relationship drew at 14 times its length); the 34-node sample and larger graphs fit as before. `fitNatural={false}` stretches it to the stage again.
 - **Graphs draw by their density by default**: a relationship between two nodes of one category takes that colour, half mixed into the grey, wherever a graph has 2 categories or more, and dense graphs draw fainter edges and smaller nodes. Set `edgeTint`, `edgeAlpha` and `nodeScale` to "off" for 0.3.4's drawing.
 - **An expansion keeps every node shown before in place**: under every layout, kosmeo's classic places only the new nodes within about 2 edge lengths of the anchor, and the others don't move.
 - **`LayoutName` widens**: it takes kosmeo's preset names, so an exhaustive switch over it needs those cases.
@@ -59,6 +60,8 @@ Layout release: kosmeo lays graphs out, with its classic preset as the new defau
 
 ### Fixed
 
+- **The fit keeps the graph clear of the note and the view switch**: the first fit and Fit in `GraphView` frame the graph clear of the app's note and a `ViewSwitch` laid over the stage too, as they did of the tools and the legend, and `GraphView3D` frames it below the tools, the note and the switch. A lit result's nodes no longer hide under its note.
+- **A node named by an IRI shows its local name**: a node with no `name`, `title` or `label` whose id is an http(s) IRI is named by its fragment, else the last segment of its path ("invested-in-russ-hanneman-pied-piper-1"), never by its query, where the whole IRI ran across the graph.
 - **Dialogs stay open under StrictMode**: `Dialog` and `ConfirmDialog` no longer close themselves right after opening in a React development build, where they reported `onClose` or `onCancel` unasked.
 - **The graph menu takes focus under StrictMode**: `GraphMenu` focuses its first item as it opens in a React development build too, so the arrow keys move in it.
 - **The sample's KNOWS queries find every friend**: in `sampleQueries`, "Who Richard knows", "Friends of friends" and "Shortest path" follow KNOWS in either direction, as the graph draws it; "Who Richard knows" now returns 7 people where it returned 4. "Friends of friends" leaves out people already known.
@@ -73,7 +76,7 @@ Layout release: kosmeo lays graphs out, with its classic preset as the new defau
 
 ### Dependencies
 
-- **kosmeo 0.2.0** (requires `^0.2.0`): the layout engine, new; it loads its WebAssembly or JavaScript build in the layout worker, and only for a kosmeo layout.
+- **kosmeo 0.2.1** (requires `^0.2.1`): the layout engine, new; it loads its WebAssembly or JavaScript build in the layout worker, and only for a kosmeo layout. With 0.2.1 `stress` finishes about three times sooner from 1,000 nodes, so the time limit ends it early on fewer graphs, and `grouped` keeps its group boxes apart.
 - **graphology-layout-forceatlas2** is dropped (was `^0.10.1`).
 - **sigma 4.0.6** (requires exactly `4.0.6`, was `^4.0.6`): the renderer relies on internals of this version.
 

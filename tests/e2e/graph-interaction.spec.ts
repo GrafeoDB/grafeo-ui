@@ -741,14 +741,19 @@ test.describe("live drag", () => {
     expect(await page.evaluate(() => (window as any).__gu.drawing().stopped)).toBeNull();
   });
 
-  test("with a type hidden (2.5D) kosmeo refuses the drag: the node moves alone and is pinned", async ({ page }) => {
+  test("with a type hidden (2.5D) the drag is live too: the near nodes follow, the far ones stay, the node is pinned", async ({ page }) => {
     await page.goto(graphPage("dark", "&layout=classic&layers=City"));
     await settled(page);
     const before = await places(page);
     await hold(page, "gavin", 120, 70);
+    await expect.poll(async () => moved(before, await places(page))).toContain("hoover");
+    const held = await places(page);
+    expect(held.endframe).toEqual(before.endframe);
+    expect(held.anton).toEqual(before.anton);
     await page.mouse.up();
     await expect.poll(() => ofType(page, "pin")).toEqual([{ type: "pin", id: "gavin" }]);
+    const dropped = (await places(page)).gavin;
     await page.waitForTimeout(500);
-    expect(moved(before, await places(page))).toEqual(["gavin"]);
+    expect(near((await places(page)).gavin, dropped)).toBe(true);
   });
 });

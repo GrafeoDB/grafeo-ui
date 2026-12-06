@@ -3,6 +3,7 @@ import { mixOver } from "../../src/colour/mix.js";
 import { DARK, LIGHT } from "../../src/theme/palette.js";
 import { seedPosition } from "../../src/graph/model.js";
 import { LAYOUT_NOTE } from "../../src/states.js";
+import { NATURAL_SCALE } from "../../src/graph/labels.js";
 
 // The demo sets window.__gu = { graph, sigma, selected } on the graph page; these tests read it through evaluate
 type Pos = [string, number, number];
@@ -106,6 +107,44 @@ test("labels never cross a node or another label", async ({ page }, info) => {
   expect(found.problems).toEqual([]);
   expect(found.shown.length).toBeGreaterThanOrEqual(8);
 });
+
+/** Each edge's drawn length over its length in layout units, and how far the nodes' middle is from the stage's. */
+function drawnScale(page: Page) {
+  return page.evaluate(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { graph, sigma } = (window as any).__gu;
+    const at = (n: string) => ({ x: graph.getNodeAttribute(n, "x"), y: graph.getNodeAttribute(n, "y") });
+    // A self-loop has no length
+    const scales = graph.filterEdges((_e: string, _a: unknown, s: string, t: string) => s !== t).map((e: string) => {
+      const [a, b] = [at(graph.source(e)), at(graph.target(e))];
+      const [p, q] = [sigma.graphToViewport(a), sigma.graphToViewport(b)];
+      return Math.hypot(p.x - q.x, p.y - q.y) / Math.hypot(a.x - b.x, a.y - b.y);
+    });
+    const shown = graph.nodes().map((n: string) => sigma.graphToViewport(at(n)));
+    const xs = shown.map((p: { x: number }) => p.x);
+    const ys = shown.map((p: { y: number }) => p.y);
+    const { width, height } = sigma.getDimensions();
+    const off = Math.hypot((Math.min(...xs) + Math.max(...xs)) / 2 - width / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - height / 2);
+    return { low: Math.min(...scales), high: Math.max(...scales), off };
+  });
+}
+
+for (const [nodes, edges] of [[3, 2], [5, 4]] as const) {
+  test(`${nodes} nodes are drawn at no more than NATURAL_SCALE px per layout unit, centred, and stretched with fitNatural off`, async ({ page }) => {
+    await page.goto(page_(`theme=dark&nodes=${nodes}&edges=${edges}`));
+    await settled(page);
+    const natural = await drawnScale(page);
+    // NATURAL_SCALE pixels per layout unit, give or take the room Sigma keeps for the nodes' own size
+    expect(natural.high).toBeLessThanOrEqual(NATURAL_SCALE * 1.001);
+    expect(natural.low).toBeGreaterThan(NATURAL_SCALE * 0.9);
+    expect(natural.off).toBeLessThan(2);
+
+    await page.goto(page_(`theme=dark&nodes=${nodes}&edges=${edges}&natural=0`));
+    await settled(page);
+    // Off, the stage's size alone decides: larger than the cap, on a phone too
+    expect((await drawnScale(page)).low).toBeGreaterThan(natural.high * 1.02);
+  });
+}
 
 test.describe("interaction", () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 900, "desktop only");

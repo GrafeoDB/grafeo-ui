@@ -25,7 +25,7 @@ export interface LayoutRun {
   timing?(): EngineTiming | null;
   /** The time limit ended this run early, and how far it was; null before it is done, and for a run that ran to its end. */
   stopped?(): LayoutStopped | null;
-  /** kosmeo drags this layout live (classic in 2D, without hide): known once it starts, false before. */
+  /** kosmeo drags this layout live (classic in 2D): known once it starts, false before. */
   canDrag?(): boolean;
   /**
    * Holds a node at x, y (graph units) and lets the graph follow, while the layout runs or, for a `live` run, once it
