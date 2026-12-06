@@ -304,13 +304,23 @@ describe("the end of a run", () => {
 
   it("says it finishes also when kosmeo ends the run itself, before its result", async () => {
     const order: string[] = [];
+    // Done at its first step: no finish(), only the result
+    class Done extends Layout {
+      finish() {
+        order.push("finish");
+      }
+      result() {
+        order.push("result");
+        return super.result();
+      }
+    }
     vi.spyOn(self, "postMessage").mockImplementation((message: unknown) => {
       const m = message as Record<string, unknown>;
       if ("finishing" in m) order.push("finishing");
       if (m.done) order.push("done");
     });
-    serve(async () => {}, Layout as never, Options as never, "wasm");
+    serve(async () => {}, Done as never, Options as never, "wasm");
     await (self.onmessage as unknown as (e: { data: EngineRequest }) => Promise<void>)({ data: request({}) });
-    expect(order).toEqual(["finishing", "done"]);
+    expect(order).toEqual(["finishing", "result", "done"]);
   });
 });

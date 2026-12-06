@@ -1,7 +1,8 @@
 // kosmeo off the main thread, for engine-wasm.worker.ts and engine-js.worker.ts: each serves one of kosmeo's builds.
 // First out: EngineReady, once the build is loaded (or `refused`, where the page refuses WebAssembly). Then, per
 // EngineRequest: EngineUpdate messages, the last one done, or one EngineFailure when the engine can't run this layout
-// (an option or size it doesn't take yet). Right after a layout starts, EngineStarted says whether it drags; an
+// (an option or size it doesn't take yet). Right after a layout starts, EngineStarted says whether it drags, and
+// once its steps are over, EngineFinishing comes before the done update (kosmeo's finish and result, unbounded); an
 // EngineControl drags a node or releases it, while the run is under way or once it is done (the worker keeps the
 // finished layout until the next request, and posts the relax a drag starts as frames, the last one `settled`).
 import type { Layout as KosmeoLayout, Options as KosmeoOptions } from "kosmeo/wasm";

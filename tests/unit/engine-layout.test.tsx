@@ -686,6 +686,19 @@ describe("a worker slow to load", () => {
     expect(stopped).toBe(1);
   });
 
+  it("stops a run whose engine, once ready, never starts the layout: past the cap, its grace and 30 s for the build", async () => {
+    answers.held = true;
+    let stopped = 0;
+    startEngineLayout(chain(3), "classic", () => void stopped++, 100);
+    await settle();
+    act(() => answers.pending.splice(0).forEach((say) => say()));
+    await settle();
+    vi.advanceTimersByTime(100 + 1000 + 30_000 - 1);
+    expect(stopped).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(stopped).toBe(1);
+  });
+
   it("waits for a build longer than the cap and its grace: the guard counts from the layout's start", async () => {
     answers.held = true;
     const graph = chain(3);
