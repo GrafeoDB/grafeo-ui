@@ -1164,6 +1164,24 @@ test.describe("results header and fold", () => {
     });
   }
 
+  test("the fold's chevron points right when closed and down when open", async ({ page }) => {
+    // Reduced motion: no turn in between to read
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/?part=fold");
+    const fold = page.getByRole("button", { name: "Procedures" });
+    // The chevron's turn in degrees, from its transform's matrix; its corner points down at 45
+    const turn = () =>
+      fold.evaluate((el) => {
+        const m = new DOMMatrix(getComputedStyle(el, "::after").transform);
+        return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI);
+      });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(await turn()).toBe(-45);
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(await turn()).toBe(45);
+  });
+
   test("the fold opens and closes from the keyboard", async ({ page }) => {
     await page.goto("/?part=fold");
     const fold = page.getByRole("button", { name: "Procedures" });
