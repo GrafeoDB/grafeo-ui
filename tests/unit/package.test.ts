@@ -118,9 +118,10 @@ describe("package contents", () => {
     expect(shipped.sort(), "dist/ is out of date: run `npm run build` and test again").toEqual(built.sort());
   });
 
-  it("ships the README screenshots", () => {
-    expect(files).toContain("docs/workbench-dark.png");
-    expect(files).toContain("docs/workbench-light.png");
+  it("ships the README's banners and screenshots", () => {
+    for (const picture of ["header-dark.svg", "header-light.svg", "header-narrow-dark.svg", "header-narrow-light.svg", "workbench-dark.png", "workbench-light.png"]) {
+      expect(files).toContain(`docs/${picture}`);
+    }
   });
 
   it("the build loads in plain Node, which resolves a deep import only by its full file name", () => {
