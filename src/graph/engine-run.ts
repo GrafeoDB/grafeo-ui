@@ -99,6 +99,8 @@ export type EngineUpdate = {
 };
 /** Right after the layout starts: whether kosmeo drags it live (classic in 2D). */
 export type EngineStarted = { canDrag: boolean };
+/** The steps are over: kosmeo finishes the run and gives its result, which the time limit does not bound. */
+export type EngineFinishing = { finishing: true };
 /** A drag to x, y in the coordinates being drawn, or the end of one: `unpin` frees the node, else it stays pinned. */
 export type EngineControl = { drag: number; x: number; y: number } | { release: number; unpin: boolean };
 /** A run the time limit ended early, as kosmeo reports it: how far it was, from 0 to 1. */
@@ -115,7 +117,7 @@ export const REPORT_MS = 16;
 // The worker's global scope; the DOM types this package builds with describe a window instead
 type WorkerScope = {
   onmessage: ((event: MessageEvent<EngineRequest | EngineControl>) => void) | null;
-  postMessage(message: EngineUpdate | EngineFailure | EngineReady | EngineStarted, transfer?: Transferable[]): void;
+  postMessage(message: EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing, transfer?: Transferable[]): void;
 };
 
 const clock = () => performance.timeOrigin + performance.now();
@@ -299,6 +301,7 @@ export function serve(
           if (live !== run) return;
         }
       }
+      scope.postMessage({ finishing: true } satisfies EngineFinishing);
       // The time limit: kosmeo takes its last scale step, so result() is a clean, finished layout
       if (!done) run.finish();
       const stepped = performance.now();

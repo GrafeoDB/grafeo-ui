@@ -13,6 +13,7 @@ import {
   reopens,
   type EngineControl,
   type EngineFailure,
+  type EngineFinishing,
   type EngineReady,
   type EngineRequest,
   type EngineStarted,
@@ -28,7 +29,7 @@ const ENERGY_MOVES = 16;
 const clock = () => performance.timeOrigin + performance.now();
 
 export class MainThreadEngine {
-  onmessage: ((event: { data: EngineUpdate | EngineFailure | EngineReady | EngineStarted }) => void) | null = null;
+  onmessage: ((event: { data: EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing }) => void) | null = null;
   private ended = false;
   // The layout a drag goes to, as in the worker: the run under way, or the finished one kept for a drag
   private live: KosmeoLayout | null = null;
@@ -72,7 +73,7 @@ export class MainThreadEngine {
   addEventListener(): void {}
   removeEventListener(): void {}
 
-  private say(data: EngineUpdate | EngineFailure | EngineReady | EngineStarted): void {
+  private say(data: EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing): void {
     if (!this.ended) this.onmessage?.({ data });
   }
 
@@ -148,6 +149,7 @@ export class MainThreadEngine {
         }
       }
       if (this.ended) return;
+      this.say({ finishing: true });
       if (!done) run.finish();
       const stepped = performance.now();
       const result = run.result();

@@ -4,7 +4,7 @@ import EngineJs from "./engine-js.js";
 import EngineWasm from "./engine-wasm.js";
 import { MainThreadEngine } from "./engine-main.js";
 import { circularLayout } from "./layouts.js";
-import type { EngineControl, EngineFailure, EngineReady, EngineRequest, EngineStarted, EngineUpdate, LayoutStopped } from "./engine-run.js";
+import type { EngineControl, EngineFailure, EngineFinishing, EngineReady, EngineRequest, EngineStarted, EngineUpdate, LayoutStopped } from "./engine-run.js";
 import type { HideChoice, LayoutEngineOptions } from "./GraphView.js";
 import type { LayerData } from "./layers.js";
 import { LABEL_BOX, PLACED_LABELS_MAX } from "./labels.js";
@@ -482,14 +482,14 @@ export function startEngineLayout(
     end();
     latest = null;
     here = new MainThreadEngine();
-    send(here as unknown as Worker, false);
+    send(here as unknown as Worker);
   };
   // The request again, as it now builds, to the same engine
   const resend = () => {
     const { request, moved } = build();
     sentPreset = request.preset;
     posted = clock();
-    arm();
+    clearTimeout(guard);
     worker!.postMessage(request, moved);
   };
   // kosmeo refused the layout: classic with the view's own settings (unless that was the request), then a circle
@@ -528,7 +528,7 @@ export function startEngineLayout(
   // The page's worker when it is free, else one of this run's own (two views laying out at once); none without workers
   const mine = typeof Worker !== "function" || workersRefused ? null : (slot = shared && !shared.busy && !shared.failed ? shared : spawnEngine());
   if (mine) mine.busy = true;
-  const handle = ({ data }: MessageEvent<EngineUpdate | EngineFailure | EngineReady | EngineStarted>) => {
+  const handle = ({ data }: MessageEvent<EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing>) => {
     if (live && "positions" in data) {
       // The relax after a drag on the finished layout: drawn as progress is
       shown = data.positions;
@@ -536,11 +536,14 @@ export function startEngineLayout(
       return;
     }
     if (!running) return;
+    // The guard counts from the layout's start, as kosmeo's time limit does: building it takes seconds on a large graph
     if ("canDrag" in data) {
       canDrag = data.canDrag;
-      return;
+      return arm();
     }
-    if ("ready" in data) return arm();
+    // kosmeo finishes the run: it always ends in a result or a failure, so the guard waits for it
+    if ("finishing" in data) return clearTimeout(guard);
+    if ("ready" in data) return;
     if ("refused" in data) {
       // The page refused WebAssembly after the request went: the request again, to the JS build's worker
       worker!.onmessage = null;
@@ -630,14 +633,13 @@ export function startEngineLayout(
   let posted = 0;
   // The preset of the request sent last, for a refusal of it
   let sentPreset: string = preset;
-  const send = (target: Worker, loaded: boolean) => {
+  const send = (target: Worker) => {
     worker = target;
     ready = performance.now();
     target.addEventListener("error", fallBack);
     target.onmessage = handle;
     posted = clock();
-    if (loaded) arm();
-    else clearTimeout(guard);
+    clearTimeout(guard);
     const { request, moved } = built ?? build();
     built = null;
     sentPreset = request.preset;
@@ -650,7 +652,7 @@ export function startEngineLayout(
         // Stopped, or failed over, while the worker started
         if (slot !== mine || !running || worker) return;
         if (mine.failed) return fallBack();
-        send(loaded, true);
+        send(loaded);
       },
       () => {
         if (slot === mine) fallBack();
@@ -659,7 +661,7 @@ export function startEngineLayout(
   // A worker already there takes the request at once, its build loaded or not (the request waits in it until it is):
   // this thread may be busy past the call, with the view, before it hears that the build loaded
   if (!mine) fallBack();
-  else if (mine.boot.live && !mine.failed) send(mine.boot.live, mine.boot.ready !== undefined);
+  else if (mine.boot.live && !mine.failed) send(mine.boot.live);
   else whenReady(mine);
   // To the engine that runs this layout, or keeps it done; nothing where kosmeo doesn't drag it
   const control = (id: string, message: (i: number) => EngineControl) => {

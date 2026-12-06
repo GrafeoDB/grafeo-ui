@@ -4,10 +4,10 @@
 import EngineJs from "../graph/engine-js.js";
 import EngineWasm from "../graph/engine-wasm.js";
 import { MainThreadEngine } from "../graph/engine-main.js";
-import type { EngineFailure, EngineReady, EngineRequest, EngineStarted, EngineUpdate } from "../graph/engine-run.js";
+import type { EngineFailure, EngineFinishing, EngineReady, EngineRequest, EngineStarted, EngineUpdate } from "../graph/engine-run.js";
 
 type Engine = {
-  onmessage: ((event: { data: EngineUpdate | EngineFailure | EngineReady | EngineStarted }) => void) | null;
+  onmessage: ((event: { data: EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing }) => void) | null;
   postMessage(request: EngineRequest): void;
   terminate(): void;
 };
@@ -46,8 +46,8 @@ export function startKosmeo3d(request: EngineRequest, onUpdate: (update: EngineU
     engine = own;
     own.onmessage = ({ data }) => {
       if (stopped || engine !== own) return;
-      // kosmeo drags no 3D layout
-      if ("ready" in data || "canDrag" in data) return;
+      // kosmeo drags no 3D layout, and this run has no guard to hold while it finishes
+      if ("ready" in data || "canDrag" in data || "finishing" in data) return;
       // The page refused WebAssembly: the JS build, whose own refusal ends the run
       if ("refused" in data) return build === "wasm" ? start("js") : refuse({ error: data.refused });
       if ("error" in data) return refuse(data);
