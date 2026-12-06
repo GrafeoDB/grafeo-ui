@@ -26,7 +26,8 @@ import { threeDName } from "./names.js";
 export interface GraphView3DApi {
   /** Each node's position now, in layout units (or the units of the given positions). */
   positions(): Map<string, Point3>;
-  camera(): { position: Point3; target: Point3 };
+  /** The camera; `lowered`: how far below the stage's middle the view's middle sits, as a share of its height. */
+  camera(): { position: Point3; target: Point3; lowered: number };
   /** Frame every node, as the Fit button does. */
   fit(): void;
   /** What the drawing chose for the graph's density: its edge alpha, tint, node scale, fog and more. */
