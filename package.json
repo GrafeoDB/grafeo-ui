@@ -73,7 +73,7 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "kosmeo": "^0.2.0",
+    "kosmeo": "^0.2.1",
     "@lezer/highlight": "^1.2.5",
     "@sigma/node-border": "^4.0.0",
     "@ui-sdk/core": "0.1.0-beta.17",

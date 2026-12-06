@@ -97,7 +97,7 @@ export type EngineUpdate = {
   /** On a frame of the relax after a drag on a finished layout: the last one, kosmeo settled. */
   settled?: boolean;
 };
-/** Right after the layout starts: whether kosmeo drags it live (classic in 2D, without hide). */
+/** Right after the layout starts: whether kosmeo drags it live (classic in 2D). */
 export type EngineStarted = { canDrag: boolean };
 /** A drag to x, y in the coordinates being drawn, or the end of one: `unpin` frees the node, else it stays pinned. */
 export type EngineControl = { drag: number; x: number; y: number } | { release: number; unpin: boolean };
