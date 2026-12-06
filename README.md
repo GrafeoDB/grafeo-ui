@@ -1,8 +1,8 @@
 <picture>
-  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/header-narrow-dark.svg">
-  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/header-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/header-dark.svg">
-  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/header-light.svg" width="100%">
+  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-narrow-dark.svg">
+  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-dark.svg">
+  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-light.svg" width="100%">
 </picture>
 
 [![CI](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
@@ -12,8 +12,8 @@
 React parts for the Grafeo apps: the workbench shell, the query editor, the graph view in 2D and 3D, results, the inspector, label styling, the IDE panels and full-page screens. Every part follows the Grafeo design in dark and light from one set of tokens, and its text passes WCAG AA contrast (4.5:1) in both themes.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/workbench-light.png">
-  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.0/docs/workbench-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/workbench-light.png">
+  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/workbench-dark.png">
 </picture>
 
 ## Install

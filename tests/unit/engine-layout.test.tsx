@@ -672,17 +672,70 @@ describe("a worker slow to load", () => {
     expect(graph.getNodeAttribute("n0", "x")).toBe(7);
   });
 
-  it("stops a run whose engine, once ready, says nothing past the cap and its grace", async () => {
+  it("stops a run whose engine, once the layout started, says nothing past the cap and its grace", async () => {
     answers.held = true;
     let stopped = 0;
     startEngineLayout(chain(3), "classic", () => void stopped++, 100);
     await settle();
     act(() => answers.pending.splice(0).forEach((say) => say()));
     await settle();
+    act(() => workers[0].onmessage!({ data: { canDrag: false } }));
     vi.advanceTimersByTime(1099);
     expect(stopped).toBe(0);
     vi.advanceTimersByTime(1);
     expect(stopped).toBe(1);
+  });
+
+  it("stops a run whose engine, once ready, never starts the layout: past the cap, its grace and 30 s for the build", async () => {
+    answers.held = true;
+    let stopped = 0;
+    startEngineLayout(chain(3), "classic", () => void stopped++, 100);
+    await settle();
+    act(() => answers.pending.splice(0).forEach((say) => say()));
+    await settle();
+    vi.advanceTimersByTime(100 + 1000 + 30_000 - 1);
+    expect(stopped).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(stopped).toBe(1);
+  });
+
+  it("waits for a build longer than the cap and its grace: the guard counts from the layout's start", async () => {
+    answers.held = true;
+    const graph = chain(3);
+    let stopped = 0;
+    startEngineLayout(graph, "classic", () => void stopped++, 100);
+    await settle();
+    act(() => answers.pending.splice(0).forEach((say) => say()));
+    await settle();
+    // kosmeo builds the layout (seconds on a large graph), which the time limit does not bound
+    vi.advanceTimersByTime(5000);
+    expect(stopped).toBe(0);
+    act(() => workers[0].onmessage!({ data: { canDrag: false } }));
+    vi.advanceTimersByTime(500);
+    act(() => workers[0].onmessage!({ data: { positions: new Float32Array(6).fill(7), done: true, converged: true } }));
+    expect(stopped).toBe(1);
+    expect(graph.getNodeAttribute("n0", "x")).toBe(7);
+  });
+
+  it("waits for kosmeo's finish once the worker says it finishes, and keeps where the limit stopped it", async () => {
+    answers.held = true;
+    const graph = chain(3);
+    let stopped = 0;
+    const run = startEngineLayout(graph, "classic", () => void stopped++, 100);
+    await settle();
+    act(() => answers.pending.splice(0).forEach((say) => say()));
+    await settle();
+    act(() => workers[0].onmessage!({ data: { canDrag: false } }));
+    vi.advanceTimersByTime(100);
+    act(() => workers[0].onmessage!({ data: { finishing: true } }));
+    // finish() and result() take their time past the cap and its grace
+    vi.advanceTimersByTime(5000);
+    expect(stopped).toBe(0);
+    const early = { early: true, fraction: 0.2 };
+    act(() => workers[0].onmessage!({ data: { positions: new Float32Array(6).fill(7), done: true, converged: false, stopped: early } }));
+    expect(stopped).toBe(1);
+    expect(graph.getNodeAttribute("n0", "x")).toBe(7);
+    expect(run.stopped?.()).toEqual(early);
   });
 });
 

@@ -4,7 +4,7 @@ import EngineJs from "./engine-js.js";
 import EngineWasm from "./engine-wasm.js";
 import { MainThreadEngine } from "./engine-main.js";
 import { circularLayout } from "./layouts.js";
-import type { EngineControl, EngineFailure, EngineReady, EngineRequest, EngineStarted, EngineUpdate, LayoutStopped } from "./engine-run.js";
+import type { EngineControl, EngineFailure, EngineFinishing, EngineReady, EngineRequest, EngineStarted, EngineUpdate, LayoutStopped } from "./engine-run.js";
 import type { HideChoice, LayoutEngineOptions } from "./GraphView.js";
 import type { LayerData } from "./layers.js";
 import { LABEL_BOX, PLACED_LABELS_MAX } from "./labels.js";
@@ -79,6 +79,9 @@ export type EnginePreset = PresetName;
 
 /** Room after the cap for the worker's last message (the projected positions) before the run stops without it. */
 const ENGINE_GRACE_MS = 1000;
+// Before the layout starts, the guard also waits this long for kosmeo to build it (seconds on a large graph), and
+// stops an engine that never starts one
+const ENGINE_BUILD_MS = 30_000;
 
 /**
  * The edge length kosmeo aims for, in px: the earlier engine's median edge, as drawn after the fit on a 460 by 420
@@ -489,7 +492,7 @@ export function startEngineLayout(
     const { request, moved } = build();
     sentPreset = request.preset;
     posted = clock();
-    arm();
+    arm(ENGINE_BUILD_MS);
     worker!.postMessage(request, moved);
   };
   // kosmeo refused the layout: classic with the view's own settings (unless that was the request), then a circle
@@ -518,9 +521,9 @@ export function startEngineLayout(
   // build is still loading (or kosmeo loading on this thread) has not begun its own cap, so the guard starts when the
   // engine says it is ready, or as a request goes to one that already is (classic again after a refusal included)
   let guard: ReturnType<typeof setTimeout> | undefined;
-  const arm = () => {
+  const arm = (build = 0) => {
     clearTimeout(guard);
-    if (Number.isFinite(limit)) guard = setTimeout(stop, limit + ENGINE_GRACE_MS);
+    if (Number.isFinite(limit)) guard = setTimeout(stop, limit + ENGINE_GRACE_MS + build);
   };
   let timing: EngineTiming | null = null;
   let stoppedEarly: LayoutStopped | null = null;
@@ -528,7 +531,7 @@ export function startEngineLayout(
   // The page's worker when it is free, else one of this run's own (two views laying out at once); none without workers
   const mine = typeof Worker !== "function" || workersRefused ? null : (slot = shared && !shared.busy && !shared.failed ? shared : spawnEngine());
   if (mine) mine.busy = true;
-  const handle = ({ data }: MessageEvent<EngineUpdate | EngineFailure | EngineReady | EngineStarted>) => {
+  const handle = ({ data }: MessageEvent<EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing>) => {
     if (live && "positions" in data) {
       // The relax after a drag on the finished layout: drawn as progress is
       shown = data.positions;
@@ -536,11 +539,14 @@ export function startEngineLayout(
       return;
     }
     if (!running) return;
+    // The guard counts from the layout's start, as kosmeo's time limit does: building it takes seconds on a large graph
     if ("canDrag" in data) {
       canDrag = data.canDrag;
-      return;
+      return arm();
     }
-    if ("ready" in data) return arm();
+    // kosmeo finishes the run: it always ends in a result or a failure, so the guard waits for it
+    if ("finishing" in data) return clearTimeout(guard);
+    if ("ready" in data) return arm(ENGINE_BUILD_MS);
     if ("refused" in data) {
       // The page refused WebAssembly after the request went: the request again, to the JS build's worker
       worker!.onmessage = null;
@@ -636,7 +642,7 @@ export function startEngineLayout(
     target.addEventListener("error", fallBack);
     target.onmessage = handle;
     posted = clock();
-    if (loaded) arm();
+    if (loaded) arm(ENGINE_BUILD_MS);
     else clearTimeout(guard);
     const { request, moved } = built ?? build();
     built = null;

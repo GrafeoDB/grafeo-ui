@@ -704,8 +704,9 @@
   transition: transform var(--gu-duration-fast) var(--gu-ease-out);
 }
 
+/* Closed points right, open points down */
 .gu-fold-trigger[aria-expanded="false"]::after {
-  transform: translateY(1px) rotate(-135deg);
+  transform: translateX(-2px) rotate(-45deg);
 }
 
 .gu-fold-trigger:focus-visible {

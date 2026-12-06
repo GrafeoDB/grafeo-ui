@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MainThreadEngine } from "../../src/graph/engine-main.js";
-import { REPORT_MS, serve, type EngineFailure, type EngineReady, type EngineRequest, type EngineStarted, type EngineUpdate } from "../../src/graph/engine-run.js";
+import { REPORT_MS, serve, type EngineFailure, type EngineFinishing, type EngineReady, type EngineRequest, type EngineStarted, type EngineUpdate } from "../../src/graph/engine-run.js";
 
 // A multilevel run of 3 levels: steps 1 to 4 on level 0, 5 to 11 on level 1, 12 to 19 on level 2, done at the 20th. Each
 // step(n) call moves a shared clock (read as performance.now) by `cost` per step
@@ -61,7 +61,7 @@ const request = (progressMs = 0): EngineRequest => ({
 });
 
 // Each message with the clock when it went out
-type Message = (EngineUpdate | EngineFailure | EngineReady | EngineStarted) & { at?: number };
+type Message = (EngineUpdate | EngineFailure | EngineReady | EngineStarted | EngineFinishing) & { at?: number };
 const frames = (messages: Message[]) => messages.filter((m): m is EngineUpdate & { at: number } => "positions" in m && !m.done);
 
 /** One run in the worker's serve loop, to its done message. */

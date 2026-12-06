@@ -272,3 +272,55 @@ describe("live drag in the engine worker", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("the end of a run", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("says it finishes before kosmeo's finish and result, which the time limit does not bound", async () => {
+    const order: string[] = [];
+    // Never done: the time limit (0 here) ends it
+    class Endless extends Layout {
+      step() {
+        order.push("step");
+        return false;
+      }
+      finish() {
+        order.push("finish");
+      }
+      result() {
+        order.push("result");
+        return super.result();
+      }
+    }
+    vi.spyOn(self, "postMessage").mockImplementation((message: unknown) => {
+      const m = message as Record<string, unknown>;
+      if ("finishing" in m) order.push("finishing");
+      if (m.done) order.push("done");
+    });
+    serve(async () => {}, Endless as never, Options as never, "wasm");
+    await (self.onmessage as unknown as (e: { data: EngineRequest }) => Promise<void>)({ data: request({ capMs: 0 }) });
+    expect(order).toEqual(["finishing", "finish", "result", "done"]);
+  });
+
+  it("says it finishes also when kosmeo ends the run itself, before its result", async () => {
+    const order: string[] = [];
+    // Done at its first step: no finish(), only the result
+    class Done extends Layout {
+      finish() {
+        order.push("finish");
+      }
+      result() {
+        order.push("result");
+        return super.result();
+      }
+    }
+    vi.spyOn(self, "postMessage").mockImplementation((message: unknown) => {
+      const m = message as Record<string, unknown>;
+      if ("finishing" in m) order.push("finishing");
+      if (m.done) order.push("done");
+    });
+    serve(async () => {}, Done as never, Options as never, "wasm");
+    await (self.onmessage as unknown as (e: { data: EngineRequest }) => Promise<void>)({ data: request({}) });
+    expect(order).toEqual(["finishing", "result", "done"]);
+  });
+});
