@@ -2,6 +2,14 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.4.1] - 2026-12-06
+
+Documentation release: the README is cleaned up, with no code changes.
+
+### Changed
+
+- **The README is shorter**: it opens with the Grafeo banner, lists each part in one line and folds the reference into sections, at 27 KB instead of 42 KB. Every documented prop, name and allowance stays.
+
 ## [0.4.0] - 2026-12-06
 
 Layout release: kosmeo lays graphs out, with its classic preset as the new default, drawn at 1,000 and 9,001 nodes in 0.35 to 0.95 s where ForceAtlas2 ran to its 3 s cap. ForceAtlas2 is removed, so positions differ from 0.3.4's and `layout="force"`, `layoutIterations` and `reducedMotionSyncMax` are gone (see Removed for what replaces them). React 19.2 is the new floor, graphs draw by their density by default (fainter edges and smaller nodes where they crowd; see Changed to turn it off), and a page with a Content-Security-Policy needs `worker-src 'self'` for the layout workers.
