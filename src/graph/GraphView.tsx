@@ -6,15 +6,16 @@ import type { CameraState } from "sigma/types";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCategories, useOptionalCategories } from "../colour/CategoryProvider.js";
 import type { CategoryRegistry } from "../colour/slots.js";
-import { displayName, relationshipName } from "../result/display.js";
-import type { QueryResult, ResultEdge } from "../result/types.js";
-import { GRAPH_LOAD_NOTE, LAYOUT_NOTE, layoutFallbackNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE, type Refusal } from "../states.js";
-import { StateNote } from "../StateNote.js";
+import type { CaptionOf } from "./display.js";
+import type { GraphData, GraphEdge, GraphNode } from "./data.js";
+import { ViewNote } from "../page/ViewNote.js";
+import { ViewDefaults } from "./bare.js";
+import { VIEW_NOTES, type ViewNotes } from "./texts.js";
 import { applyStyles, type LabelStyles } from "../style/label-style.js";
 import { useTheme } from "../theme/ThemeProvider.js";
 import { DARK } from "../theme/palette.js";
 import type { Palette } from "../theme/types.js";
-import { useShellCover } from "../shell/context.js";
+import { useViewCover } from "../page/host.js";
 import { fitCamera, fitFrame, panTo, revealTarget, type FitView, type Float, type Rect } from "./fit.js";
 import { PLACED_LABELS_MAX, STAGE_PADDING, textMeasure } from "./labels.js";
 import { picksEdges, wireGestures, type GestureView } from "./gestures.js";
@@ -140,10 +141,17 @@ export type LayoutEngineOptions = {
 };
 
 export interface GraphViewProps {
-  result: QueryResult | null;
-  running?: boolean;
-  error?: string | null;
-  refused?: Refusal;
+  /** The graph's nodes. Null or absent: nothing to show yet (`notes.empty`); none: `notes.noGraph`. */
+  nodes?: GraphNode[] | null;
+  /** Its relationships; one whose ends aren't both among the nodes is left out. */
+  edges?: GraphEdge[] | null;
+  /**
+   * Shown in place of the graph while there is one, such as an app's running or error note: the view keeps its
+   * renderer, pins and camera for the next graph. False, null or absent: the graph shows.
+   */
+  placeholder?: ReactNode;
+  /** The texts of the view's own notes; each one left out keeps the default (`VIEW_NOTES`). */
+  notes?: Partial<ViewNotes>;
   /**
    * The selected node, or relationship (an id the graph has as an edge, not as a node). Leave it undefined to let the
    * view keep its own selection.
@@ -394,13 +402,14 @@ function fontReady(font: string): Promise<unknown> {
 function repaint(
   graph: MultiDirectedGraph,
   renderer: Renderer | null,
-  result: QueryResult,
+  result: GraphData,
   styles: LabelStyles,
   registry: CategoryRegistry,
   palette: Palette,
   look: GraphLook,
+  caption: CaptionOf,
 ): void {
-  applyStyles(graph, result, styles);
+  applyStyles(graph, result, styles, caption);
   paintGraph(graph, registry, palette, look);
   if (!renderer) return;
   renderer.sigma.refresh();
@@ -409,7 +418,7 @@ function repaint(
 
 /** The graph on show, and how its first layout goes. */
 interface Shown {
-  result: QueryResult | null;
+  result: GraphData | null;
   graph: MultiDirectedGraph | null;
   /** The nodes shown before and where they were: they stay there through the first layout. */
   kept: Map<string, Point> | null;
@@ -482,9 +491,10 @@ function GraphCanvas({
   selectionMode, onSelectionModeChange, pinnedIds, onPin, onContextMenu, onDoubleClick, highlight, hiddenCategories, onToggleCategory, legendFolded, onLegendFoldChange, defaultLegendFolded, tools, note,
   connectFrom = null, onConnect, onConnectCancel, pins, view, hostRef, liveRef, graph, kept, from, still, anchor, warmEdit, hideMove, hide = null, layoutOptions, onHideChange, onHideResult, onLayoutFallback, layout: layoutName = "classic",
   viewBox, fitNatural = true, match = null, litTone = "highlight", stage = "background", labelFont = "mono", edgeTone, arrows = true, edgeAlpha, edgeTint, nodeScale,
-  edgesOnMove,
+  edgesOnMove, texts,
 }: GraphViewProps & {
-  result: QueryResult;
+  result: GraphData;
+  texts: ViewNotes;
   pins: Map<string, Point>;
   view: RefObject<View | null>;
   hostRef: RefObject<Host | null>;
@@ -498,7 +508,7 @@ function GraphCanvas({
   hideMove: boolean;
 }) {
   const { palette } = useTheme();
-  const { registry, version, assignFrom, styles, categoryOf } = useCategories();
+  const { registry, version, assignFrom, styles, categoryOf, caption, relationshipCaption } = useCategories();
   // The provider's categories on the graph before anything below reads them (a new categoryOf on the same graph)
   useMemo(() => categorise(graph, result, categoryOf), [graph, result, categoryOf]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -515,7 +525,8 @@ function GraphCanvas({
   // The graph the renderer draws: until the effect for a new graph has run, the renderer still shows the last graph
   const rendererGraph = useRef<MultiDirectedGraph | null>(null);
   // The note shown when the renderer could not start: no WebGL, or its chunk did not load
-  const [failed, setFailed] = useState<string | null>(null);
+  // What failed to start the renderer: WebGL off ("webgl"), or the chunk that did not load, with its error
+  const [failed, setFailed] = useState<{ load?: string } | null>(null);
   // The layout state belongs to one graph and plan; a new result or layout starts from "idle"
   const [layoutOf, setLayoutOf] = useState<{ graph: MultiDirectedGraph | null; plan: LayoutPlan | null; state: LayoutState }>({
     graph: null,
@@ -561,8 +572,8 @@ function GraphCanvas({
   const selected = selectedId !== undefined ? selectedId : ownSelection;
   const many = selectedIds ?? (own.graph === graph ? own.many : NONE);
   const lit = useMemo(
-    () => (highlight ? new Set(result.nodes.filter((n) => matchesHighlight(n, highlight)).map((n) => n.id)) : null),
-    [result, highlight],
+    () => (highlight ? new Set(result.nodes.filter((n) => matchesHighlight(n, highlight, caption)).map((n) => n.id)) : null),
+    [result, highlight, caption],
   );
   const hidden = useMemo(() => {
     const categories = new Set(hiddenCategories);
@@ -645,17 +656,17 @@ function GraphCanvas({
   const edgeCursor = edgeCursorOf?.graph === graph && edgeCursorOf.node === cursor && relationships.includes(edgeCursorOf.id) ? edgeCursorOf.id : null;
   const drawnEdge = drawnCursor === null ? null : edgeCursor;
   const edgeCursorRef = useRef(drawnEdge);
-  const edgeOf = (id: string): ResultEdge =>
+  const edgeOf = (id: string): GraphEdge =>
     resultEdge.get(id)?.edge ?? { id, type: graph.getEdgeAttribute(id, "relType") ?? "", source: graph.source(id), target: graph.target(id), properties: {} };
   // Announced only while drawn: away from the canvas the status is empty
   const cursorNode = drawnCursor === null ? undefined : resultNode.get(drawnCursor);
   const announcement =
     drawnEdge !== null
-      ? `${relationshipName(edgeOf(drawnEdge), (id) => resultNode.get(id))}, relationship ${relationships.indexOf(drawnEdge) + 1} of ${relationships.length}`
+      ? `${relationshipCaption(edgeOf(drawnEdge), (id) => resultNode.get(id))}, relationship ${relationships.indexOf(drawnEdge) + 1} of ${relationships.length}`
       : cursorNode && noneOf?.graph === graph && noneOf.node === cursorNode.id
-        ? `${displayName(cursorNode)} has no relationships shown.`
+        ? `${caption(cursorNode)} has no relationships shown.`
         : cursorNode
-          ? `${displayName(cursorNode)}, ${categoryOf(cursorNode) ?? "no label"}, ${reachable.indexOf(cursorNode.id) + 1} of ${reachable.length}`
+          ? `${caption(cursorNode)}, ${categoryOf(cursorNode) ?? "no label"}, ${reachable.indexOf(cursorNode.id) + 1} of ${reachable.length}`
           : "";
   // Run when the stage has a size again after being hidden (and on its first size): the legend's box for the labels,
   // and a fit that had to wait for a size
@@ -705,9 +716,9 @@ function GraphCanvas({
   useLayoutEffect(() => {
     if (layers) applyLayers(graph, layers);
     else clearLayers(graph);
-    repaint(graph, rendererGraph.current === graph ? rendererRef.current : null, result, styles, registry, palette, look);
+    repaint(graph, rendererGraph.current === graph ? rendererRef.current : null, result, styles, registry, palette, look, caption);
     rendererRef.current?.select(selectedRef.current, emphasisRef.current);
-  }, [graph, layers, result, styles, registry, palette, look]);
+  }, [graph, layers, result, styles, registry, palette, look, caption]);
 
   // Theme, category or style change: the repaint path only
   useLayoutEffect(() => {
@@ -715,9 +726,9 @@ function GraphCanvas({
     liveRef.current.density = look;
     // A new graph is painted before its renderer starts; refreshing the last graph's renderer would be wasted (a full
     // refresh of 25,000 edges is about 80 ms)
-    repaint(graph, rendererGraph.current === graph ? rendererRef.current : null, result, styles, registry, palette, look);
+    repaint(graph, rendererGraph.current === graph ? rendererRef.current : null, result, styles, registry, palette, look, caption);
     if (rendererGraph.current === graph) rendererRef.current?.reink();
-  }, [graph, result, styles, registry, palette, version, liveRef, look, categoryOf]);
+  }, [graph, result, styles, registry, palette, version, liveRef, look, categoryOf, caption]);
 
   // A card opened by a press on this graph's stage gives focus back to it (AnchoredCard reads the press)
   useEffect(() => watchPresses(), []);
@@ -792,7 +803,7 @@ function GraphCanvas({
     return { left: shown.left - box.left, top: shown.top - box.top, right: shown.right - box.left, bottom: shown.bottom - box.top };
   }, []);
   // What a drawer covers at the stage's bottom: read by the fit and the captions, which keep clear of it
-  const shellCover = useShellCover();
+  const shellCover = useViewCover();
   /**
    * The floats captions and the fit keep clear of: the legend, the app's tools, the note under them and the view switch
    * the app lays over the stage (beside the view, as the cursor's reveal finds it).
@@ -963,7 +974,7 @@ function GraphCanvas({
     const noRenderer = () => {
       if (hostRef.current === own) hostRef.current = null;
       stage.style.visibility = "";
-      setFailed(own.loadError === undefined ? NO_WEBGL_NOTE : `${GRAPH_LOAD_NOTE} (${own.loadError})`);
+      setFailed(own.loadError === undefined ? {} : { load: own.loadError });
     };
 
     const started = (created: Renderer) => {
@@ -1379,7 +1390,7 @@ function GraphCanvas({
 
   // The floats along the bottom (the legend, Box select) keep clear of the app's tools and note along the top: the
   // bottom of the lowest, plus a gap, goes on the view as --gu-graph-top-clear, which their heights and room read
-  const fallbackNote = fellBack ? layoutFallbackNote(fellBack.preset, fellBack.error, fellBack.ran) : null;
+  const fallbackNote = fellBack ? texts.layoutFallback(fellBack.preset, fellBack.error, fellBack.ran) : null;
   const hasNote = isSlotContent(note) || fallbackNote !== null;
   useEffect(() => {
     const root = rootRef.current;
@@ -1626,9 +1637,9 @@ function GraphCanvas({
         </svg>
       ) : null}
       {failed ? (
-        <StateNote kind="note" message={failed} />
+        <ViewNote kind="note" message={failed.load === undefined ? texts.noWebgl : `${texts.loadFailed} (${failed.load})`} />
       ) : layoutNote ? (
-        <StateNote kind="note" message={LAYOUT_NOTE} />
+        <ViewNote kind="note" message={texts.layout} />
       ) : (
         <>
           {/* Only beside a drawn graph: the notes above are the status there */}
@@ -1671,14 +1682,26 @@ function GraphCanvas({
 }
 
 /**
- * The result graph in Sigma (WebGL), laid out by kosmeo (or on a circle, or at random), with the floating legend
- * and zoom controls. Without a graph to draw it shows a written state instead: refused, failed, running, empty,
- * table-only or no WebGL. It needs a ThemeProvider and a CategoryProvider above it, and assigns the result's
- * categories itself.
+ * A graph in Sigma (WebGL), laid out by kosmeo (or on a circle, or at random), with the floating legend and zoom
+ * controls. Without a graph to draw it shows a note instead: the app's `placeholder`, or its own (empty, no nodes,
+ * no WebGL, failed to load). It assigns the graph's categories itself. Without a ThemeProvider or CategoryProvider
+ * above, it uses the defaults: the dark theme and a registry of its own.
  */
 export function GraphView(props: GraphViewProps) {
-  const { result, running, error, refused, anchorId = null, relayout = "auto", layout = "classic" } = props;
-  const categoryOf = useOptionalCategories()?.categoryOf;
+  return (
+    <ViewDefaults>
+      <GraphViewBody {...props} />
+    </ViewDefaults>
+  );
+}
+
+function GraphViewBody(props: GraphViewProps) {
+  const { nodes, edges, placeholder, anchorId = null, relayout = "auto", layout = "classic" } = props;
+  // One graph per nodes and edges given: a new array is a new graph, the same ones the same
+  const result = useMemo<GraphData | null>(() => (nodes ? { nodes, edges: edges ?? [] } : null), [nodes, edges]);
+  const texts = useMemo<ViewNotes>(() => ({ ...VIEW_NOTES, ...props.notes }), [props.notes]);
+  const categories = useOptionalCategories();
+  const categoryOf = categories?.categoryOf;
   // Where pinned nodes were, kept while the view shows a written state between two results
   const [pins] = useState(() => new Map<string, Point>());
   // The view as last drawn, kept like the pins
@@ -1706,11 +1729,9 @@ export function GraphView(props: GraphViewProps) {
   const hideKey = props.hide ? JSON.stringify(props.hide) : null;
   const [shown, setShown] = useState<Shown>({ result: null, graph: null, kept: null, from: null, still: false, anchor: null, warmEdit: false, layout, hide: hideKey, hideMove: false });
   let note: ReactNode = null;
-  if (refused) note = <StateNote kind={refused} />;
-  else if (error) note = <StateNote kind="error" message={error} />;
-  else if (running) note = <StateNote kind="running" />;
-  else if (!result) note = <StateNote kind="empty" />;
-  else if (result.nodes.length === 0) note = <StateNote kind="note" message={NO_GRAPH_NOTE} />;
+  if (isSlotContent(placeholder)) note = placeholder;
+  else if (!result) note = <ViewNote kind="note" message={texts.empty} />;
+  else if (result.nodes.length === 0) note = <ViewNote kind="note" message={texts.noGraph} />;
   if (note || !result) {
     // The same result coming back after the note is laid out afresh
     if (shown.result !== null) setShown({ ...shown, result: null });
@@ -1722,7 +1743,7 @@ export function GraphView(props: GraphViewProps) {
   }
   let current = shown;
   if (shown.result !== result) {
-    const graph = buildGraph(result, categoryOf);
+    const graph = buildGraph(result, categoryOf, categories?.caption);
     // An edit ("none", or "warm" for kosmeo) is placed the same way; only kosmeo lays a warm one out after
     const edit = relayout === "none" || relayout === "warm";
     const kept = shown.graph && (anchorId !== null || edit)
@@ -1747,6 +1768,7 @@ export function GraphView(props: GraphViewProps) {
     <GraphCanvas
       {...props}
       result={result}
+      texts={texts}
       pins={pins}
       view={view}
       hostRef={host}

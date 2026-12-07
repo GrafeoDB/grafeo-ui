@@ -1,6 +1,6 @@
 import type { Theme } from "./types.js";
 
-export const DEFAULT_STORAGE_KEY = "grafeo-theme";
+export const DEFAULT_STORAGE_KEY = "kosmeo-view-theme";
 
 /** The stored theme, or `fallback` (dark) when nothing valid is stored or storage is blocked. */
 export function readStoredTheme(key: string = DEFAULT_STORAGE_KEY, fallback: Theme = "dark"): Theme {

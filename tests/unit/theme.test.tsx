@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider, ThemeSwitch, useTheme } from "../../src/index.js";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { DARK, LIGHT } from "../../src/views/palette.js";
 
 function Probe({ onPalette }: { onPalette: (p: unknown) => void }) {
   onPalette(useTheme().palette);
@@ -72,5 +72,33 @@ describe("theme", () => {
       await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
     });
     expect(document.documentElement.dataset.theme).toBe("light");
+  });
+});
+
+describe("the views' ThemeProvider and Grafeo's", () => {
+  it("the views' own stores under kosmeo-view-theme; the package's under grafeo-theme", async () => {
+    const { ThemeProvider: ViewThemeProvider } = await import("../../src/theme/ThemeProvider.js");
+    const user = userEvent.setup();
+    const view = render(<ViewThemeProvider><ThemeSwitch /></ViewThemeProvider>);
+    await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(localStorage.getItem("kosmeo-view-theme")).toBe("light");
+    expect(localStorage.getItem("grafeo-theme")).toBeNull();
+    view.unmount();
+    localStorage.clear();
+    render(<ThemeProvider><ThemeSwitch /></ThemeProvider>);
+    await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(localStorage.getItem("grafeo-theme")).toBe("light");
+    expect(localStorage.getItem("kosmeo-view-theme")).toBeNull();
+  });
+
+  it("palettes replaces the colours; the package passes Grafeo's own, whatever the views' default", async () => {
+    const { ThemeProvider: ViewThemeProvider } = await import("../../src/theme/ThemeProvider.js");
+    const dummy = { light: { ...LIGHT, background: "light-dummy" }, dark: { ...DARK, background: "dark-dummy" } };
+    let palette: unknown;
+    render(<ViewThemeProvider palettes={dummy}><Probe onPalette={(p) => (palette = p)} /></ViewThemeProvider>);
+    expect(palette).toBe(dummy.dark);
+    cleanup();
+    render(<ThemeProvider><Probe onPalette={(p) => (palette = p)} /></ThemeProvider>);
+    expect(palette).toBe(DARK);
   });
 });

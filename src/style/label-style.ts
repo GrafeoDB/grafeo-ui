@@ -1,8 +1,8 @@
 import type { MultiDirectedGraph } from "graphology";
-import { toJson } from "../result/json.js";
+import { toJson } from "../graph/json.js";
 import type { SlotChoice } from "../colour/slots.js";
-import { categoryOf, displayName, type CategoryOf } from "../result/display.js";
-import type { QueryResult, ResultNode } from "../result/types.js";
+import { categoryOf, displayName, type CaptionOf, type CategoryOf } from "../graph/display.js";
+import type { GraphData, GraphNode } from "../graph/data.js";
 import { nodeSize } from "../graph/model.js";
 import { drawnSize, FRAMED_LIT_RING, FRAMED_RING, framedSize, type NodeShape } from "../graph/shapes.js";
 
@@ -44,7 +44,7 @@ export function resolvedColour(slot: number | null, palette: { data: string[]; o
 }
 
 /** The property keys of the nodes in a category (`of`, default their first label), sorted and unique. */
-export function propertyKeysOf(result: QueryResult, category: string, of: CategoryOf = categoryOf): string[] {
+export function propertyKeysOf<T extends GraphData>(result: T, category: string, of: CategoryOf = categoryOf): string[] {
   const keys = new Set<string>();
   for (const n of result.nodes) {
     if (of(n) === category) for (const key of Object.keys(n.properties)) keys.add(key);
@@ -62,19 +62,19 @@ function captionText(value: unknown): string | null {
 }
 
 /**
- * Write each node's `label` (the chosen caption property, else `displayName`), `size` (a fixed size or a radius in
+ * Write each node's `label` (the chosen caption property, else `nameOf(node)`, default `displayName`), `size` (a fixed size or a radius in
  * pixels, else by degree; as drawn for its shape) and `shape`. Safe to call again on every style change; it never
  * writes `x` or `y`, so nothing moves.
  */
-export function applyStyles(graph: MultiDirectedGraph, result: QueryResult, styles: LabelStyles): void {
-  const byId = new Map<string, ResultNode>();
+export function applyStyles<T extends GraphData>(graph: MultiDirectedGraph, result: T, styles: LabelStyles, nameOf: CaptionOf = displayName): void {
+  const byId = new Map<string, GraphNode>();
   for (const n of result.nodes) if (!byId.has(n.id)) byId.set(n.id, n);
   graph.forEachNode((id, attrs) => {
     const node = byId.get(id);
     const category: string | null = attrs.category ?? null;
     const style = category === null ? undefined : styles[category];
     const caption = style?.caption && node ? captionText(node.properties[style.caption]) : null;
-    const label = caption ?? (node ? displayName(node) : id);
+    const label = caption ?? (node ? nameOf(node) : id);
     const shape = style?.shape ?? "circle";
     const given = typeof style?.size === "number" ? style.size : style?.size && style.size !== "auto" ? SIZE_PX[style.size] : nodeSize(graph.degree(id));
     const size = drawnSize(shape, given);

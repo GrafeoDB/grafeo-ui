@@ -10,7 +10,7 @@ import type { LayerData } from "./layers.js";
 import { LABEL_BOX, PLACED_LABELS_MAX } from "./labels.js";
 import { buildGraph } from "./model.js";
 import { prefersReducedMotion } from "./motion.js";
-import type { QueryResult } from "../result/types.js";
+import type { GraphData } from "./data.js";
 
 /** The layout time limit: at it, kosmeo finishes the run early, clean (GraphView's `layoutCapMs` default). */
 export const LAYOUT_CAP_MS = 30_000;
@@ -266,8 +266,8 @@ export interface EngineWarm {
  * view's graph units (an edge about 55 long). For an app that places a graph once, such as a sample it then shows with
  * `layout="given"`, without importing kosmeo itself. A result under 2 nodes resolves at once, its node at (0, 0).
  */
-export function layoutPositions(
-  result: QueryResult,
+export function layoutPositions<T extends GraphData>(
+  result: T,
   preset: EnginePreset = "classic",
   options?: LayoutEngineOptions,
 ): Promise<Map<string, { x: number; y: number }>> {

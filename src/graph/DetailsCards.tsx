@@ -1,5 +1,5 @@
 import { AnchoredCard, type CardPlacement } from "../page/AnchoredCard.js";
-import type { ResultNode } from "../result/types.js";
+import type { GraphNode } from "./data.js";
 import { NodeLabels } from "./NodePopover.js";
 import { PropertyList, type PropertyListProps } from "./PropertyList.js";
 
@@ -71,7 +71,7 @@ export type NodeDetailsCardProps = DetailsCardPlace &
     name: string;
     labels: string[];
     /** The node itself: its header then shows the node's category as the views do (the CategoryProvider's `categoryOf`). */
-    node?: ResultNode;
+    node?: GraphNode;
   };
 
 /** A node's full properties (NodePopover shows six), its label chips above its name. Read only, so it takes focus itself. */

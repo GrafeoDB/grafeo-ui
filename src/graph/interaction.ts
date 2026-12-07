@@ -1,7 +1,7 @@
 import type { MultiDirectedGraph } from "graphology";
-import { displayName } from "../result/display.js";
-import { toJson } from "../result/json.js";
-import type { ResultNode } from "../result/types.js";
+import { displayName, type CaptionOf } from "./display.js";
+import { toJson } from "./json.js";
+import type { GraphNode } from "./data.js";
 
 /** What a right-click, a long press or a double click landed on; on the stage, with the point in graph coordinates. */
 export type GraphTarget =
@@ -9,12 +9,12 @@ export type GraphTarget =
   | { kind: "edge"; id: string }
   | { kind: "stage"; graph: { x: number; y: number } };
 
-/** Whether the node's display name, one of its labels or a property value contains the text, ignoring case. */
-export function matchesHighlight(node: ResultNode, text: string): boolean {
+/** Whether the node's caption (default `displayName`), one of its labels or a property value contains the text, ignoring case. */
+export function matchesHighlight(node: GraphNode, text: string, caption: CaptionOf = displayName): boolean {
   const needle = text.toLowerCase();
   if (needle === "") return false;
   const hit = (value: string) => value.toLowerCase().includes(needle);
-  if (hit(displayName(node)) || node.labels.some(hit)) return true;
+  if (hit(caption(node)) || node.labels.some(hit)) return true;
   return Object.values(node.properties).some(
     (v) => v !== null && v !== undefined && hit(typeof v === "object" ? toJson(v) : String(v)),
   );

@@ -6,8 +6,10 @@
 //   });
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import type { GraphViewApi, GraphViewProps } from "../graph/GraphView.js";
-import type { GraphView3DApi, GraphView3DProps } from "../graph3d/GraphView3D.js";
+import type { GraphViewApi } from "../graph/GraphView.js";
+import type { GraphViewProps } from "../views/GraphView.js";
+import type { GraphView3DApi } from "../graph3d/GraphView3D.js";
+import type { GraphView3DProps } from "../views/GraphView3D.js";
 import type { Drawing } from "../graph/density.js";
 
 /** What a stub reports it draws: the drawing of a sparse graph, nothing faded or scaled. */

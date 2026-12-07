@@ -1,7 +1,7 @@
 import type { MultiDirectedGraph } from "graphology";
 import circular from "graphology-layout/circular.js";
 import random from "graphology-layout/random.js";
-import type { QueryResult } from "../result/types.js";
+import type { GraphData } from "./data.js";
 import { bloomSeeds } from "./layout-quality.js";
 import { seedPosition } from "./model.js";
 
@@ -48,7 +48,7 @@ export interface ViewBox {
  * in a box is moved to the box's middle. In a box, the positions are the box's, y growing down as in SVG, so y is
  * flipped for the graph, whose y grows up.
  */
-export function givenLayout(graph: MultiDirectedGraph, result: QueryResult, box: ViewBox | null): void {
+export function givenLayout(graph: MultiDirectedGraph, result: GraphData, box: ViewBox | null): void {
   const given = new Set<string>();
   for (const n of result.nodes) {
     const at = n.position;
@@ -99,7 +99,7 @@ export function seedAround(anchor: Point & { size: number }, ids: string[]): Map
 export function placeFrom(
   graph: MultiDirectedGraph,
   previous: MultiDirectedGraph,
-  result: QueryResult,
+  result: GraphData,
   { anchorId = null, still = false }: { anchorId?: string | null; still?: boolean },
 ): Map<string, Point> {
   const kept = new Map<string, Point>();

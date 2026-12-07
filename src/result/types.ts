@@ -1,18 +1,7 @@
-export interface ResultNode {
-  id: string;
-  labels: string[];
-  properties: Record<string, unknown>;
-  /** Where the graph view puts this node, in graph coordinates, when it is new in an update shown without a layout. */
-  position?: { x: number; y: number };
-}
+import type { GraphEdge, GraphNode } from "../graph/data.js";
 
-export interface ResultEdge {
-  id: string;
-  type: string;
-  source: string;
-  target: string;
-  properties: Record<string, unknown>;
-}
+export type ResultNode = GraphNode;
+export type ResultEdge = GraphEdge;
 
 /** A warning as the engine reports it. Parts show `message`, with `code` as secondary text, and never branch on `code`. */
 export interface QueryWarning {

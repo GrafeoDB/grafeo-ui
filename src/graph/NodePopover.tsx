@@ -1,15 +1,15 @@
 import { useOptionalCategories } from "../colour/CategoryProvider.js";
-import { LabelChip } from "../inspector/LabelChip.js";
+import { LabelChip } from "../style/LabelChip.js";
 import type { ReactNode } from "react";
 import { AnchoredCard } from "../page/AnchoredCard.js";
 import { Button } from "../page/Button.js";
-import { categoryOf as firstLabel, displayName } from "../result/display.js";
-import type { ResultNode } from "../result/types.js";
-import { OTHER_LABEL } from "../states.js";
+import { categoryOf as firstLabel, displayName } from "./display.js";
+import type { GraphNode } from "./data.js";
+import { OTHER_LABEL } from "./texts.js";
 import { PropertyList, shownProperties } from "./PropertyList.js";
 
 interface NodePopoverBase {
-  node: ResultNode;
+  node: GraphNode;
   /** True shows Unpin. */
   pinned: boolean;
   /** A button shows only when its handler is given. */
@@ -47,7 +47,7 @@ const MAX_ROWS = 6;
  * `node`, it reads the node's category as the views do (the CategoryProvider's `categoryOf`): a category other than
  * the first label comes first, in its colour, and the labels follow as plain chips.
  */
-export function NodeLabels({ labels, node }: { labels: string[]; node?: ResultNode }) {
+export function NodeLabels({ labels, node }: { labels: string[]; node?: GraphNode }) {
   const of = useOptionalCategories()?.categoryOf ?? firstLabel;
   const category = node ? of(node) : (labels[0] ?? null);
   if (category === (labels[0] ?? null)) {
@@ -85,7 +85,7 @@ export function NodePopover({ node, anchor, pinned, onExpand, onUnpin, onOpenPro
   return (
     <AnchoredCard
       {...where}
-      title={displayName(node)}
+      title={(categories?.caption ?? displayName)(node)}
       className={sheet ? "gu-node-popover gu-node-popover-sheet" : "gu-node-popover"}
       header={<NodeLabels labels={node.labels} node={node} />}
       initialFocus=".gu-node-popover-actions button"

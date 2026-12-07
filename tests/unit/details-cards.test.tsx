@@ -459,3 +459,11 @@ describe("DerivedRelationshipCard", () => {
     await waitFor(() => expect(dialog).toHaveFocus());
   });
 });
+
+describe("caption", () => {
+  it("titles NodePopover by the provider's caption", async () => {
+    const node: ResultNode = { id: "p", labels: ["Paper"], properties: { title: "BERT" } };
+    render(<CategoryProvider caption={(n) => `paper ${n.id}`}><NodePopover node={node} anchor={anchor} pinned={false} onClose={() => {}} /></CategoryProvider>);
+    expect(await screen.findByRole("dialog", { name: "paper p" })).toBeInTheDocument();
+  });
+});

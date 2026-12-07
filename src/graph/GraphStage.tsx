@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { QueryResult } from "../result/types.js";
+import type { GraphEdge, GraphNode } from "./data.js";
 import { Menu, MenuButton, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup } from "../page/Menu.js";
 import { GraphView3D, type GraphView3DProps } from "../graph3d/GraphView3D.js";
 import { twoDName } from "../graph3d/names.js";
@@ -12,7 +12,10 @@ const NOTHING = "nothing worth hiding";
 type Hidden = { kind: "node" | "edge"; type: string } | null;
 
 export interface GraphStageProps {
-  result: QueryResult | null;
+  /** The graph's nodes, for whichever view shows; null or absent: nothing to show yet. */
+  nodes?: GraphNode[] | null;
+  /** Its relationships. */
+  edges?: GraphEdge[] | null;
   /** "2d" (default), "2.5d" (a type on a lower layer) or "3d". */
   dimension?: Dimension;
   /** With it, the 2D | 2.5D | 3D switch shows in the stage's tools. */
@@ -28,9 +31,9 @@ export interface GraphStageProps {
   /** A line under a type in the hide menu, such as kosmeo's score for it. */
   hideHint?(kind: "node" | "edge", type: string): string | undefined;
   /** The 2D and 2.5D view's other props. */
-  view?: Omit<GraphViewProps, "result" | "layout" | "hide" | "onHideChange">;
+  view?: Omit<GraphViewProps, "nodes" | "edges" | "layout" | "hide" | "onHideChange">;
   /** The 3D view's other props. */
-  view3d?: Omit<GraphView3DProps, "result" | "layout" | "hide">;
+  view3d?: Omit<GraphView3DProps, "nodes" | "edges" | "layout" | "hide">;
 }
 
 const valueOf = (hide: HideChoice | null) => (hide === null ? "off" : hide === "auto" ? "auto" : hide.node !== undefined ? `node:${hide.node}` : `edge:${hide.edge}`);
@@ -41,7 +44,7 @@ const choiceOf = (value: string): HideChoice | null =>
  * The graph in 2D, 2.5D or 3D: GraphView for the first two, GraphView3D for 3D, with the dimension switch and the hide
  * menu at the head of the view's tools. The layout keeps its pick across a switch ("tree" in 2D is "cone" in 3D).
  */
-export function GraphStage({ result, dimension = "2d", onDimensionChange, layout, hide, onHideChange, hideHint, view, view3d }: GraphStageProps) {
+export function GraphStage({ nodes, edges, dimension = "2d", onDimensionChange, layout, hide, onHideChange, hideHint, view, view3d }: GraphStageProps) {
   const [own, setOwn] = useState<Record<"2.5d" | "3d", HideChoice | null>>({ "2.5d": "auto", "3d": null });
   const hiding = dimension === "2d" ? null : hide !== undefined ? hide : own[dimension];
   const setHide = (next: HideChoice | null) => {
@@ -49,12 +52,12 @@ export function GraphStage({ result, dimension = "2d", onDimensionChange, layout
     if (hide === undefined) setOwn((o) => ({ ...o, [dimension]: next }));
     onHideChange?.(next);
   };
-  // What the last 2.5D or 3D layout hid, for this result, dimension and choice only
-  const [hid, setHid] = useState<{ result: QueryResult | null; dimension: Dimension; hide: string; hidden: Hidden } | null>(null);
-  const hidden = hid?.result === result && hid.dimension === dimension && hid.hide === valueOf(hiding) ? hid.hidden : undefined;
+  // What the last 2.5D or 3D layout hid, for this graph, dimension and choice only
+  const [hid, setHid] = useState<{ nodes: GraphNode[] | null | undefined; dimension: Dimension; hide: string; hidden: Hidden } | null>(null);
+  const hidden = hid !== null && hid.nodes === nodes && hid.dimension === dimension && hid.hide === valueOf(hiding) ? hid.hidden : undefined;
   const nothing = dimension !== "2d" && hiding === "auto" && hidden === null;
   const onHideResult = (r: { hidden: Hidden }) => {
-    setHid({ result, dimension, hide: valueOf(hiding), hidden: r.hidden });
+    setHid({ nodes, dimension, hide: valueOf(hiding), hidden: r.hidden });
     (dimension === "3d" ? view3d : view)?.onHideResult?.(r);
   };
 
@@ -67,10 +70,10 @@ export function GraphStage({ result, dimension = "2d", onDimensionChange, layout
 
   const types = useMemo(
     () => ({
-      node: [...new Set((result?.nodes ?? []).flatMap((n) => n.labels.slice(0, 1)))].sort(),
-      edge: [...new Set((result?.edges ?? []).map((e) => e.type))].sort(),
+      node: [...new Set((nodes ?? []).flatMap((n) => n.labels.slice(0, 1)))].sort(),
+      edge: [...new Set((edges ?? []).map((e) => e.type))].sort(),
     }),
-    [result],
+    [nodes, edges],
   );
   const hideName = hiding === null ? "off" : hiding !== "auto" ? (hiding.node ?? hiding.edge) : nothing ? NOTHING : hidden ? `auto, ${hidden.type}` : "auto";
 
@@ -114,11 +117,12 @@ export function GraphStage({ result, dimension = "2d", onDimensionChange, layout
     );
 
   const name = layout === undefined ? undefined : twoDName(layout);
-  if (dimension === "3d") return <GraphView3D {...view3d} result={result} layout={name} hide={hiding} tools={tools} onHideResult={onHideResult} />;
+  if (dimension === "3d") return <GraphView3D {...view3d} nodes={nodes} edges={edges} layout={name} hide={hiding} tools={tools} onHideResult={onHideResult} />;
   return (
     <GraphView
       {...view}
-      result={result}
+      nodes={nodes}
+      edges={edges}
       layout={name as LayoutName | undefined}
       hide={hiding}
       tools={tools}

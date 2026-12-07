@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { relativeImportsWithoutJs } from "../../scripts/check-types.js";
 import { resolveTypescript } from "../../scripts/lint-ts6-resolve.js";
 import { assertSameKeys, buildCssBlock, buildPalette } from "../../scripts/sync-design-tokens.js";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { DARK, LIGHT } from "../../src/views/palette.js";
 
 const tokens = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../tokens/grafeo.json"), "utf8"));
 
@@ -36,7 +36,7 @@ describe("the token sync", () => {
     const root = path.resolve(import.meta.dirname, "../..");
     const dir = mkdtempSync(path.join(os.tmpdir(), "gu-sync-"));
     try {
-      const files = ["scripts/sync-design-tokens.ts", "tokens/grafeo.json", "src/styles/tokens.css", "src/theme/palette.ts"];
+      const files = ["scripts/sync-design-tokens.ts", "tokens/grafeo.json", "src/styles/tokens.css", "src/views/palette.ts"];
       for (const file of files) {
         mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
         copyFileSync(path.join(root, file), path.join(dir, file));

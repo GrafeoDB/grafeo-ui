@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mixOver } from "../../src/colour/mix.js";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { DARK, LIGHT } from "../../src/views/palette.js";
 import { seedPosition } from "../../src/graph/model.js";
 import { LAYOUT_NOTE } from "../../src/states.js";
 import { NATURAL_SCALE } from "../../src/graph/labels.js";

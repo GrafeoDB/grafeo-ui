@@ -1,3 +1,4 @@
+import { ViewNote } from "./page/ViewNote.js";
 import { EMPTY_NOTE, ERROR_TITLE, FORBIDDEN_NOTE, RUNNING_NOTE, UNAUTHENTICATED_NOTE, type Refusal } from "./states.js";
 
 /** A plain note needs its text; an error may add a detail under its title; the other kinds have fixed text. */
@@ -29,21 +30,8 @@ function Lock() {
 
 /** A centred note for a part that has nothing to draw: empty, running, failed, refused, or a plain note. */
 export function StateNote({ kind, message }: StateNoteProps) {
-  if (kind === "error") {
-    return (
-      <div className="gu-state-note gu-state-note-error" role="alert">
-        <p className="gu-state-note-title">{ERROR_TITLE}</p>
-        {message ? <p className="gu-state-note-text">{message}</p> : null}
-      </div>
-    );
-  }
-  if (kind === "note") {
-    return (
-      <div className="gu-state-note" role="status">
-        <p className="gu-state-note-text">{message}</p>
-      </div>
-    );
-  }
+  if (kind === "error") return <ViewNote kind="error" title={ERROR_TITLE} message={message} />;
+  if (kind === "note") return <ViewNote kind="note" message={message} />;
   const refused = kind === "unauthenticated" || kind === "forbidden";
   const text =
     kind === "empty"

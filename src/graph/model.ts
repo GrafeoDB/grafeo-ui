@@ -1,9 +1,9 @@
 import { MultiDirectedGraph } from "graphology";
 import { mixOver } from "../colour/mix.js";
 import type { CategoryRegistry } from "../colour/slots.js";
-import { categoryOf, displayName, type CategoryOf } from "../result/display.js";
-import type { QueryResult } from "../result/types.js";
-import { OTHER_LABEL } from "../states.js";
+import { categoryOf, displayName, type CaptionOf, type CategoryOf } from "./display.js";
+import type { GraphData } from "./data.js";
+import { OTHER_LABEL } from "./texts.js";
 import type { LabelStyles } from "../style/label-style.js";
 import type { Palette } from "../theme/types.js";
 import type { DensityLook } from "./density.js";
@@ -25,16 +25,17 @@ const categorisedWith = new WeakMap<MultiDirectedGraph, CategoryOf>();
 
 /**
  * The result graph: each node once (however many rows repeat it), an edge only when both ends are in the result,
- * parallel edges and self-loops kept. Each node's `category` is `of(node)` (default: its first label). Never throws
+ * parallel edges and self-loops kept. Each node's `category` is `of(node)` (default: its first label) and its `label`
+ * `caption(node)` (default: `displayName`). Never throws
  * on a malformed result.
  */
-export function buildGraph(result: QueryResult, of: CategoryOf = categoryOf): MultiDirectedGraph {
+export function buildGraph<T extends GraphData>(result: T, of: CategoryOf = categoryOf, caption: CaptionOf = displayName): MultiDirectedGraph {
   const graph = new MultiDirectedGraph();
   categorisedWith.set(graph, of);
   for (const n of result.nodes) {
     if (graph.hasNode(n.id)) continue;
     graph.addNode(n.id, {
-      label: displayName(n),
+      label: caption(n),
       category: of(n),
       size: nodeSize(0),
       ...seedPosition(graph.order),
@@ -49,7 +50,7 @@ export function buildGraph(result: QueryResult, of: CategoryOf = categoryOf): Mu
 }
 
 /** Write each node's `category` again with `of`; nothing to do when the graph already has it. Never moves a node. */
-export function categorise(graph: MultiDirectedGraph, result: QueryResult, of: CategoryOf): void {
+export function categorise(graph: MultiDirectedGraph, result: GraphData, of: CategoryOf): void {
   if (categorisedWith.get(graph) === of) return;
   categorisedWith.set(graph, of);
   const seen = new Set<string>();

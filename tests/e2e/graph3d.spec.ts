@@ -1,5 +1,5 @@
 import { chromium, expect, test, type Page } from "@playwright/test";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { DARK, LIGHT } from "../../src/views/palette.js";
 import { NO_WEBGL_NOTE } from "../../src/states.js";
 import { PORT } from "../../playwright.config.js";
 

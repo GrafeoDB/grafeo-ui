@@ -2,7 +2,7 @@ import { createPopoverController, Popover, PopoverContent } from "@ui-sdk/react/
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EDGE, pointAnchor } from "../graph/point-anchor.js";
-import { ShellRootContext } from "../shell/context.js";
+import { ViewRootContext } from "./host.js";
 import { pressedGraph } from "./press.js";
 
 /** Where it opens, in window pixels (as GraphView's `onContextMenu` gives). */
@@ -81,7 +81,7 @@ export function AnchoredCard({ title, anchor, sheet = false, onClose, returnFocu
   const x = anchor?.x ?? 0;
   const y = anchor?.y ?? 0;
   const spot = useMemo(() => pointAnchor(x, y), [x, y]);
-  const shellRoot = useContext(ShellRootContext);
+  const shellRoot = useContext(ViewRootContext);
   // Where focus was as the card opened, for its return
   const opener = useRef<Element | null>(null);
 

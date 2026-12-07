@@ -34,7 +34,7 @@ vi.mock("../../src/graph/GraphView.js", async (original) => ({
 }));
 vi.mock("../../src/graph3d/GraphView3D.js", () => ({ GraphView3D: stub("view3d") }));
 
-const { GraphStage } = await import("../../src/graph/GraphStage.js");
+const { GraphStage } = await import("../../src/views/GraphStage.js");
 
 const result = sampleResult();
 

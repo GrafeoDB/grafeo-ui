@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { useCategories } from "../colour/CategoryProvider.js";
 import { SLOTS, type SlotChoice } from "../colour/slots.js";
 import { Button } from "../page/Button.js";
-import { OTHER_LABEL } from "../states.js";
+import { OTHER_LABEL } from "../graph/texts.js";
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import type { NodeShape } from "../graph/shapes.js";
 import { resolvedColour, swatchColour, type NodeSize } from "./label-style.js";

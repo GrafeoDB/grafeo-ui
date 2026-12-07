@@ -1126,3 +1126,81 @@ describe("GraphView's 2.5D lower layer (hide)", () => {
     expect(screen.getByText("Company").closest("li")).not.toHaveAttribute("data-lowered");
   });
 });
+
+describe("GraphView captions from the CategoryProvider", () => {
+  const caption = (node: { id: string }) => `#${node.id}`;
+
+  it("names the nodes, matches the highlight and reads the cursor out by the provider's caption", async () => {
+    let graph: MultiDirectedGraph | null = null;
+    render(
+      <ThemeProvider>
+        <CategoryProvider caption={caption}>
+          <GraphView result={pipers} layout="circular" highlight="#gav" onReady={(api) => void (api && (graph = api.graph))} />
+        </CategoryProvider>
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(document.querySelector(".gu-graph")).toHaveAttribute("data-layout", "done"));
+    expect(graph!.getNodeAttribute("richard", "label")).toBe("#richard");
+    // "#gav" is only in the caption: no name, label or property holds it
+    await waitFor(() => expect([...(fake.selects.at(-1)?.emphasis?.lit ?? [])]).toEqual(["gavin"]));
+    const user = userEvent.setup();
+    const status = screen.getByRole("status", { name: "Graph cursor" });
+    await user.tab();
+    await user.keyboard("{Home}");
+    expect(status).toHaveTextContent("#richard, Person, 1 of 3");
+    await user.keyboard("r");
+    // The default relationship caption names both ends by the provider's caption
+    expect(status).toHaveTextContent("FOUNDED, #richard to #pied-piper, relationship 1 of 2");
+  });
+
+  it("a relationshipCaption replaces the relationship's read-out", async () => {
+    render(
+      <ThemeProvider>
+        <CategoryProvider relationshipCaption={(edge) => `edge ${edge.id}`}>
+          <GraphView result={pipers} layout="circular" />
+        </CategoryProvider>
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(document.querySelector(".gu-graph")).toHaveAttribute("data-layout", "done"));
+    const user = userEvent.setup();
+    const status = screen.getByRole("status", { name: "Graph cursor" });
+    await user.tab();
+    await user.keyboard("{Home}r");
+    expect(status).toHaveTextContent("edge e1, relationship 1 of 2");
+  });
+});
+
+describe("GraphView without providers", () => {
+  it("draws nodes and edges with no provider, names and reads them by the default caption", async () => {
+    const { GraphView: BareGraphView } = await import("../../src/graph/GraphView.js");
+    delete document.documentElement.dataset.theme;
+    let graph: MultiDirectedGraph | null = null;
+    render(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} layout="circular" onReady={(api) => void (api && (graph = api.graph))} />);
+    await waitFor(() => expect(document.querySelector(".gu-graph")).toHaveAttribute("data-layout", "done"));
+    expect(graph!.order).toBe(3);
+    expect(graph!.getNodeAttribute("richard", "label")).toBe("Richard");
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("status", { name: "Graph cursor" })).toHaveTextContent("Richard, Person, 1 of 3");
+  });
+
+  it("says so in its own words without nodes, or with none; a placeholder takes the graph's place", async () => {
+    const { GraphView: BareGraphView } = await import("../../src/graph/GraphView.js");
+    const { VIEW_NOTES } = await import("../../src/graph/texts.js");
+    const view = render(<BareGraphView />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.empty);
+    view.rerender(<BareGraphView nodes={[]} edges={[]} />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+    view.rerender(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} placeholder={<p>Loading</p>} />);
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+    expect(document.querySelector(".gu-graph-stage")).toBeNull();
+  });
+
+  it("the package's GraphStage draws with no provider too", async () => {
+    const { GraphStage } = await import("../../src/index.js");
+    render(<GraphStage result={pipers} layout="circular" />);
+    await waitFor(() => expect(document.querySelector(".gu-graph")).toHaveAttribute("data-layout", "done"));
+  });
+});

@@ -1,20 +1,21 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GraphView3DProps, GraphViewProps } from "../../src/index.js";
+import type { GraphViewProps } from "../../src/graph/GraphView.js";
+import type { GraphView3DProps } from "../../src/graph3d/GraphView3D.js";
 
 // The views are stubs, with the stage's tools: these tests are about the toolbar driving them and the URL, not about laying out
 vi.mock("../../src/graph/GraphView.js", async (original) => ({
   ...(await original<typeof import("../../src/graph/GraphView.js")>()),
-  GraphView: ({ layout, hide, result, layoutOptions, tools }: GraphViewProps) => (
-    <div data-testid="view" data-layout={layout} data-hide={JSON.stringify(hide)} data-nodes={result?.nodes.length} data-options={JSON.stringify(layoutOptions)}>
+  GraphView: ({ layout, hide, nodes, layoutOptions, tools }: GraphViewProps) => (
+    <div data-testid="view" data-layout={layout} data-hide={JSON.stringify(hide)} data-nodes={nodes?.length} data-options={JSON.stringify(layoutOptions)}>
       {tools}
     </div>
   ),
 }));
 vi.mock("../../src/graph3d/GraphView3D.js", () => ({
-  GraphView3D: ({ layout, result, tools }: GraphView3DProps) => (
-    <div data-testid="view3d" data-layout={layout} data-nodes={result?.nodes.length}>
+  GraphView3D: ({ layout, nodes, tools }: GraphView3DProps) => (
+    <div data-testid="view3d" data-layout={layout} data-nodes={nodes?.length}>
       {tools}
     </div>
   ),

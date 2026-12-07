@@ -1,28 +1,28 @@
+import { VIEW_NOTES } from "./graph/texts.js";
+
+// The views' own texts that Grafeo keeps as they are, under their old names
+export { OTHER_LABEL } from "./graph/texts.js";
+export const LAYOUT_NOTE = VIEW_NOTES.layout;
+
 export const EMPTY_NOTE = "Nothing to show yet. Run a query.";
 export const RUNNING_NOTE = "Running query…";
-export const LAYOUT_NOTE = "Laying out the graph…";
 export const NO_GRAPH_NOTE = "This result has no nodes or relationships. The table shows it.";
 export const NO_WEBGL_NOTE =
   "The graph view needs WebGL, which this browser has turned off. The table still shows the result.";
 /** Shown with the error's message after it, in parentheses. */
 export const GRAPH_LOAD_NOTE = "The graph view did not load. Reload the page to try again; the table still shows the result.";
 /** The stage's note when kosmeo refused a layout: the preset, kosmeo's reason, and what drew the graph instead. */
-export const layoutFallbackNote = (preset: string, error: string, ran: "classic" | "circular"): string =>
-  `Shown ${ran === "classic" ? "with classic" : "on a circle"} instead of ${preset}: ${error.replace(/\.$/, "")}.`;
+export const layoutFallbackNote = VIEW_NOTES.layoutFallback;
 /**
  * The 3D view's note when kosmeo refused its layout and classic drew the graph: a layout without a 3D form yet says
  * so; any other refusal (a graph too large, say) gives kosmeo's reason.
  */
-export const fallback3dNote = (name: string, failure: { error: string; code?: string }): string =>
-  failure.code === "Unsupported" || failure.code === "NotImplemented"
-    ? `${name} in 3D isn't built yet: showing it with classic.`
-    : layoutFallbackNote(name, failure.error, "classic");
+export const fallback3dNote = VIEW_NOTES.fallback3d;
 /** The 3D view's note when kosmeo refused classic too, with kosmeo's reason. */
 export const layout3dFailedNote = (error: string): string => `The 3D layout failed: ${error.replace(/\.$/, "")}. The table still shows the result.`;
 export const GRAPH3D_LOAD_NOTE = "The 3D view did not load. Reload the page to try again; the table still shows the result.";
 export const NO_SELECTION_NOTE = "Select a node to see its properties.";
 export const NO_PLAN_NOTE = "No plan for this query yet. Use Explain.";
-export const OTHER_LABEL = "Other";
 export const SCHEMA_EMPTY_NOTE = "No labels yet.";
 export const ERROR_TITLE = "The query failed.";
 export const UNAUTHENTICATED_NOTE = "Not signed in. The server refused this request; sign in to load it.";

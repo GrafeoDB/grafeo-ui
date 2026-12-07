@@ -304,3 +304,34 @@ describe("GraphView3D fly mode", () => {
     await act(async () => {});
   });
 });
+
+describe("GraphView3D without providers", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("draws nodes and edges with no provider, names the nodes by the default caption and keeps its fly help under its own key", async () => {
+    const { GraphView3D: BareGraphView3D } = await import("../../src/graph3d/GraphView3D.js");
+    render(<BareGraphView3D nodes={result.nodes} edges={result.edges} />);
+    await vi.waitFor(() => expect(scene.current).not.toBeNull());
+    expect(scene.nodes.map((n) => n.id).sort()).toEqual(["a", "b", "c"]);
+    // A bare view leaves the page's theme alone
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Fly" }));
+    const help = await screen.findByRole("dialog", { name: FLY_HELP });
+    fireEvent.keyDown(help, { key: "Escape" });
+    await vi.waitFor(() => expect(localStorage.getItem("kosmeo-view-fly-help")).toBe("1"));
+    expect(localStorage.getItem("grafeo-fly-help")).toBeNull();
+    await act(async () => {});
+  });
+
+  it("says so in its own words without nodes, or with none", async () => {
+    const { GraphView3D: BareGraphView3D } = await import("../../src/graph3d/GraphView3D.js");
+    const { VIEW_NOTES } = await import("../../src/graph/texts.js");
+    const view = render(<BareGraphView3D />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.empty);
+    view.rerender(<BareGraphView3D nodes={[]} edges={[]} />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+  });
+});

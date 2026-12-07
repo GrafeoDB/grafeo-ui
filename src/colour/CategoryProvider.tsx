@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { categoryOf as firstLabel, type CategoryOf } from "../result/display.js";
-import type { QueryResult } from "../result/types.js";
+import { categoryOf as firstLabel, displayName, relationshipName, type CaptionOf, type CategoryOf, type RelationshipCaptionOf } from "../graph/display.js";
+import type { GraphData } from "../graph/data.js";
 import { propertyKeysOf, type LabelStyle, type LabelStyles } from "../style/label-style.js";
 import { CategoryRegistry, countBy, type SlotChoice } from "./slots.js";
 
@@ -15,7 +15,7 @@ export interface CategoriesValue {
    * Give the result's new categories their slots. Categories already assigned keep theirs, and a result with
    * nothing new is no change. The graph view, results and inspector call it for the result they show.
    */
-  assignFrom(result: QueryResult): void;
+  assignFrom<T extends GraphData>(result: T): void;
   /**
    * Give new categories their slots from counts the app already has (a schema list), largest first. Keep one map
    * per schema (not a new map each render), so the map can be recognised after a `scope` change.
@@ -37,6 +37,10 @@ export interface CategoriesValue {
   shapes?: boolean;
   /** The category of a node, as every view under the provider reads it: the provider's `categoryOf`. */
   categoryOf: CategoryOf;
+  /** A node's caption, as every view under the provider draws and reads it out: the provider's `caption`. */
+  caption: CaptionOf;
+  /** A relationship as the views read it out: the provider's `relationshipCaption`. */
+  relationshipCaption: RelationshipCaptionOf;
   /** The property keys the cards list first, in this order: the provider's `propertyOrder`. */
   propertyOrder?: readonly string[];
   /** The property keys the cards leave out: the provider's `hideProperties`. */
@@ -64,6 +68,17 @@ export interface CategoryProviderProps {
    * memoised): a new one categorises every node again.
    */
   categoryOf?: CategoryOf;
+  /**
+   * A node's caption, for every view below: the graph's node labels (2D and 3D) where no style picks a caption
+   * property, the popover's title, the highlight match and the keyboard read-out. Default `displayName` (the name,
+   * title or label property, else the id or its IRI's local name). Keep it stable, as `categoryOf`.
+   */
+  caption?: CaptionOf;
+  /**
+   * A relationship as the views read it out, given a lookup for its ends. Default: its type and both ends by
+   * `caption`, "WORKS_AT, Richard Hendricks to Pied Piper" (`relationshipName`).
+   */
+  relationshipCaption?: RelationshipCaptionOf;
   /**
    * The property keys the node and relationship cards list first, in this order (NodePopover's 6 rows and the details
    * cards), then the rest in the engine's order; a key an item doesn't have is skipped. Default none: the engine's order.
@@ -133,7 +148,7 @@ function start(initialStyles: LabelStyles | undefined): { registry: CategoryRegi
  * Holds one registry and the label styles for the app session, so a category keeps its colour across queries and
  * a style change reaches the graph, legend, inspector and schema list together.
  */
-export function CategoryProvider({ scope, initialStyles, onStylesChange, shapes = false, categoryOf = firstLabel, propertyOrder, hideProperties, children }: CategoryProviderProps) {
+export function CategoryProvider({ scope, initialStyles, onStylesChange, shapes = false, categoryOf = firstLabel, caption = displayName, relationshipCaption, propertyOrder, hideProperties, children }: CategoryProviderProps) {
   // One scope's registry, the property keys seen in it and the styles it started from; a new scope replaces them all
   const [base, setBase] = useState(() => ({ scope, keys: new Map<string, Set<string>>(), ...start(initialStyles) }));
   const [version, setVersion] = useState(0);
@@ -164,7 +179,7 @@ export function CategoryProvider({ scope, initialStyles, onStylesChange, shapes 
   }, [onStylesChange]);
 
   const assignFrom = useCallback(
-    (result: QueryResult) => {
+    (result: GraphData) => {
       if (!fromThisScope(result)) return;
       // Count each node once, however many rows repeat it
       const unique = new Map(result.nodes.map((n) => [n.id, n]));
@@ -235,9 +250,13 @@ export function CategoryProvider({ scope, initialStyles, onStylesChange, shapes 
 
   const propertyKeys = useCallback((category: string) => [...(keys.get(category) ?? [])].sort(), [keys]);
 
+  const relationshipOf = useMemo<RelationshipCaptionOf>(
+    () => relationshipCaption ?? ((edge, nodeOf) => relationshipName(edge, nodeOf, caption)),
+    [relationshipCaption, caption],
+  );
   const value = useMemo<CategoriesValue>(
-    () => ({ registry, version, assignFrom, assignCounts, styles, setStyle, resetStyle, propertyKeys, shapes, categoryOf, propertyOrder, hideProperties }),
-    [registry, version, assignFrom, assignCounts, styles, setStyle, resetStyle, propertyKeys, shapes, categoryOf, propertyOrder, hideProperties],
+    () => ({ registry, version, assignFrom, assignCounts, styles, setStyle, resetStyle, propertyKeys, shapes, categoryOf, caption, relationshipCaption: relationshipOf, propertyOrder, hideProperties }),
+    [registry, version, assignFrom, assignCounts, styles, setStyle, resetStyle, propertyKeys, shapes, categoryOf, caption, relationshipOf, propertyOrder, hideProperties],
   );
   return <CategoryContext.Provider value={value}>{children}</CategoryContext.Provider>;
 }
@@ -257,7 +276,7 @@ export function useOptionalCategories(): CategoriesValue | null {
  * Assign the categories of the result a part shows, before it paints, so its chips have their colours even when
  * no graph view is mounted. Does nothing without a provider or a result.
  */
-export function useAssignFrom(result: QueryResult | null | undefined): void {
+export function useAssignFrom(result: GraphData | null | undefined): void {
   const assignFrom = useContext(CategoryContext)?.assignFrom;
   useLayoutEffect(() => {
     if (result && assignFrom) assignFrom(result);

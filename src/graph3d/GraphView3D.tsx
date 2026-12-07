@@ -5,9 +5,10 @@ import { useCategories } from "../colour/CategoryProvider.js";
 import { buildGraph, categorise, paintGraph } from "../graph/model.js";
 import { prefersReducedMotion } from "../graph/motion.js";
 import { styleSize } from "../graph/shapes.js";
-import type { QueryResult } from "../result/types.js";
-import { fallback3dNote, GRAPH3D_LOAD_NOTE, layout3dFailedNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE } from "../states.js";
-import { StateNote } from "../StateNote.js";
+import type { GraphData, GraphEdge, GraphNode } from "../graph/data.js";
+import { VIEW_NOTES, type ViewNotes } from "../graph/texts.js";
+import { ViewNote } from "../page/ViewNote.js";
+import { ViewDefaults } from "../graph/bare.js";
 import { applyStyles } from "../style/label-style.js";
 import { useTheme } from "../theme/ThemeProvider.js";
 import type { Palette } from "../theme/types.js";
@@ -35,7 +36,14 @@ export interface GraphView3DApi {
 }
 
 export interface GraphView3DProps {
-  result: QueryResult | null;
+  /** The graph's nodes. Null or absent: nothing to show yet (`notes.empty`); none: `notes.noGraph`. */
+  nodes?: GraphNode[] | null;
+  /** Its relationships; one whose ends aren't both among the nodes is left out. */
+  edges?: GraphEdge[] | null;
+  /** Shown in place of the graph while there is one, such as an app's running or error note. */
+  placeholder?: ReactNode;
+  /** The texts of the view's own notes; each one left out keeps the default (`VIEW_NOTES`). */
+  notes?: Partial<ViewNotes>;
   /** Where each node goes (a vector space's PCA, say): used as given, without a layout. Default: kosmeo's `layout`. */
   positions?: Map<string, Point3>;
   /** The selected node. Leave it undefined to let the view keep its own selection. */
@@ -60,8 +68,6 @@ export interface GraphView3DProps {
    * switch. Screen readers announce a change to it; one there when the view mounts is read only when reached.
    */
   note?: ReactNode;
-  running?: boolean;
-  error?: string | null;
   /** Called once the renderer is up and the nodes have their first positions. */
   onReady?(api: GraphView3DApi): void;
   /**
@@ -100,33 +106,33 @@ export interface GraphView3DProps {
   onHideResult?(result: { hidden: { kind: "node" | "edge"; type: string } | null }): void;
   /** kosmeo refused `layout`: its message, and for a KosmeoError its code (NotImplemented, TooLarge, …) and detail. */
   onLayoutFallback?(fallback: { preset: string; error: string; code?: string; detail?: unknown }): void;
+  /** The localStorage key that remembers the fly help was seen, so it opens on the first press only. Default "kosmeo-view-fly-help". */
+  flyHelpKey?: string;
 }
 
 /** Fly mode's help: the Fly button's tooltip, and once, the popover its first press opens. */
 export const FLY_HELP = "Fly: arrows move, Shift faster, mouse looks, Esc to leave";
-/** Set once the fly help popover was dismissed, so it opens on the first press only (as the theme store's key). */
-const FLY_HELP_KEY = "grafeo-fly-help";
 /** The arrow keys in fly mode. */
 const FLY_KEYS: Record<string, keyof FlyKeys> = { ArrowUp: "forward", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right" };
 
 // Where storage is refused (a sandboxed frame), the help opens on every switch-on
-function seenFlyHelp(): boolean {
+function seenFlyHelp(key: string): boolean {
   try {
-    return localStorage.getItem(FLY_HELP_KEY) === "1";
+    return localStorage.getItem(key) === "1";
   } catch {
     return false;
   }
 }
-function rememberFlyHelp(): void {
+function rememberFlyHelp(key: string): void {
   try {
-    localStorage.setItem(FLY_HELP_KEY, "1");
+    localStorage.setItem(key, "1");
   } catch {
     // Not kept
   }
 }
 
 /** The Fly toggle: its help on hover and focus, and once, the first time it is switched on, as a popover. */
-function FlyToggle({ flying, onFlyingChange }: { flying: boolean; onFlyingChange(on: boolean): void }) {
+function FlyToggle({ flying, onFlyingChange, helpKey }: { flying: boolean; onFlyingChange(on: boolean): void; helpKey: string }) {
   const [help] = useState(() => createPopoverController());
   const button = useRef<HTMLSpanElement>(null);
   return (
@@ -137,7 +143,7 @@ function FlyToggle({ flying, onFlyingChange }: { flying: boolean; onFlyingChange
           pressed={flying}
           onPressedChange={(on) => {
             onFlyingChange(on);
-            if (on && !seenFlyHelp()) void help.open({ anchor: button.current ?? undefined }).then(rememberFlyHelp);
+            if (on && !seenFlyHelp(helpKey)) void help.open({ anchor: button.current ?? undefined }).then(() => rememberFlyHelp(helpKey));
           }}
         >
           Fly
@@ -183,11 +189,11 @@ function faintOf(layers: LayerData, ids: string[], edges: [string, string][]): F
 
 function Canvas3D({
   result, positions, selectedId, onSelect, showEdges = true, showLabels = true, onReady, onShowEdgesChange, onShowLabelsChange, tools, note, layout: preset,
-  layoutCapMs, hide = null, onHideResult, onLayoutFallback, edgeAlpha, edgeTint, nodeScale, edgesOnMove, depthCue,
-}: GraphView3DProps & { result: QueryResult }) {
+  layoutCapMs, hide = null, onHideResult, onLayoutFallback, edgeAlpha, edgeTint, nodeScale, edgesOnMove, depthCue, texts, flyHelpKey = "kosmeo-view-fly-help",
+}: GraphView3DProps & { result: GraphData; texts: ViewNotes }) {
   const { palette } = useTheme();
-  const { registry, version, assignFrom, styles, categoryOf } = useCategories();
-  const graph = useMemo(() => buildGraph(result, categoryOf), [result]); // eslint-disable-line react-hooks/exhaustive-deps -- a new categoryOf categorises this graph again (below), it is not a new graph
+  const { registry, version, assignFrom, styles, categoryOf, caption } = useCategories();
+  const graph = useMemo(() => buildGraph(result, categoryOf, caption), [result]); // eslint-disable-line react-hooks/exhaustive-deps -- a new categoryOf categorises this graph again (below), it is not a new graph
   useMemo(() => categorise(graph, result, categoryOf), [graph, result, categoryOf]);
   const stageRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -225,7 +231,7 @@ function Canvas3D({
   const density = useMemo<DensityLook>(() => ({ edgeAlpha, edgeTint, nodeScale, edgesOnMove, depthCue }), [edgeAlpha, edgeTint, nodeScale, edgesOnMove, depthCue]);
   // A new choice lays out again; the same one from a new object does not
   const hideKey = hide === null ? null : JSON.stringify(hide);
-  const latest = { onSelect, onReady, onLayoutFallback, onHideResult, hide, layoutCapMs, positions, selected, flying, density, fallbackNote, show: { edges: showEdges, labels: showLabels } };
+  const latest = { onSelect, onReady, onLayoutFallback, onHideResult, hide, layoutCapMs, positions, selected, flying, density, fallbackNote, texts, show: { edges: showEdges, labels: showLabels } };
   const props = useRef(latest);
   useLayoutEffect(() => {
     props.current = latest;
@@ -236,12 +242,12 @@ function Canvas3D({
 
   // Theme, category or style change: colours, captions and sizes in place; positions and the camera stay
   useLayoutEffect(() => {
-    applyStyles(graph, result, styles);
+    applyStyles(graph, result, styles, caption);
     paintGraph(graph, registry, palette);
     live.current = { nodes: sceneNodes(graph), palette };
     sceneRef.current?.paint(live.current.nodes, palette);
     // version marks a new assignment in the registry
-  }, [graph, result, styles, registry, palette, version, categoryOf]);
+  }, [graph, result, styles, registry, palette, version, categoryOf, caption]);
 
   useEffect(() => sceneRef.current?.select(selected), [selected]);
   useEffect(() => sceneRef.current?.show({ edges: showEdges, labels: showLabels }), [showEdges, showLabels]);
@@ -308,7 +314,7 @@ function Canvas3D({
         const nodes = graph.mapNodes((id, attrs) => ({ id, size: styleSize(attrs.shape ?? "circle", attrs.size) }));
         const onRefused = (failure: { error: string; code?: string; detail?: unknown }) => {
           if (cancelled) return;
-          setFellBack({ graph, note: fallback3dNote(threeDName(preset!), failure) });
+          setFellBack({ graph, note: props.current.texts.fallback3d(threeDName(preset!), failure) });
           props.current.onLayoutFallback?.({ preset: preset!, ...failure });
         };
         const onFailed = (failure: { error: string }) => {
@@ -317,7 +323,7 @@ function Canvas3D({
           shown.dispose();
           scene = null;
           sceneRef.current = null;
-          setRefused({ graph, layout: `${preset}|${hideKey}`, note: layout3dFailedNote(failure.error) });
+          setRefused({ graph, layout: `${preset}|${hideKey}`, note: props.current.texts.layout3dFailed(failure.error) });
         };
         const choice = props.current.hide;
         const hide = choice
@@ -390,14 +396,14 @@ function Canvas3D({
   if (failed) {
     return (
       <div className="gu-graph3d" data-layout="idle">
-        <StateNote kind="note" message={failed === "load" ? GRAPH3D_LOAD_NOTE : NO_WEBGL_NOTE} />
+        <ViewNote kind="note" message={failed === "load" ? texts.load3dFailed : texts.noWebgl} />
       </div>
     );
   }
   if (refused?.graph === graph && refused.layout === `${preset}|${hideKey}`) {
     return (
       <div className="gu-graph3d" data-layout="idle">
-        <StateNote kind="error" message={refused.note} />
+        <ViewNote kind="error" title={texts.errorTitle} message={refused.note} />
       </div>
     );
   }
@@ -449,6 +455,7 @@ function Canvas3D({
       <div ref={labelsRef} className="gu-graph3d-labels" aria-hidden="true" />
       <div className="gu-graph3d-controls">
         <FlyToggle
+          helpKey={flyHelpKey}
           flying={flying}
           onFlyingChange={(on) => {
             setFlying(on);
@@ -490,19 +497,29 @@ function floatsBottom(stage: HTMLElement): number {
  * worker (classic unless `layout` says otherwise), or placed where `positions` says. It loads three.js and starts WebGL and the layout once its box has
  * a size, so a view in a hidden tab costs nothing until the tab shows. Drag orbits, the wheel zooms, Fit frames the graph; on the
  * focused canvas the arrow keys orbit, + and - zoom and 0 fits. Fly switches to first-person: the arrow keys move
- * (Shift faster), the wheel moves forward and back, the mouse looks, Esc leaves. Without a graph it shows a written state instead:
- * failed, running, empty, table-only or no WebGL. It needs a ThemeProvider and a CategoryProvider above it.
+ * (Shift faster), the wheel moves forward and back, the mouse looks, Esc leaves. Without a graph it shows a note instead: the app's
+ * `placeholder`, or its own (empty, no nodes, no WebGL, failed to load). Without a ThemeProvider or CategoryProvider
+ * above, it uses the defaults: the dark theme and a registry of its own.
  */
 export function GraphView3D(props: GraphView3DProps) {
-  const { result, running, error } = props;
-  const note = error ? (
-    <StateNote kind="error" message={error} />
-  ) : running ? (
-    <StateNote kind="running" />
-  ) : !result || (result.nodes.length === 0 && result.rows.length === 0) ? (
-    <StateNote kind="empty" />
+  return (
+    <ViewDefaults>
+      <GraphView3DBody {...props} />
+    </ViewDefaults>
+  );
+}
+
+function GraphView3DBody(props: GraphView3DProps) {
+  const { nodes, edges, placeholder } = props;
+  // One graph per nodes and edges given: a new array is a new graph, the same ones the same
+  const result = useMemo<GraphData | null>(() => (nodes ? { nodes, edges: edges ?? [] } : null), [nodes, edges]);
+  const texts = useMemo<ViewNotes>(() => ({ ...VIEW_NOTES, ...props.notes }), [props.notes]);
+  const note = isSlotContent(placeholder) ? (
+    placeholder
+  ) : !result ? (
+    <ViewNote kind="note" message={texts.empty} />
   ) : result.nodes.length === 0 ? (
-    <StateNote kind="note" message={NO_GRAPH_NOTE} />
+    <ViewNote kind="note" message={texts.noGraph} />
   ) : null;
   if (note || !result) {
     return (
@@ -511,5 +528,5 @@ export function GraphView3D(props: GraphView3DProps) {
       </div>
     );
   }
-  return <Canvas3D {...props} result={result} />;
+  return <Canvas3D {...props} result={result} texts={texts} />;
 }

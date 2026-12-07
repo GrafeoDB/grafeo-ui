@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useOptionalCategories } from "../colour/CategoryProvider.js";
-import { toJson } from "../result/json.js";
+import { toJson } from "./json.js";
 
 /**
  * A node's or relationship's properties, with or without the keys that start with `_`: the keys in `order` first, in
