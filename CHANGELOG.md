@@ -9,6 +9,7 @@ Views release: an app gives the graph views its own names, colours and storage k
 ### Added
 
 - **An app passes its own colours**: `ThemeProvider` takes `palettes` (`{ light, dark }`, each a `Palette`), the colours the views draw with in each theme; the default is Grafeo's `LIGHT` and `DARK`.
+- **`LIGHT` and `DARK` carry every design token**: besides the graph palette, each has `tokens`, Grafeo's 76 design tokens by name (the `--gu-` variables without the prefix), with the values `style.css` sets.
 - **An app names nodes and relationships**: `CategoryProvider` takes `caption` (a node to its name) and `relationshipCaption` (a relationship and its ends to its name), and the 2D and 3D views, `NodePopover`, the highlight search and the keyboard read-out use them. The defaults are `displayName` and `relationshipName`.
 - **`relationshipName` takes a caption**: its third parameter names the ends (default `displayName`).
 - **An app keeps the fly help under its own key**: `GraphView3D` and `GraphStage`'s `view3d` take `flyHelpKey`, the `localStorage` key that records the help was seen (default `grafeo-fly-help`).
