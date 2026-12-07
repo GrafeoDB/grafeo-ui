@@ -95,8 +95,10 @@ describe("the views' ThemeProvider and Grafeo's", () => {
     const { ThemeProvider: ViewThemeProvider } = await import("../../src/theme/ThemeProvider.js");
     const dummy = { light: { ...LIGHT, background: "light-dummy" }, dark: { ...DARK, background: "dark-dummy" } };
     let palette: unknown;
-    render(<ViewThemeProvider palettes={dummy}><Probe onPalette={(p) => (palette = p)} /></ViewThemeProvider>);
+    render(<ViewThemeProvider palettes={dummy}><Probe onPalette={(p) => (palette = p)} /><ThemeSwitch /></ViewThemeProvider>);
     expect(palette).toBe(dummy.dark);
+    await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(palette).toBe(dummy.light);
     cleanup();
     render(<ThemeProvider><Probe onPalette={(p) => (palette = p)} /></ThemeProvider>);
     expect(palette).toBe(DARK);

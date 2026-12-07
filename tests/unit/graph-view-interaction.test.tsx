@@ -1178,6 +1178,7 @@ describe("GraphView without providers", () => {
     render(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} layout="circular" onReady={(api) => void (api && (graph = api.graph))} />);
     await waitFor(() => expect(document.querySelector(".gu-graph")).toHaveAttribute("data-layout", "done"));
     expect(graph!.order).toBe(3);
+    expect(graph!.size).toBe(2);
     expect(graph!.getNodeAttribute("richard", "label")).toBe("Richard");
     expect(document.documentElement.dataset.theme).toBeUndefined();
     const user = userEvent.setup();

@@ -5,11 +5,12 @@ import { FLY_HELP } from "../../src/graph3d/GraphView3D.js";
 import type { Scene3D } from "../../src/graph3d/scene3d.js";
 
 // jsdom has no WebGL: a scene that records its calls stands in for three.js; the layout code stays real
-const scene = vi.hoisted(() => ({ current: null as null | Record<string, ReturnType<typeof vi.fn>>, nodes: [] as { id: string; size: number }[] }));
+const scene = vi.hoisted(() => ({ current: null as null | Record<string, ReturnType<typeof vi.fn>>, nodes: [] as { id: string; label: string; size: number }[], edges: [] as [string, string][] }));
 vi.mock("../../src/graph3d/scene3d.js", async (original) => ({
   ...(await original<typeof import("../../src/graph3d/scene3d.js")>()),
   createScene3D: (...args: unknown[]): Scene3D => {
-    scene.nodes = args[2] as { id: string; size: number }[];
+    scene.nodes = args[2] as { id: string; label: string; size: number }[];
+    scene.edges = args[3] as [string, string][];
     const placed = new Map();
     const fake = {
       setPositions: vi.fn((p: Map<string, unknown>) => p.forEach((v, k) => placed.set(k, v))),
@@ -316,6 +317,8 @@ describe("GraphView3D without providers", () => {
     render(<BareGraphView3D nodes={result.nodes} edges={result.edges} />);
     await vi.waitFor(() => expect(scene.current).not.toBeNull());
     expect(scene.nodes.map((n) => n.id).sort()).toEqual(["a", "b", "c"]);
+    expect(scene.edges).toEqual([["a", "b"]]);
+    expect(Object.fromEntries(scene.nodes.map((n) => [n.id, n.label]))).toEqual({ a: "Richard", b: "Pied Piper", c: "Dinesh" });
     // A bare view leaves the page's theme alone
     expect(document.documentElement.dataset.theme).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Fly" }));
