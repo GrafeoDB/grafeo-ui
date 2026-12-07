@@ -32,7 +32,7 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 ## Design tokens
 
-`npm run sync-tokens -- <path/to/grafeo/tokens.json>` copies the Grafeo design tokens into `tokens/grafeo.json` and regenerates `src/styles/tokens.css` (between the `design-tokens` markers) and `src/theme/palette.ts`. Those two files are the only place the code writes a colour value; `tests/unit/no-hex.test.ts` fails on a hex literal in any other TypeScript or CSS file in `src/`. The brand marks in `src/marks/*.svg` are images with their own colours and are not scanned.
+`npm run sync-tokens -- <path/to/grafeo/tokens.json>` copies the Grafeo design tokens into `tokens/grafeo.json` and regenerates `src/styles/tokens.css` (between the `design-tokens` markers) and `src/views/palette.ts` (Grafeo's palette and tokens). Those two files and `src/theme/palette.ts` (the views' own default, held by hand) are the only places the code writes a colour value; `tests/unit/no-hex.test.ts` fails on a hex literal in any other TypeScript or CSS file in `src/`. The brand marks in `src/marks/*.svg` are images with their own colours and are not scanned.
 
 ## The README screenshots
 

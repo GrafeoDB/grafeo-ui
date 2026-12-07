@@ -25,9 +25,8 @@ const categorisedWith = new WeakMap<MultiDirectedGraph, CategoryOf>();
 
 /**
  * The result graph: each node once (however many rows repeat it), an edge only when both ends are in the result,
- * parallel edges and self-loops kept. Each node's `category` is `of(node)` (default: its first label) and its `label`
- * `caption(node)` (default: `displayName`). Never throws
- * on a malformed result.
+ * parallel edges and self-loops kept. Each node's `category` is `of(node)` (default: its first label) and its `label` is
+ * `caption(node)` (default: `displayName`). Never throws on a malformed result.
  */
 export function buildGraph<T extends GraphData>(result: T, of: CategoryOf = categoryOf, caption: CaptionOf = displayName): MultiDirectedGraph {
   const graph = new MultiDirectedGraph();

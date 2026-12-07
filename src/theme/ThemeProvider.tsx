@@ -63,7 +63,10 @@ export function useTheme(): ThemeContextValue {
   return value;
 }
 
-/** The theme, or null without a ThemeProvider above (for parts that work without one). Not exported from the package. */
+/**
+ * The theme, or null without a ThemeProvider above (for parts that work without one); under `BareTheme` alone, the dark
+ * default it gives. Not exported from the package.
+ */
 export function useOptionalTheme(): ThemeContextValue | null {
   return useContext(ThemeContext);
 }

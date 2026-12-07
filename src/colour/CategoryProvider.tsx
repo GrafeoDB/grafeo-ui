@@ -76,7 +76,7 @@ export interface CategoryProviderProps {
   caption?: CaptionOf;
   /**
    * A relationship as the views read it out, given a lookup for its ends. Default: its type and both ends by
-   * `caption`, "WORKS_AT, Richard Hendricks to Pied Piper" (`relationshipName`).
+   * `caption`, "WORKS_AT, Richard Hendricks to Pied Piper" (`relationshipName`). Keep it stable, as `categoryOf`.
    */
   relationshipCaption?: RelationshipCaptionOf;
   /**
