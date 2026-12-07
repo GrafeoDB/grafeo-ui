@@ -121,6 +121,15 @@ describe("GraphStage", () => {
     expect(screen.getByRole("radio", { name: "2.5D" })).toHaveAccessibleDescription("A type on a lower layer, drawn faint");
   });
 
+  it("forgets what auto hid when the graph changes, also by its edges alone", async () => {
+    const { GraphStage: ViewStage } = await import("../../src/graph/GraphStage.js");
+    const view = render(<ViewStage nodes={result.nodes} edges={result.edges} dimension="2.5d" />);
+    expect(screen.getByRole("button", { name: "Hide: auto, City" })).toBeTruthy();
+    // The same nodes with new edges are a new graph, which the stub's view hasn't reported on
+    view.rerender(<ViewStage nodes={result.nodes} edges={result.edges.slice()} dimension="2.5d" />);
+    expect(screen.getByRole("button", { name: "Hide: auto" })).toBeTruthy();
+  });
+
   it("draws no switch without onDimensionChange", () => {
     render(<GraphStage result={result} dimension="2.5d" />);
     expect(screen.queryByRole("radiogroup")).toBeNull();

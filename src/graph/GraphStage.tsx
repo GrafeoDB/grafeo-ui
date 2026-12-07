@@ -53,11 +53,11 @@ export function GraphStage({ nodes, edges, dimension = "2d", onDimensionChange, 
     onHideChange?.(next);
   };
   // What the last 2.5D or 3D layout hid, for this graph, dimension and choice only
-  const [hid, setHid] = useState<{ nodes: GraphNode[] | null | undefined; dimension: Dimension; hide: string; hidden: Hidden } | null>(null);
-  const hidden = hid !== null && hid.nodes === nodes && hid.dimension === dimension && hid.hide === valueOf(hiding) ? hid.hidden : undefined;
+  const [hid, setHid] = useState<{ nodes: GraphNode[] | null | undefined; edges: GraphEdge[] | null | undefined; dimension: Dimension; hide: string; hidden: Hidden } | null>(null);
+  const hidden = hid !== null && hid.nodes === nodes && hid.edges === edges && hid.dimension === dimension && hid.hide === valueOf(hiding) ? hid.hidden : undefined;
   const nothing = dimension !== "2d" && hiding === "auto" && hidden === null;
   const onHideResult = (r: { hidden: Hidden }) => {
-    setHid({ nodes, dimension, hide: valueOf(hiding), hidden: r.hidden });
+    setHid({ nodes, edges, dimension, hide: valueOf(hiding), hidden: r.hidden });
     (dimension === "3d" ? view3d : view)?.onHideResult?.(r);
   };
 
