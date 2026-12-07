@@ -2,6 +2,18 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.5.0] - Unreleased
+
+Views release: an app gives the graph views its own names, colours and storage keys, and the views draw without providers. Nothing breaks: every prop and default works as in 0.4.1.
+
+### Added
+
+- **An app passes its own colours**: `ThemeProvider` takes `palettes` (`{ light, dark }`, each a `Palette`), the colours the views draw with in each theme; the default is Grafeo's `LIGHT` and `DARK`.
+- **An app names nodes and relationships**: `CategoryProvider` takes `caption` (a node to its name) and `relationshipCaption` (a relationship and its ends to its name), and the 2D and 3D views, `NodePopover`, the highlight search and the keyboard read-out use them. The defaults are `displayName` and `relationshipName`.
+- **`relationshipName` takes a caption**: its third parameter names the ends (default `displayName`).
+- **An app keeps the fly help under its own key**: `GraphView3D` and `GraphStage`'s `view3d` take `flyHelpKey`, the `localStorage` key that records the help was seen (default `grafeo-fly-help`).
+- **The views draw without providers**: `GraphView`, `GraphView3D` and `GraphStage` with no `ThemeProvider` or `CategoryProvider` above draw in the dark theme with categories of their own, where they threw ("useTheme needs a ThemeProvider above it").
+
 ## [0.4.1] - 2026-12-06
 
 Fixes release: a layout stopped by its time limit is drawn finished again, a fold's chevron points the usual way, and the README is cleaned up. Nothing in the API changes.
