@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GrafeoDB/graph-ui.git"
+    "url": "git+https://github.com/GrafeoDB/grafeo-ui.git"
   },
   "type": "module",
   "sideEffects": [

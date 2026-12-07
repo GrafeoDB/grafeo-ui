@@ -5,7 +5,7 @@
   <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-light.svg" width="100%">
 </picture>
 
-[![CI](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![CI](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![npm](https://img.shields.io/npm/v/@grafeo-db/ui.svg)](https://www.npmjs.com/package/@grafeo-db/ui)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 

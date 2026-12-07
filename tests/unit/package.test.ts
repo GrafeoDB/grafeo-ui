@@ -233,7 +233,7 @@ describe("README text", () => {
 
 describe("package metadata", () => {
   it("links to the public repository, and to no homepage or issue tracker of its own", () => {
-    expect(pkg.repository).toEqual({ type: "git", url: "git+https://github.com/GrafeoDB/graph-ui.git" });
+    expect(pkg.repository).toEqual({ type: "git", url: "git+https://github.com/GrafeoDB/grafeo-ui.git" });
     expect(pkg).not.toHaveProperty("homepage");
     expect(pkg).not.toHaveProperty("bugs");
   });
