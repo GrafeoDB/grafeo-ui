@@ -6,7 +6,7 @@ import { GRAFEO_FLY_HELP_KEY, GRAFEO_VIEW_NOTES, queryNote, queryNote3d, useResu
 
 export interface GraphStageProps extends Omit<ViewStageProps, "nodes" | "edges" | "view" | "view3d"> {
   result: QueryResult | null;
-  /** The 2D and 2.5D view's other props. */
+  /** The 2D and 2.5D view's other props; its `refused` shows in 3D too, as the query's. */
   view?: Omit<GraphViewProps, "result" | "layout" | "hide" | "onHideChange">;
   /** The 3D view's other props. */
   view3d?: Omit<GraphView3DProps, "result" | "layout" | "hide">;
@@ -26,7 +26,7 @@ export function GraphStage({ result, view = {}, view3d = {}, ...stage }: GraphSt
       nodes={nodes}
       edges={edges}
       view={{ ...flat, placeholder: queryNote({ running, error, refused }), notes: GRAFEO_VIEW_NOTES }}
-      view3d={{ ...deep, placeholder: queryNote3d(result, { running: running3d, error: error3d }), notes: GRAFEO_VIEW_NOTES, flyHelpKey }}
+      view3d={{ ...deep, placeholder: queryNote3d(result, { running: running3d, error: error3d, refused }), notes: GRAFEO_VIEW_NOTES, flyHelpKey }}
     />
   );
 }

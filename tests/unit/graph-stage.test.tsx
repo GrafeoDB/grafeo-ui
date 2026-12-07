@@ -1,10 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GraphView3DProps, GraphViewProps } from "../../src/index.js";
 import type { Dimension } from "../../src/graph/DimensionSwitch.js";
 import { sampleResult } from "../../src/sample/index.js";
+import { FORBIDDEN_NOTE } from "../../src/states.js";
 
 // What the stub's kosmeo hides with "auto": a type, or nothing worth hiding
 const auto = vi.hoisted(() => ({ hides: { kind: "node", type: "City" } as { kind: "node" | "edge"; type: string } | null }));
@@ -13,7 +14,7 @@ const auto = vi.hoisted(() => ({ hides: { kind: "node", type: "City" } as { kind
 const stub = vi.hoisted(
   () =>
     (testId: string) =>
-    ({ layout, hide, tools, onHideResult }: Pick<GraphViewProps & GraphView3DProps, "layout" | "hide" | "tools" | "onHideResult">) => {
+    ({ layout, hide, tools, onHideResult, placeholder }: Pick<GraphViewProps & GraphView3DProps, "layout" | "hide" | "tools" | "onHideResult"> & { placeholder?: ReactNode }) => {
       useEffect(() => {
         if (hide === "auto") onHideResult?.({ hidden: auto.hides });
         else if (hide) onHideResult?.({ hidden: hide.node ? { kind: "node", type: hide.node } : { kind: "edge", type: hide.edge! } });
@@ -23,6 +24,7 @@ const stub = vi.hoisted(
       return (
         <div data-testid={testId} data-layout={layout} data-hide={JSON.stringify(hide)}>
           {tools}
+          {placeholder}
         </div>
       );
     },
@@ -128,6 +130,13 @@ describe("GraphStage", () => {
     // The same nodes with new edges are a new graph, which the stub's view hasn't reported on
     view.rerender(<ViewStage nodes={result.nodes} edges={result.edges.slice()} dimension="2.5d" />);
     expect(screen.getByRole("button", { name: "Hide: auto" })).toBeTruthy();
+  });
+
+  it("shows a refused query in 3D as in 2D", () => {
+    const view = render(<GraphStage result={null} dimension="2d" view={{ refused: "forbidden" }} />);
+    expect(screen.getByTestId("view")).toHaveTextContent(FORBIDDEN_NOTE);
+    view.rerender(<GraphStage result={null} dimension="3d" view={{ refused: "forbidden" }} />);
+    expect(screen.getByTestId("view3d")).toHaveTextContent(FORBIDDEN_NOTE);
   });
 
   it("draws no switch without onDimensionChange", () => {
