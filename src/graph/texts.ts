@@ -48,3 +48,8 @@ export const VIEW_NOTES: ViewNotes = {
       : layoutFallback(name, failure.error, "classic"),
   layout3dFailed: (error) => `The 3D layout failed: ${error.replace(/\.$/, "")}.`,
 };
+
+/** `VIEW_NOTES` with an app's own texts over it: each one left out, or given as undefined, keeps its default. */
+export function viewNotes(notes: Partial<ViewNotes> | undefined): ViewNotes {
+  return { ...VIEW_NOTES, ...Object.fromEntries(Object.entries(notes ?? {}).filter(([, text]) => text !== undefined)) };
+}

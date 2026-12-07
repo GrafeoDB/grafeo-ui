@@ -6,7 +6,7 @@ import { buildGraph, categorise, paintGraph } from "../graph/model.js";
 import { prefersReducedMotion } from "../graph/motion.js";
 import { styleSize } from "../graph/shapes.js";
 import type { GraphData, GraphEdge, GraphNode } from "../graph/data.js";
-import { VIEW_NOTES, type ViewNotes } from "../graph/texts.js";
+import { viewNotes, type ViewNotes } from "../graph/texts.js";
 import { ViewNote } from "../page/ViewNote.js";
 import { ViewDefaults } from "../graph/bare.js";
 import { applyStyles } from "../style/label-style.js";
@@ -513,7 +513,7 @@ function GraphView3DBody(props: GraphView3DProps) {
   const { nodes, edges, placeholder } = props;
   // One graph per nodes and edges given: a new array is a new graph, the same ones the same
   const result = useMemo<GraphData | null>(() => (nodes ? { nodes, edges: edges ?? [] } : null), [nodes, edges]);
-  const texts = useMemo<ViewNotes>(() => ({ ...VIEW_NOTES, ...props.notes }), [props.notes]);
+  const texts = useMemo(() => viewNotes(props.notes), [props.notes]);
   const note = isSlotContent(placeholder) ? (
     placeholder
   ) : !result ? (

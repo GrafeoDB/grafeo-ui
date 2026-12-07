@@ -10,7 +10,7 @@ import type { CaptionOf } from "./display.js";
 import type { GraphData, GraphEdge, GraphNode } from "./data.js";
 import { ViewNote } from "../page/ViewNote.js";
 import { ViewDefaults } from "./bare.js";
-import { VIEW_NOTES, type ViewNotes } from "./texts.js";
+import { viewNotes, type ViewNotes } from "./texts.js";
 import { applyStyles, type LabelStyles } from "../style/label-style.js";
 import { useTheme } from "../theme/ThemeProvider.js";
 import { DARK } from "../theme/palette.js";
@@ -1699,7 +1699,7 @@ function GraphViewBody(props: GraphViewProps) {
   const { nodes, edges, placeholder, anchorId = null, relayout = "auto", layout = "classic" } = props;
   // One graph per nodes and edges given: a new array is a new graph, the same ones the same
   const result = useMemo<GraphData | null>(() => (nodes ? { nodes, edges: edges ?? [] } : null), [nodes, edges]);
-  const texts = useMemo<ViewNotes>(() => ({ ...VIEW_NOTES, ...props.notes }), [props.notes]);
+  const texts = useMemo(() => viewNotes(props.notes), [props.notes]);
   const categories = useOptionalCategories();
   const categoryOf = categories?.categoryOf;
   // Where pinned nodes were, kept while the view shows a written state between two results

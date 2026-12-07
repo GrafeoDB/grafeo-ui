@@ -1193,6 +1193,11 @@ describe("GraphView without providers", () => {
     expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.empty);
     view.rerender(<BareGraphView nodes={[]} edges={[]} />);
     expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+    // A note given as undefined keeps its default; one given replaces it
+    view.rerender(<BareGraphView nodes={[]} edges={[]} notes={{ noGraph: undefined }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+    view.rerender(<BareGraphView nodes={[]} edges={[]} notes={{ noGraph: "Nothing here." }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Nothing here.");
     view.rerender(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} placeholder={<p>Loading</p>} />);
     expect(screen.getByText("Loading")).toBeInTheDocument();
     expect(document.querySelector(".gu-graph-stage")).toBeNull();

@@ -333,5 +333,10 @@ describe("GraphView3D without providers", () => {
     expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.empty);
     view.rerender(<BareGraphView3D nodes={[]} edges={[]} />);
     expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+    // A note given as undefined keeps its default; one given replaces it
+    view.rerender(<BareGraphView3D nodes={[]} edges={[]} notes={{ noGraph: undefined }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
+    view.rerender(<BareGraphView3D nodes={[]} edges={[]} notes={{ noGraph: "Nothing here." }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Nothing here.");
   });
 });
