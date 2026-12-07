@@ -15,6 +15,10 @@ Views release: an app gives the graph views its own names, colours and storage k
 - **An app keeps the fly help under its own key**: `GraphView3D` and `GraphStage`'s `view3d` take `flyHelpKey`, the `localStorage` key that records the help was seen (default `grafeo-fly-help`).
 - **The views draw without providers**: `GraphView`, `GraphView3D` and `GraphStage` with no `ThemeProvider` or `CategoryProvider` above draw in the dark theme with categories of their own, where they threw ("useTheme needs a ThemeProvider above it").
 
+### Fixed
+
+- **A refused query shows in 3D**: `GraphStage` in 3D shows the refusal that `view.refused` gives (unauthenticated or forbidden), where it showed the empty note.
+
 ## [0.4.1] - 2026-12-06
 
 Fixes release: a layout stopped by its time limit is drawn finished again, a fold's chevron points the usual way, and the README is cleaned up. Nothing in the API changes.
