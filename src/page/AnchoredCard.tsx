@@ -2,7 +2,7 @@ import { createPopoverController, Popover, PopoverContent } from "@ui-sdk/react/
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EDGE, pointAnchor } from "../graph/point-anchor.js";
-import { ViewRootContext } from "./host.js";
+import { VIEW_ROOT_ATTRIBUTE, ViewRootContext } from "./host.js";
 import { pressedGraph } from "./press.js";
 
 /** Where it opens, in window pixels (as GraphView's `onContextMenu` gives). */
@@ -97,8 +97,8 @@ export function AnchoredCard({ title, anchor, sheet = false, onClose, returnFocu
   const body = typeof document === "undefined" ? undefined : document.body;
   // A sheet is inline (placed by its CSS, not at the anchor) in its shell, whose bar heights (--gu-shell-*-height) it
   // sits above; inline content renders where it is, so the whole popover moves there. Outside a shell's tree: the
-  // first shell on the page, else the body
-  const shell = sheet && body ? (shellRoot ?? document.querySelector<HTMLElement>(".gu-shell") ?? body) : null;
+  // first view root on the page (`data-view-root`, as an app shell sets it), else the body
+  const shell = sheet && body ? (shellRoot ?? document.querySelector<HTMLElement>(`[${VIEW_ROOT_ATTRIBUTE}]`) ?? body) : null;
   if (waiting) return null;
   const close = () => void popover.close();
   // The given target; else the opener while it is on the page, else the graph nearest the anchor; null leaves it to UI SDK

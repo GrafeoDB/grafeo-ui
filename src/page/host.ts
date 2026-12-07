@@ -15,3 +15,9 @@ export function useViewCover(): number {
  * to the document's body), null until that element has mounted (the sheet waits for it).
  */
 export const ViewRootContext = createContext<HTMLElement | null | undefined>(undefined);
+
+/**
+ * The attribute that marks an element as a view root on the page (an app shell's root sets it): a sheet rendered
+ * outside any `ViewRootContext` mounts into the first element that has it, else the body.
+ */
+export const VIEW_ROOT_ATTRIBUTE = "data-view-root";

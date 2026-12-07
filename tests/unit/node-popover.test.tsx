@@ -146,9 +146,10 @@ describe("NodePopover sheet", () => {
     expect(canvas).toHaveFocus();
   });
 
-  it("renders inside the shell, whose bar heights place it", async () => {
+  it("outside any view root context, renders inside the first view root on the page", async () => {
     const shell = document.createElement("div");
     shell.className = "gu-shell";
+    shell.setAttribute("data-view-root", "");
     document.body.append(shell);
     setup({ sheet: true });
     expect((await screen.findByRole("dialog", { name: "Richard" })).parentElement).toBe(shell);

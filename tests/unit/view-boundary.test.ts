@@ -53,7 +53,39 @@ function crossings(file: string, text: string): string[] {
   return found;
 }
 
+/**
+ * The `.gu-` classes a file's code names as a selector (".gu-x" in a querySelector, closest or matches argument, or a
+ * selector handed to a part), and the `gu-` classes it creates (a class name it writes, without the dot).
+ */
+function classesIn(text: string): { queried: Set<string>; created: Set<string> } {
+  const queried = new Set<string>();
+  const created = new Set<string>();
+  for (const [, , body] of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
+    for (const [, dot, name] of body.matchAll(/(\.?)\b(gu-[a-z0-9-]*[a-z0-9])\b(?!-\$)/g)) (dot ? queried : created).add(name);
+  }
+  return { queried, created };
+}
+
 describe("the views' boundary", () => {
+  it("the view set queries only classes it creates, so no selector reaches into the app parts", () => {
+    const created = new Set<string>();
+    const queried: [string, string][] = [];
+    for (const file of viewSet) {
+      if (!/\.tsx?$/.test(file)) continue;
+      const found = classesIn(readFileSync(path.join(src, file), "utf8"));
+      for (const name of found.created) created.add(name);
+      for (const name of found.queried) queried.push([file, name]);
+    }
+    expect(queried.length).toBeGreaterThan(10);
+    expect(queried.filter(([, name]) => !created.has(name)).map(([file, name]) => `${file} -> .${name}`)).toEqual([]);
+  });
+
+  it("reads a selector's classes apart from the classes a file writes", () => {
+    const found = classesIn(`el.closest("li, .gu-sidebar-item"); <div className="gu-root gu-card" />; q(\`.gu-x > .gu-y\`);`);
+    expect([...found.queried].sort()).toEqual(["gu-sidebar-item", "gu-x", "gu-y"]);
+    expect([...found.created].sort()).toEqual(["gu-card", "gu-root"]);
+  });
+
   it("the view set imports nothing from the app parts or the package entry", () => {
     const found: string[] = [];
     let scanned = 0;

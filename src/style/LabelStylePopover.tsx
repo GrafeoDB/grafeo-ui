@@ -55,9 +55,9 @@ function moved(key: string, index: number, count: number): number | null {
   }
 }
 
-/** The row a swatch sits in (a legend or schema entry, a sidebar item, a table row); the swatch itself elsewhere. */
+/** The row a swatch sits in (a list entry, such as a legend, schema or sidebar entry, or a table row); the swatch itself elsewhere. */
 function rowOf(el: HTMLElement): DOMRect {
-  return (el.closest("li, tr, .gu-sidebar-item") ?? el).getBoundingClientRect();
+  return (el.closest("li, tr") ?? el).getBoundingClientRect();
 }
 
 /**
