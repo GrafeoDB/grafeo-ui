@@ -1201,6 +1201,10 @@ describe("GraphView without providers", () => {
     view.rerender(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} placeholder={<p>Loading</p>} />);
     expect(screen.getByText("Loading")).toBeInTheDocument();
     expect(document.querySelector(".gu-graph-stage")).toBeNull();
+    // 0 is content too
+    view.rerender(<BareGraphView nodes={pipers.nodes} edges={pipers.edges} placeholder={0} />);
+    expect(document.querySelector(".gu-graph")).toHaveTextContent(/^0$/);
+    expect(document.querySelector(".gu-graph-stage")).toBeNull();
   });
 
   it("the package's GraphStage draws with no provider too", async () => {

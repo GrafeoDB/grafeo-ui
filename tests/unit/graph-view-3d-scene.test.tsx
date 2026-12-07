@@ -338,5 +338,9 @@ describe("GraphView3D without providers", () => {
     expect(screen.getByRole("status")).toHaveTextContent(VIEW_NOTES.noGraph);
     view.rerender(<BareGraphView3D nodes={[]} edges={[]} notes={{ noGraph: "Nothing here." }} />);
     expect(screen.getByRole("status")).toHaveTextContent("Nothing here.");
+    // A placeholder takes the graph's place, 0 included
+    view.rerender(<BareGraphView3D nodes={result.nodes} edges={result.edges} placeholder={0} />);
+    expect(document.querySelector(".gu-graph3d")).toHaveAttribute("data-layout", "idle");
+    expect(document.querySelector(".gu-graph3d")).toHaveTextContent(/^0$/);
   });
 });

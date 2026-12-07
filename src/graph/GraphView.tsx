@@ -1729,7 +1729,8 @@ function GraphViewBody(props: GraphViewProps) {
   const hideKey = props.hide ? JSON.stringify(props.hide) : null;
   const [shown, setShown] = useState<Shown>({ result: null, graph: null, kept: null, from: null, still: false, anchor: null, warmEdit: false, layout, hide: hideKey, hideMove: false });
   let note: ReactNode = null;
-  if (isSlotContent(placeholder)) note = placeholder;
+  // In a fragment, so a placeholder of 0 counts as a note below
+  if (isSlotContent(placeholder)) note = <>{placeholder}</>;
   else if (!result) note = <ViewNote kind="note" message={texts.empty} />;
   else if (result.nodes.length === 0) note = <ViewNote kind="note" message={texts.noGraph} />;
   if (note || !result) {

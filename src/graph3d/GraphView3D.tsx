@@ -514,8 +514,9 @@ function GraphView3DBody(props: GraphView3DProps) {
   // One graph per nodes and edges given: a new array is a new graph, the same ones the same
   const result = useMemo<GraphData | null>(() => (nodes ? { nodes, edges: edges ?? [] } : null), [nodes, edges]);
   const texts = useMemo(() => viewNotes(props.notes), [props.notes]);
+  // In a fragment, so a placeholder of 0 counts as a note below
   const note = isSlotContent(placeholder) ? (
-    placeholder
+    <>{placeholder}</>
   ) : !result ? (
     <ViewNote kind="note" message={texts.empty} />
   ) : result.nodes.length === 0 ? (
