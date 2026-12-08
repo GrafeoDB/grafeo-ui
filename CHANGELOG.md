@@ -18,6 +18,7 @@ Views release: an app gives the graph views its own names, colours and storage k
 ### Fixed
 
 - **A refused query shows in 3D**: `GraphStage` in 3D shows the refusal that `view.refused` gives (unauthenticated or forbidden), where it showed the empty note.
+- **The table and inspector use the app's caption**: under a `CategoryProvider` with `caption`, `ResultsTable` and `Inspector` name a node with it, so a node is named as in the views. Apps without a caption see no change.
 
 ## [0.4.1] - 2026-12-06
 

@@ -1,6 +1,6 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useAssignFrom } from "kosmeo-view";
+import { useAssignFrom, useOptionalCategories } from "kosmeo-view";
 import { markCut } from "../page/cut.js";
 import type { EditOutcome, GraphEditing, NodePatch } from "../editing/types.js";
 import { Button } from "kosmeo-view";
@@ -219,6 +219,8 @@ function NodeDetails({
   node, result, onSelect, level, editing, ...rest
 }: { node: ResultNode; result: QueryResult; onSelect(id: string): void; level: HeadingLevel } & Editable) {
   const byId = useMemo(() => new Map(result.nodes.map((n) => [n.id, n])), [result]);
+  // The provider's caption, so a node has the name the views give it
+  const caption = useOptionalCategories()?.caption ?? displayName;
   const relations = useMemo(
     () =>
       // Once per edge: a backend repeats an edge in every row it appears in
@@ -235,7 +237,7 @@ function NodeDetails({
     <Item
       {...rest}
       labels={node.labels}
-      name={displayName(node)}
+      name={caption(node)}
       properties={node.properties}
       save={editing ? (patch) => editing.updateNode(node.id, patch) : undefined}
       level={level}
@@ -244,7 +246,7 @@ function NodeDetails({
       <ul className="gu-inspector-rels" aria-label="Relationships">
         {relations.map((r) => {
           const other = byId.get(r.other);
-          const name = other ? displayName(other) : r.other;
+          const name = other ? caption(other) : r.other;
           return (
             <li className="gu-inspector-rel" key={r.key}>
               <span className="gu-inspector-arrow" role="img" aria-label={r.out ? "to" : "from"}>

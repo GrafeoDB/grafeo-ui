@@ -15,7 +15,7 @@ vi.mock("kosmeo-view", async (original) => {
   return { ...(await original<typeof import("kosmeo-view")>()), GraphView: keep("view"), GraphView3D: keep("view3d"), GraphStage: keep("stage") };
 });
 
-const { CategoryProvider, GraphStage, GraphView, GraphView3D, ResultsTable } = await import("../../src/index.js");
+const { CategoryProvider, GraphStage, GraphView, GraphView3D, Inspector, ResultsTable } = await import("../../src/index.js");
 const { GRAFEO_VIEW_NOTES } = await import("../../src/views/notes.js");
 
 // The kit's own default key (GraphView3D's flyHelpKey), which a Grafeo app never writes
@@ -64,5 +64,46 @@ describe("what a Grafeo app passes the kit, against the kit's default", () => {
     );
     expect(screen.getAllByText("Team").length).toBeGreaterThan(0);
     expect(screen.queryByText("Person")).toBeNull();
+  });
+
+  describe("a node's name in the table and the inspector", () => {
+    const a = { id: "a", labels: ["Person"], properties: { name: "Richard" } };
+    const b = { id: "b", labels: ["Company"], properties: { name: "Pied Piper" } };
+    const result = { columns: ["n"], rows: [[a], [b]], nodes: [a, b], edges: [{ id: "e", type: "WORKS_AT", source: "a", target: "b", properties: {} }] };
+    // An app's caption, unlike displayName's (the name property)
+    const caption = (n: { id: string }) => `node ${n.id}`;
+
+    it("is displayName without a provider, and without a caption on the provider", () => {
+      render(<ResultsTable result={result} />);
+      expect(screen.getByText("Richard")).toBeTruthy();
+      cleanup();
+      render(
+        <CategoryProvider>
+          <Inspector result={result} selectedId="a" onSelect={() => {}} />
+        </CategoryProvider>,
+      );
+      expect(screen.getAllByText("Richard").length).toBeGreaterThan(0);
+      expect(screen.getByText("Pied Piper")).toBeTruthy();
+    });
+
+    it("is the provider's caption when the app gives one, as in the views", () => {
+      render(
+        <CategoryProvider caption={caption}>
+          <ResultsTable result={result} />
+        </CategoryProvider>,
+      );
+      expect(screen.getByText("node a")).toBeTruthy();
+      expect(screen.queryByText("Richard")).toBeNull();
+      cleanup();
+      render(
+        <CategoryProvider caption={caption}>
+          <Inspector result={result} selectedId="a" onSelect={() => {}} />
+        </CategoryProvider>,
+      );
+      // The selected node's heading and the other end of its relationship; its name property still lists as data
+      expect(screen.getByRole("heading", { name: "node a" })).toBeTruthy();
+      expect(screen.getByText("node b")).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "Richard" })).toBeNull();
+    });
   });
 });
