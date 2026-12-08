@@ -412,6 +412,8 @@ Without one, copy the files from `node_modules/@grafeo-db/ui/dist/brand/` next t
 
 The layouts run in Web Workers that ship as files beside `index.js`, with kosmeo's `kosmeo_bg.wasm`, loaded through `new URL("…", import.meta.url)`. Vite, webpack 5 and Rspack emit them. A production build needs nothing more.
 
+`style.css` opens with `@import "kosmeo-view/style.css"`: the app's bundler (Vite, webpack, esbuild) resolves it to the stylesheet of the kosmeo-view the app installed, and Grafeo's rules and tokens follow it, so Grafeo's colours win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
+
 <details>
 <summary><strong>Vite's dev server</strong></summary>
 

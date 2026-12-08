@@ -47,12 +47,33 @@ function thirdParty(): Plugin {
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 const names = Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies });
-// Every dependency and peer, and its subpaths ("react/jsx-runtime"), stays outside the bundle; a stylesheet comes in, so
-// the kit's style.css joins style.css and the entry holds no CSS import that plain Node cannot load
-const external = (id: string) => !id.endsWith(".css") && names.some((name) => id === name || id.startsWith(`${name}/`));
+// Every dependency and peer, and its subpaths ("react/jsx-runtime"), stays outside the bundle
+const external = (id: string) => names.some((name) => id === name || id.startsWith(`${name}/`));
+
+/**
+ * The kit's stylesheet comes from the kit the app installed, not a copy from the day this package was built: the entry's
+ * import of it moves to the head of style.css as an @import, which the app's bundler resolves, so Grafeo's tokens after
+ * it still win, and index.js keeps no CSS import that plain Node cannot load.
+ */
+function kitStyleFromApp(): Plugin {
+  const KIT = "kosmeo-view/style.css";
+  return {
+    name: "grafeo-kit-style-from-app",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const css = bundle["style.css"];
+      const entry = bundle["index.js"];
+      const kept = /import\s*["']kosmeo-view\/style\.css["'];?\n?/;
+      if (css?.type !== "asset" || entry?.type !== "chunk" || !kept.test(entry.code)) throw new Error("kitStyleFromApp: no style.css, or index.js no longer imports the kit's stylesheet");
+      entry.code = entry.code.replace(kept, "");
+      css.source = `@import "${KIT}";\n${css.source}`;
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), fontLicences(), thirdParty(), brand()],
+  plugins: [react(), fontLicences(), thirdParty(), brand(), kitStyleFromApp()],
   // Relative asset URLs, so style.css finds its fonts wherever the package is served from
   base: "./",
   build: {

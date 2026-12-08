@@ -136,6 +136,17 @@ describe("package contents", () => {
     // A Node process start: about 0.3 s alone, over 6 s on a loaded machine
   }, 30_000);
 
+  it("style.css imports the installed kit's stylesheet first and repeats none of its rules", () => {
+    const built = readFileSync(path.join(fresh, "style.css"), "utf8");
+    expect(built.startsWith('@import "kosmeo-view/style.css";')).toBe(true);
+    const selectors = (css: string) => new Set([...css.matchAll(/([^{}@;]+)\{[^{}]*\}/g)].map((m) => m[1].trim()));
+    const own = selectors(built);
+    // The token rules are the one overlap, on purpose: Grafeo's values come after the kit's and win
+    const kit = [...selectors(readFileSync(path.join(root, "node_modules/kosmeo-view/dist/style.css"), "utf8"))];
+    expect(kit.length).toBeGreaterThan(100);
+    expect(kit.filter((s) => own.has(s) && !s.startsWith(":root"))).toEqual([]);
+  });
+
   it("the sample entry is data only: it loads in plain Node and imports no React, Sigma or CSS", () => {
     const sample = readFileSync(path.join(fresh, "sample.js"), "utf8");
     expect(sample).not.toMatch(/from\s*["'](react|react-dom|sigma|three|graphology)/);

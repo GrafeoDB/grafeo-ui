@@ -14,6 +14,9 @@ function* walk(dir: string, ext: RegExp): Generator<string> {
 }
 
 // Comments left out, so a rule quoted in one is not read as the rule
+// The kit's stylesheet as it ships, minified: what style.css imports ahead of Grafeo's own rules
+const kitCss = readFileSync(path.resolve(src, "../node_modules/kosmeo-view/dist/style.css"), "utf8");
+
 const css = [...walk(src, /\.css$/)].map((f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
 
 /** The declarations of the rule whose selector is exactly `.name`. */
@@ -49,11 +52,11 @@ describe("form fields", () => {
 describe("public classes", () => {
   // The classes the README lists for an app's own markup: removing or renaming one breaks the apps
   it("each has its rule", () => {
-    for (const name of ["gu-root", "gu-input", "gu-input-sm", "gu-sr-only", "gu-eyebrow"]) {
+    for (const name of ["gu-input", "gu-input-sm"]) {
       expect(() => rule(name), `.${name}`).not.toThrow();
     }
-    // .gu-float comes with the kit's stylesheet, which the entry imports
-    expect(readFileSync(path.resolve(src, "../node_modules/kosmeo-view/dist/style.css"), "utf8")).toContain(".gu-float{");
+    // The rest come with the kit's stylesheet, which style.css imports
+    for (const name of ["gu-root", "gu-sr-only", "gu-eyebrow", "gu-float"]) expect(kitCss, `.${name}`).toContain(`.${name}{`);
   });
 
   it("gu-input-sm is the small button's height and font", () => {
@@ -151,9 +154,8 @@ describe("custom properties", () => {
 });
 
 describe("the hidden attribute", () => {
-  // The rule that makes every part honour `hidden`, whatever display its class sets
-  const base = readFileSync(path.join(src, "styles/base.css"), "utf8");
-  const selector = /^([^{}\n]*\[hidden\][^{}\n]*)\{\s*display:\s*none\s*!important;?\s*\}/m.exec(base)?.[1].trim() ?? "";
+  // The rule that makes every part honour `hidden`, whatever display its class sets: the kit's, which style.css imports
+  const selector = /(?:^|[}\s;])([^{}]*\[hidden\][^{}]*)\{\s*display:\s*none\s*!important;?\s*\}/.exec(kitCss)?.[1].trim() ?? "";
 
   it("hides an element with hidden, but leaves hidden=\"until-found\" to the browser, so find in page reveals it", () => {
     expect(selector).not.toBe("");
@@ -162,6 +164,9 @@ describe("the hidden attribute", () => {
     const findable = document.createElement("div");
     findable.setAttribute("hidden", "until-found");
     expect(plain.matches(selector)).toBe(true);
+    expect(findable.matches(selector)).toBe(false);
+    // In any letter case
+    findable.setAttribute("hidden", "Until-Found");
     expect(findable.matches(selector)).toBe(false);
   });
 });
@@ -202,10 +207,5 @@ describe("states that must stay readable and visible", () => {
 
   it("the graph root has no focus rule of its own that would hide a ring", () => {
     expect(css).not.toMatch(/\.gu-graph:focus\b/);
-  });
-
-  it("hidden=\"until-found\" is matched in any letter case", () => {
-    const base = readFileSync(path.join(src, "styles/base.css"), "utf8");
-    expect(base).toMatch(/\[hidden\]:not\(\[hidden="until-found" i\]\)/);
   });
 });
