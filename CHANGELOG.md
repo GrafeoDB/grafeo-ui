@@ -16,6 +16,7 @@ Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives
 - **The views draw without providers**: `GraphView`, `GraphView3D` and `GraphStage` with no `ThemeProvider` or `CategoryProvider` above draw in the dark theme with categories of their own, where they threw ("useTheme needs a ThemeProvider above it").
 - **The database completes a path**: `GraphView` and `GraphStage` take `onFindPath` and `directed`; with `onFindPath`, the path through the selected nodes offers "Find in the database", and the app merges what its query finds into its result with `mergeGraph`. `findPath`, `mergeGraph` and the `FindPathRequest`, `FindPathAnswer`, `PathLeg` and `PathStatus` types are exported.
 - **A timeline filters the graph by date**: `Timeline` takes a `result` and draws a histogram of a date property with a range brush and play; Grafeo's DATE, DATETIME and TIMESTAMP values count as dates from every transport, so `property="auto"` picks them (`grafeoTimeValue` reads one). Pass its `onShownChange` value to `GraphView`'s `shown`, which fades or hides the rest in 2D and 2.5D.
+- **`onSelectMany` says how the nodes were picked**: `GraphView` calls it with a second argument, `by`, `"box"` for a box selection (also after Shift+clicks added to it) or `"click"` for nodes picked one by one, which draw a path. A handler that takes only the ids works as before; a test that checks the exact call arguments sees the new one.
 
 ### Fixed
 
