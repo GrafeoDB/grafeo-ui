@@ -31,34 +31,23 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: End-to-end, ${{ matrix.set }} (behaviour; screenshots as artifact)
+    name: End-to-end, ${{ matrix.set }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # parallel: 4 workers; serial: the screenshot and timing specs, on 1 worker (playwright.config.ts)
-        set: [parallel, serial]
+        # parallel: 4 workers; desktop and phone: the screenshot and timing specs, each on 1 worker (playwright.config.ts)
+        set: [parallel, desktop, phone]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          # 22.18 or later: it runs the TypeScript in scripts/ and eslint.config.ts as is
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Install Chrome
-        run: npx playwright install --with-deps chrome
-      # The baselines are Windows renders and are compared locally. Here every screenshot is written
-      # fresh (Linux renders) instead of compared, so the behaviour tests still run and the images
-      # come out as an artifact to look at.
+      # In Playwright's image through Docker (scripts/e2e.sh), the renderer and fonts the Linux baselines were written with
       - name: Run Playwright
-        run: npm run e2e:${{ matrix.set }} -- --update-snapshots=all
-      - name: Upload screenshots
-        if: always()
+        run: npm run e2e:${{ matrix.set }}
+      - name: Upload the failures
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: e2e-${{ matrix.set }}
-          path: |
-            tests/e2e/__screenshots__
-            test-results
+          path: test-results
+          retention-days: 7
           if-no-files-found: ignore
