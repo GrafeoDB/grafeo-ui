@@ -25,7 +25,7 @@ export function grafeoTimeValue(value: unknown): unknown {
   if (keys.length !== 1) return value;
   const inner = (value as Record<string, unknown>)[keys[0]];
   if (TAGGED_TEXT.includes(keys[0]) && typeof inner === "string") return inner;
-  if (keys[0] === "$timestamp_us" && typeof inner === "number") return new Date(inner / 1000);
+  if (keys[0] === "$timestamp_us" && (typeof inner === "number" || typeof inner === "bigint")) return new Date(Number(inner) / 1000);
   return value;
 }
 

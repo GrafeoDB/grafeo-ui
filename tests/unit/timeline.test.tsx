@@ -33,6 +33,11 @@ describe("Timeline", () => {
     ]);
   });
 
+  it("reads a binding's bigint timestamp, outside a number's exact microseconds", () => {
+    const at = Date.UTC(1600, 0, 1);
+    expect((grafeoTimeValue({ $timestamp_us: BigInt(at) * BigInt(1000) }) as Date).getTime()).toBe(at);
+  });
+
   it("leaves other values as they are: a map with more keys, numbers, plain text", () => {
     const map = { $date: "2020-06-01", note: "x" };
     expect(grafeoTimeValue(map)).toBe(map);
