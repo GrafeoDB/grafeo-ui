@@ -33,7 +33,7 @@ Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives
 ### Dependencies
 
 - **kosmeo-view 0.3.1** (requires `^0.3.1`): the graph views, the theme and categories, the timeline and the path search, new; it brings kosmeo 0.3.0, sigma, graphology and three.js with it.
-- **kosmeo, sigma, @sigma/node-border, graphology, graphology-layout and three** are no longer installed with the package (were `^0.2.1`, `4.0.6`, `^4.0.0`, `^0.26.0`, `^0.6.1` and `^0.187.0`).
+- **kosmeo, sigma, @sigma/node-border, graphology, graphology-layout and three** are no longer direct runtime dependencies; kosmeo-view brings what the views need (were `^0.2.1`, `4.0.6`, `^4.0.0`, `^0.26.0`, `^0.6.1` and `^0.187.0`).
 
 ## [0.4.1] - 2026-12-06
 
