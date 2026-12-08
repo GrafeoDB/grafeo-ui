@@ -2,7 +2,7 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-12-08
 
 Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export works as in 0.4.1, except that `onSelectMany` gets a second argument and a selection or hover no longer dims a lit `match`; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
 
