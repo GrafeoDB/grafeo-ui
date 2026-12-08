@@ -1,7 +1,7 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { EdgePatch, EditOutcome, NodePatch, PropertyDraft, PropertyType } from "../editing/types.js";
 import { isFormDate, parseInput, valueText, valueType } from "../editing/values.js";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { toJson } from "../result/json.js";
 import { StateNote } from "../StateNote.js";
 import { LabelChip } from "./LabelChip.js";

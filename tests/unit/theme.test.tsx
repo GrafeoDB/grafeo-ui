@@ -2,7 +2,16 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider, ThemeSwitch, useTheme } from "../../src/index.js";
-import { DARK, LIGHT } from "../../src/views/palette.js";
+import { ThemeProvider as ViewThemeProvider } from "kosmeo-view";
+import { DARK, GRAFEO_PRESET, LIGHT } from "../../src/views/palette.js";
+
+// A side's palette as the views draw with it: everything but its DOM tokens
+const paletteOf = (p: typeof DARK) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== "tokens"));
+// The custom properties the kit set on its root, by token name
+const rootTokens = () => {
+  const root = document.querySelector<HTMLElement>(".gu-theme")!;
+  return Object.fromEntries([...root.style].filter((name) => name.startsWith("--gu-")).map((name) => [name.slice(5), root.style.getPropertyValue(name)]));
+};
 
 function Probe({ onPalette }: { onPalette: (p: unknown) => void }) {
   onPalette(useTheme().palette);
@@ -54,9 +63,9 @@ describe("theme", () => {
         <ThemeSwitch />
       </ThemeProvider>,
     );
-    expect(palette).toBe(DARK);
+    expect(palette).toEqual(paletteOf(DARK));
     await userEvent.click(screen.getByRole("button"));
-    expect(palette).toBe(LIGHT);
+    expect(palette).toEqual(paletteOf(LIGHT));
   });
 
   it("storage blocked: opens dark and the switch still works", async () => {
@@ -75,9 +84,8 @@ describe("theme", () => {
   });
 });
 
-describe("the views' ThemeProvider and Grafeo's", () => {
-  it("the views' own stores under kosmeo-view-theme; the package's under grafeo-theme", async () => {
-    const { ThemeProvider: ViewThemeProvider } = await import("../../src/theme/ThemeProvider.js");
+describe("the kit's ThemeProvider and Grafeo's", () => {
+  it("the kit's own stores under kosmeo-view-theme; the package's under grafeo-theme", async () => {
     const user = userEvent.setup();
     const view = render(<ViewThemeProvider><ThemeSwitch /></ViewThemeProvider>);
     await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
@@ -91,16 +99,34 @@ describe("the views' ThemeProvider and Grafeo's", () => {
     expect(localStorage.getItem("kosmeo-view-theme")).toBeNull();
   });
 
-  it("palettes replaces the colours; the package passes Grafeo's own, whatever the views' default", async () => {
-    const { ThemeProvider: ViewThemeProvider } = await import("../../src/theme/ThemeProvider.js");
-    const dummy = { light: { ...LIGHT, background: "light-dummy" }, dark: { ...DARK, background: "dark-dummy" } };
+  it("LIGHT and DARK are Grafeo's preset, never the kit's default", () => {
+    expect({ light: LIGHT, dark: DARK }).toEqual(GRAFEO_PRESET);
     let palette: unknown;
-    render(<ViewThemeProvider palettes={dummy}><Probe onPalette={(p) => (palette = p)} /><ThemeSwitch /></ViewThemeProvider>);
-    expect(palette).toBe(dummy.dark);
+    render(<ViewThemeProvider><Probe onPalette={(p) => (palette = p)} /></ViewThemeProvider>);
+    expect(palette).not.toEqual(paletteOf(DARK));
+  });
+
+  it("no kosmeo token value reaches the kit's root in a Grafeo app, on either side", async () => {
+    render(<ThemeProvider><ThemeSwitch /></ThemeProvider>);
+    expect(rootTokens()).toEqual(GRAFEO_PRESET.dark.tokens);
     await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
-    expect(palette).toBe(dummy.light);
-    cleanup();
-    render(<ThemeProvider><Probe onPalette={(p) => (palette = p)} /></ThemeProvider>);
-    expect(palette).toBe(DARK);
+    expect(rootTokens()).toEqual(GRAFEO_PRESET.light.tokens);
+  });
+
+  it("preset picks one of the kit's presets", () => {
+    render(<ThemeProvider preset="print"><ThemeSwitch /></ThemeProvider>);
+    expect(document.querySelector(".gu-theme")).toHaveAttribute("data-preset", "print");
+  });
+
+  it("palettes, deprecated, lays its colours over Grafeo's preset, keeps Grafeo's tokens, and warns once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const palettes = { light: { ...LIGHT, background: "#fefefe" }, dark: { ...DARK, background: "#010101" } };
+    let palette: { background?: string } | undefined;
+    const view = render(<ThemeProvider palettes={palettes}><Probe onPalette={(p) => (palette = p as typeof palette)} /></ThemeProvider>);
+    expect(palette?.background).toBe("#010101");
+    // The palette's own background reaches its token; every other token is Grafeo's
+    expect(rootTokens()).toEqual({ ...GRAFEO_PRESET.dark.tokens, background: "#010101" });
+    view.rerender(<ThemeProvider palettes={palettes}><Probe onPalette={(p) => (palette = p as typeof palette)} /></ThemeProvider>);
+    expect(warn.mock.calls.filter(([text]) => String(text).includes("palettes"))).toHaveLength(1);
   });
 });

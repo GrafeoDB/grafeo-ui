@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { applyStyles, buildGraph, CategoryRegistry, countBy } from "../../src/index.js";
-import { swatchColour } from "../../src/style/label-style.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { computeLayout, HASH_LINE, inputsHash, measureLayout } from "../../scripts/sample-layout.ts";
@@ -71,10 +70,6 @@ describe("the sample graph", () => {
       City: { slot: 2, shape: "square", size: 8 },
       AI: { slot: 3, shape: "diamond", size: 7 },
     });
-    // Slots 0 to 3 are --gu-data-1 to --gu-data-4
-    expect(["Person", "Company", "City", "AI"].map((l) => swatchColour(sampleStyles[l].slot as number))).toEqual(
-      [1, 2, 3, 4].map((n) => `var(--gu-data-${n})`),
-    );
   });
 
   it("KNOWS is drawn in the stronger tone and every other type in the input grey", () => {

@@ -6,7 +6,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { Palette } from "../src/theme/types.js";
+import type { Palette } from "kosmeo-view";
 
 export type TokenSet = Record<string, string>;
 export type Mode = "light" | "dark";

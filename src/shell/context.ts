@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { useViewCover, ViewCoverContext, ViewRootContext } from "../page/host.js";
+import { ViewCoverContext, ViewRootContext } from "kosmeo-view";
 
 /** What the shell shares with the top bar and the sidebar items: the narrow-screen sidebar drawer. */
 export interface ShellContextValue {
@@ -33,7 +33,7 @@ export function useShellResults(): ((collapsed: boolean) => void) | null {
 export const ShellCoverContext = ViewCoverContext;
 
 export function useShellCover(): number {
-  return useViewCover();
+  return useContext(ViewCoverContext);
 }
 
 /** The shell's root element around this part: undefined outside a shell, null until the shell has mounted. */

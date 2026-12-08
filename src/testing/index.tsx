@@ -6,11 +6,11 @@
 //   });
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import type { GraphViewApi } from "../graph/GraphView.js";
+import type { GraphViewApi } from "kosmeo-view";
 import type { GraphViewProps } from "../views/GraphView.js";
-import type { GraphView3DApi } from "../graph3d/GraphView3D.js";
+import type { GraphView3DApi } from "kosmeo-view";
 import type { GraphView3DProps } from "../views/GraphView3D.js";
-import type { Drawing } from "../graph/density.js";
+import type { Drawing } from "kosmeo-view";
 
 /** What a stub reports it draws: the drawing of a sparse graph, nothing faded or scaled. */
 const STILL_DRAWING: Drawing = { edgeAlpha: 1, edgeTint: false, nodeScale: 1, edgesOnMove: "shown", coverage: 0, medianEdge: 0, spacing: 0 };

@@ -238,8 +238,8 @@ describe("package metadata", () => {
     expect(pkg).not.toHaveProperty("bugs");
   });
 
-  it("installs kosmeo from the registry: a local file: or link: dependency fails every consumer's install", () => {
-    expect(pkg.dependencies.kosmeo).toMatch(/^\^?\d+\.\d+\.\d+$/);
+  it("installs kosmeo-view from the registry: a local file: or link: dependency fails every consumer's install", () => {
+    expect(pkg.dependencies["kosmeo-view"]).toMatch(/^\^?\d+\.\d+\.\d+$/);
   });
 
   it("asks for React 19.2 at least, which useEffectEvent needs", () => {

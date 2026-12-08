@@ -1,4 +1,4 @@
-import type { GraphTarget } from "../graph/interaction.js";
+import type { GraphTarget } from "kosmeo-view";
 import { displayName } from "../result/display.js";
 import type { QueryResult } from "../result/types.js";
 

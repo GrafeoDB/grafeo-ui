@@ -9,7 +9,7 @@ import { selectAllInput } from "./select-all-input.js";
 import {
   DATABASE_PREFIX, EXPLAIN_LABEL, LANGUAGE_LABEL, QUERY_EDITOR_NAME, RUN_LABEL, RUNNING_LABEL, SAVE_LABEL,
 } from "../states.js";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { grafeoEditorTheme } from "./grafeo-theme.js";
 import { getLanguageExtension, LANGUAGES, type LanguageId } from "./language-modes.js";
 import { isApple, type PlatformHints } from "./platform.js";

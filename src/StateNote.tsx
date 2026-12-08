@@ -1,4 +1,4 @@
-import { ViewNote } from "./page/ViewNote.js";
+import { ViewNote } from "kosmeo-view";
 import { EMPTY_NOTE, ERROR_TITLE, FORBIDDEN_NOTE, RUNNING_NOTE, UNAUTHENTICATED_NOTE, type Refusal } from "./states.js";
 
 /** A plain note needs its text; an error may add a detail under its title; the other kinds have fixed text. */

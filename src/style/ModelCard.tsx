@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { EditOutcome, ModelEditing, PropertyType } from "../editing/types.js";
 import { parseInput } from "../editing/values.js";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { ConfirmDialog } from "../page/ConfirmDialog.js";
 import { StateNote } from "../StateNote.js";
 

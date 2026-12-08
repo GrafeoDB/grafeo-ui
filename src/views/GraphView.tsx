@@ -1,4 +1,4 @@
-import { GraphView as ViewGraph, type GraphViewProps as ViewGraphProps } from "../graph/GraphView.js";
+import { GraphView as ViewGraph, type GraphViewProps as ViewGraphProps } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
 import type { Refusal } from "../states.js";
 import { GRAFEO_VIEW_NOTES, queryNote, useResultGraph } from "./notes.js";

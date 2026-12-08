@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import markDark from "../marks/grafeo-mark-32-dark.svg?no-inline";
 import markLight from "../marks/grafeo-mark-32-light.svg?no-inline";
-import { useTheme } from "../theme/ThemeProvider.js";
-import { ThemeSwitch } from "../theme/ThemeSwitch.js";
+import { useTheme } from "kosmeo-view";
+import { ThemeSwitch } from "kosmeo-view";
 import { useShell } from "./context.js";
 
 export interface TopBarProps {

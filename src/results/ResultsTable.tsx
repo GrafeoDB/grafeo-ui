@@ -1,5 +1,5 @@
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { useAssignFrom, useOptionalCategories } from "../colour/CategoryProvider.js";
+import { useAssignFrom, useOptionalCategories } from "kosmeo-view";
 import { LabelChip } from "../inspector/LabelChip.js";
 import { categoryOf, displayName, relationshipName } from "../result/display.js";
 import { toJson } from "../result/json.js";

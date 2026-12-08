@@ -1,9 +1,9 @@
 // @grafeo-db/ui/sample: the sample graph of the Grafeo home page and the Playground, as data only. No React, no
 // Sigma and no CSS, so a site can read it without the parts.
-import type { GraphMatch } from "../graph/GraphView.js";
-import type { EdgeTone } from "../graph/model.js";
+import type { GraphMatch } from "kosmeo-view";
+import type { EdgeTone } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
-import type { LabelStyles } from "../style/label-style.js";
+import type { LabelStyles } from "kosmeo-view";
 import { sampleGraph, toInserts, type SampleEdge, type SampleEdgeType, type SampleGraph, type SampleLabel, type SampleNode } from "./graph.js";
 import { SAMPLE_POSITIONS } from "./positions.js";
 import { SAMPLE_VIEW } from "./view.js";

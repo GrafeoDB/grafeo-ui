@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { CANCEL_LABEL, CONFIRM_TYPE_END, CONFIRM_TYPE_START } from "../states.js";
-import { Button } from "./Button.js";
+import { Button } from "kosmeo-view";
 import { Dialog, type FinalFocus } from "./Dialog.js";
 
 export interface ConfirmDialogProps {

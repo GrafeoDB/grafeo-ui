@@ -1,4 +1,4 @@
-import { GraphStage as ViewStage, type GraphStageProps as ViewStageProps } from "../graph/GraphStage.js";
+import { GraphStage as ViewStage, type GraphStageProps as ViewStageProps } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
 import type { GraphView3DProps } from "./GraphView3D.js";
 import type { GraphViewProps } from "./GraphView.js";

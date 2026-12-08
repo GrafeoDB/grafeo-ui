@@ -52,7 +52,8 @@ describe("THIRD-PARTY.txt", () => {
   });
 
   it("leaves out the tools that only build and test the package", () => {
-    for (const name of Object.keys(pkg.devDependencies)) expect(text, name).not.toMatch(new RegExp(`^${name}@`, "m"));
+    // kosmeo is both: the sample's layout script runs it, and the views ship it through kosmeo-view
+    for (const name of Object.keys(pkg.devDependencies).filter((n) => n !== "kosmeo")) expect(text, name).not.toMatch(new RegExp(`^${name}@`, "m"));
   });
 
   it("says what it does not cover: the React peer and the bundled fonts", () => {

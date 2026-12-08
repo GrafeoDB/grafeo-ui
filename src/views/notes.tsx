@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
-import type { GraphEdge, GraphNode } from "../graph/data.js";
-import { VIEW_NOTES, type ViewNotes } from "../graph/texts.js";
+import type { GraphEdge, GraphNode } from "kosmeo-view";
+import { VIEW_NOTES, type ViewNotes } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
 import {
   EMPTY_NOTE, ERROR_TITLE, GRAPH3D_LOAD_NOTE, GRAPH_LOAD_NOTE, layout3dFailedNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE, type Refusal,

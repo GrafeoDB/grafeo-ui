@@ -1,7 +1,7 @@
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { useAssignFrom } from "../colour/CategoryProvider.js";
+import { useAssignFrom } from "kosmeo-view";
 import type { QueryResult, QueryWarning } from "../result/types.js";
 import { StateNote } from "../StateNote.js";
 import { useShellResults } from "../shell/context.js";

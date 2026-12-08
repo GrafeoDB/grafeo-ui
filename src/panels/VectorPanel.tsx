@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { EditOutcome } from "../editing/types.js";
 import { parseInput } from "../editing/values.js";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { DataTable, type DataColumn } from "../page/DataTable.js";
 import { StateNote } from "../StateNote.js";
 import { Field } from "../page/Field.js";

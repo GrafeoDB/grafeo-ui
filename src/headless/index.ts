@@ -2,6 +2,6 @@
 // Svelte editor, a page that lays out its own graph)
 
 export { selectAllInput } from "../editor/select-all-input.js";
-export { pca3, principalAxes } from "../graph3d/pca.js";
-export { bloomSeeds, compactLayout, layoutQuality, refinePlacement, rotateToFit } from "../graph/layout-quality.js";
-export type { LayoutEdge, LayoutQuality, PlacedNode } from "../graph/layout-quality.js";
+export { pca3, principalAxes } from "kosmeo-view/headless";
+export { bloomSeeds, compactLayout, layoutQuality, refinePlacement, rotateToFit } from "kosmeo-view/headless";
+export type { LayoutEdge, LayoutQuality, PlacedNode } from "kosmeo-view/headless";

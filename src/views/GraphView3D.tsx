@@ -1,4 +1,4 @@
-import { GraphView3D as ViewGraph3D, type GraphView3DProps as ViewGraph3DProps } from "../graph3d/GraphView3D.js";
+import { GraphView3D as ViewGraph3D, type GraphView3DProps as ViewGraph3DProps } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
 import { GRAFEO_FLY_HELP_KEY, GRAFEO_VIEW_NOTES, queryNote3d, useResultGraph } from "./notes.js";
 
