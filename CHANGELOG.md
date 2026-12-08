@@ -4,11 +4,11 @@ All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps
 
 ## [0.5.0] - Unreleased
 
-Views release: an app gives the graph views its own names, colours and storage keys, and the views draw without providers. Nothing breaks: every prop and default works as in 0.4.1.
+Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export and default works as in 0.4.1; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
 
 ### Added
 
-- **An app passes its own colours**: `ThemeProvider` takes `palettes` (`{ light, dark }`, each a `Palette`), the colours the views draw with in each theme; the default is Grafeo's `LIGHT` and `DARK`.
+- **An app passes its own colours**: `ThemeProvider` takes `preset`, a kosmeo-view preset name or object with a palette and tokens per theme; the default is Grafeo's, `{ light: LIGHT, dark: DARK }`.
 - **`LIGHT` and `DARK` carry every design token**: besides the graph palette, each has `tokens`, Grafeo's 76 design tokens by name (the `--gu-` variables without the prefix), with the values `style.css` sets.
 - **An app names nodes and relationships**: `CategoryProvider` takes `caption` (a node to its name) and `relationshipCaption` (a relationship and its ends to its name), and the 2D and 3D views, `NodePopover`, the highlight search and the keyboard read-out use them. The defaults are `displayName` and `relationshipName`.
 - **`relationshipName` takes a caption**: its third parameter names the ends (default `displayName`).
@@ -21,6 +21,19 @@ Views release: an app gives the graph views its own names, colours and storage k
 
 - **A refused query shows in 3D**: `GraphStage` in 3D shows the refusal that `view.refused` gives (unauthenticated or forbidden), where it showed the empty note.
 - **The table and inspector use the app's caption**: under a `CategoryProvider` with `caption`, `ResultsTable` and `Inspector` name a node with it, so a node is named as in the views. Apps without a caption see no change.
+
+### Changed
+
+- **`style.css` imports kosmeo-view's stylesheet**: it opens with `@import "kosmeo-view/style.css"`, which the app's bundler resolves to the installed kit's styles; Grafeo's rules and tokens follow and win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
+
+### Deprecated
+
+- **`ThemeProvider`'s `palettes`**: still accepted, laid over Grafeo's preset with Grafeo's tokens, with one warning in development; it goes in 0.6.0. Pass `preset` instead.
+
+### Dependencies
+
+- **kosmeo-view 0.3.1** (requires `^0.3.1`): the graph views, the theme and categories, the timeline and the path search, new; it brings kosmeo 0.3.0, sigma, graphology and three.js with it.
+- **kosmeo, sigma, @sigma/node-border, graphology, graphology-layout and three** are no longer direct dependencies (were `^0.2.1`, `4.0.6`, `^4.0.0`, `^0.26.0`, `^0.6.1` and `^0.187.0`).
 
 ## [0.4.1] - 2026-12-06
 
