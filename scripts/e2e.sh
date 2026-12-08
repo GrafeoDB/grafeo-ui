@@ -16,7 +16,7 @@ IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble"
 mount="$ROOT"
 command -v cygpath > /dev/null && mount="$(cygpath -w "$ROOT")"
 # node_modules stays the container's own (an anonymous volume): the host's is built for another platform
-MSYS_NO_PATHCONV=1 docker run --rm --ipc=host -e CI \
+MSYS_NO_PATHCONV=1 docker run --rm --ipc=host -e CI -e GU_E2E_PORT -e DOCS_IMAGES \
   -v "$mount:/work" -v /work/node_modules \
   -w /work "$IMAGE" \
   bash -c 'npm ci --no-audit --no-fund > /dev/null && npx playwright test "$@"' bash "$@"
