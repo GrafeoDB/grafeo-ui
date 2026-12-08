@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { CLOSE_LABEL, SHORTCUTS_LABEL } from "../states.js";
-import { Button } from "./Button.js";
+import { Button } from "kosmeo-view";
 import { Dialog } from "./Dialog.js";
-import { Tooltip } from "./Tooltip.js";
+import { Tooltip } from "kosmeo-view";
 
 export interface Shortcut {
   /** The keys pressed together, each drawn as one key cap: `["Ctrl", "Enter"]`. */

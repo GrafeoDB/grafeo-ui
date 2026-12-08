@@ -1,4 +1,4 @@
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { StateNote } from "../StateNote.js";
 import type { Refusal } from "../states.js";
 

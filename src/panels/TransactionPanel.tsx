@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 
 export interface TransactionLogItem {
   /** Epoch milliseconds. */

@@ -276,6 +276,7 @@ export function AppShell({
         <div
           ref={setRootEl}
           className="gu-root gu-shell gu-shell-phone"
+          data-view-root=""
           style={{ ...bars, "--gu-shell-tabs-height": `${PHONE_TABS_HEIGHT}px` } as CSSProperties}
           data-variant={variant}
         >
@@ -295,6 +296,7 @@ export function AppShell({
         <div
           ref={rootRef}
           className="gu-root gu-shell"
+          data-view-root=""
           style={style}
           data-variant={variant}
           data-sidebar={hasSidebar ? "true" : undefined}

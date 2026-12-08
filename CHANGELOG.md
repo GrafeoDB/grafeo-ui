@@ -2,6 +2,41 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.5.0] - 2026-12-08
+
+Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export works as in 0.4.1, except that `onSelectMany` gets a second argument and a selection or hover no longer dims a lit `match`; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
+
+### Added
+
+- **An app passes its own colours**: `ThemeProvider` takes `preset`, a kosmeo-view preset name or object with a palette and tokens per theme; the default is Grafeo's, `{ light: LIGHT, dark: DARK }`.
+- **`LIGHT` and `DARK` carry every design token**: besides the graph palette, each has `tokens`, Grafeo's 76 design tokens by name (the `--gu-` variables without the prefix), with the values `style.css` sets.
+- **An app names nodes and relationships**: `CategoryProvider` takes `caption` (a node to its name) and `relationshipCaption` (a relationship and its ends to its name), and the 2D and 3D views, `NodePopover`, the highlight search and the keyboard read-out use them. The defaults are `displayName` and `relationshipName`.
+- **`relationshipName` takes a caption**: its third parameter names the ends (default `displayName`).
+- **An app keeps the fly help under its own key**: `GraphView3D` and `GraphStage`'s `view3d` take `flyHelpKey`, the `localStorage` key that records the help was seen (default `grafeo-fly-help`).
+- **The views draw without providers**: `GraphView`, `GraphView3D` and `GraphStage` with no `ThemeProvider` or `CategoryProvider` above draw in the dark theme with categories of their own, where they threw ("useTheme needs a ThemeProvider above it").
+- **The database completes a path**: `GraphView` and `GraphStage` take `onFindPath` and `directed`; with `onFindPath`, the path through the selected nodes offers "Find in the database", and the app merges what its query finds into its result with `mergeGraph`. `findPath`, `mergeGraph` and the `FindPathRequest`, `FindPathAnswer`, `PathLeg` and `PathStatus` types are exported.
+- **A timeline filters the graph by date**: `Timeline` takes a `result` and draws a histogram of a date property with a range brush and play; Grafeo's DATE, DATETIME and TIMESTAMP values count as dates from every transport, so `property="auto"` picks them (`grafeoTimeValue` reads one). Pass its `onShownChange` value to `GraphView`'s `shown`, which fades or hides the rest in 2D and 2.5D.
+- **`onSelectMany` says how the nodes were picked**: `GraphView` calls it with a second argument, `by`, `"box"` for a box selection (also after Shift+clicks added to it) or `"click"` for nodes picked one by one, which draw a path. A handler that takes only the ids works as before; a test that checks the exact call arguments sees the new one.
+
+### Fixed
+
+- **A refused query shows in 3D**: `GraphStage` in 3D shows the refusal that `view.refused` gives (unauthenticated or forbidden), where it showed the empty note.
+- **The table and inspector use the app's caption**: under a `CategoryProvider` with `caption`, `ResultsTable` and `Inspector` name a node with it, so a node is named as in the views. Apps without a caption see no change.
+
+### Changed
+
+- **`style.css` imports kosmeo-view's stylesheet**: it opens with `@import "kosmeo-view/style.css"`, which the app's bundler resolves to the installed kit's styles; Grafeo's rules and tokens follow and win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
+- **A selection or hover keeps a lit `match` lit**: in `GraphView`, only a search dims nodes and relationships that a `match` lights; selecting or hovering one no longer dims the rest of the match. An app that wants the 0.4.1 look drops its `match` while something is selected.
+
+### Deprecated
+
+- **`ThemeProvider`'s `palettes`**: still accepted, laid over Grafeo's preset with Grafeo's tokens, with one warning in development; it goes in 0.6.0. Pass `preset` instead.
+
+### Dependencies
+
+- **kosmeo-view 0.3.1** (requires `^0.3.1`): the graph views, the theme and categories, the timeline and the path search, new; it brings kosmeo 0.3.0, sigma, graphology and three.js with it.
+- **kosmeo, sigma, @sigma/node-border, graphology, graphology-layout and three** are no longer direct runtime dependencies; kosmeo-view brings what the views need (were `^0.2.1`, `4.0.6`, `^4.0.0`, `^0.26.0`, `^0.6.1` and `^0.187.0`).
+
 ## [0.4.1] - 2026-12-06
 
 Fixes release: a layout stopped by its time limit is drawn finished again, a fold's chevron points the usual way, and the README is cleaned up. Nothing in the API changes.

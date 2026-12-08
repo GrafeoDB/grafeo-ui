@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { toCsv } from "../result/csv.js";
 import { toJson } from "../result/json.js";
 import type { QueryResult } from "../result/types.js";

@@ -5,15 +5,33 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { relativeImportsWithoutJs } from "../../scripts/check-types.js";
 import { resolveTypescript } from "../../scripts/lint-ts6-resolve.js";
-import { assertSameKeys, buildCssBlock, buildPalette } from "../../scripts/sync-design-tokens.js";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { assertSameKeys, buildCssBlock, buildSide } from "../../scripts/sync-design-tokens.js";
+import * as entry from "../../src/index.js";
+import { DARK, GRAFEO_PRESET, LIGHT } from "../../src/views/palette.js";
 
 const tokens = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../tokens/grafeo.json"), "utf8"));
 
 describe("generated design tokens", () => {
-  it("palette.ts matches tokens/grafeo.json", () => {
-    expect(buildPalette(tokens, "light")).toEqual(LIGHT);
-    expect(buildPalette(tokens, "dark")).toEqual(DARK);
+  it("palette.ts matches tokens/grafeo.json: each theme's palette and every token", () => {
+    expect(buildSide(tokens, "light")).toEqual(LIGHT);
+    expect(buildSide(tokens, "dark")).toEqual(DARK);
+    for (const mode of ["light", "dark"] as const) {
+      expect(Object.keys(GRAFEO_PRESET[mode].tokens)).toEqual(Object.keys(tokens[mode]));
+    }
+  });
+
+  it("the preset's tokens are the values tokens.css sets", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "../../src/styles/tokens.css"), "utf8");
+    for (const [mode, selector] of [["dark", ':root[data-theme="dark"] {'], ["light", ':root[data-theme="light"] {']] as const) {
+      const block = css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
+      const set = Object.fromEntries([...block.matchAll(/--gu-([\w-]+): ([^;]+);/g)].map(([, token, value]) => [token, value]));
+      expect(set).toEqual(GRAFEO_PRESET[mode].tokens);
+    }
+  });
+
+  it("the package's LIGHT and DARK are Grafeo's preset, not the views' default", () => {
+    expect(entry.LIGHT).toBe(GRAFEO_PRESET.light);
+    expect(entry.DARK).toBe(GRAFEO_PRESET.dark);
   });
 
   it("tokens.css block matches tokens/grafeo.json", () => {
@@ -36,7 +54,7 @@ describe("the token sync", () => {
     const root = path.resolve(import.meta.dirname, "../..");
     const dir = mkdtempSync(path.join(os.tmpdir(), "gu-sync-"));
     try {
-      const files = ["scripts/sync-design-tokens.ts", "tokens/grafeo.json", "src/styles/tokens.css", "src/theme/palette.ts"];
+      const files = ["scripts/sync-design-tokens.ts", "tokens/grafeo.json", "src/styles/tokens.css", "src/views/palette.ts"];
       for (const file of files) {
         mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
         copyFileSync(path.join(root, file), path.join(dir, file));

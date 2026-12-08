@@ -1,11 +1,11 @@
 {
   "name": "@grafeo-db/ui",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Shared React parts for the Grafeo apps: graph view, query editor, results, inspector and app shell.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GrafeoDB/graph-ui.git"
+    "url": "git+https://github.com/GrafeoDB/grafeo-ui.git"
   },
   "type": "module",
   "sideEffects": [
@@ -51,10 +51,10 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "typecheck": "tsc -p tsconfig.json",
     "e2e": "npm run e2e:parallel && npm run e2e:serial",
-    "e2e:parallel": "playwright test --project=desktop-parallel --project=phone-parallel --workers=4",
-    "e2e:serial": "playwright test --project=desktop --project=phone --workers=1",
-    "e2e:perf": "playwright test -c playwright.perf.config.ts",
-    "e2e:ladder": "playwright test -c playwright.ladder.config.ts",
+    "e2e:parallel": "bash scripts/e2e.sh --project=desktop-parallel --project=phone-parallel --workers=4",
+    "e2e:serial": "bash scripts/e2e.sh --project=desktop --project=phone --workers=1",
+    "e2e:desktop": "bash scripts/e2e.sh --project=desktop --workers=1",
+    "e2e:phone": "bash scripts/e2e.sh --project=phone --workers=1",
     "sync-tokens": "node scripts/sync-design-tokens.ts"
   },
   "devEngines": {
@@ -73,15 +73,10 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "kosmeo": "^0.2.1",
     "@lezer/highlight": "^1.2.5",
-    "@sigma/node-border": "^4.0.0",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
-    "graphology": "^0.26.0",
-    "graphology-layout": "^0.6.1",
-    "sigma": "4.0.6",
-    "three": "^0.187.0"
+    "kosmeo-view": "^0.3.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -93,12 +88,12 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@types/three": "0.187.0",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-react": "6.3.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "29.1.1",
+    "kosmeo": "^0.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "7.0.2",
@@ -107,6 +102,8 @@
     "vitest": "5.1.2"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
+    "minimatch": "^11.0.10",
     "typescript-eslint": {
       "typescript": "$typescript"
     },

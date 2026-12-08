@@ -6,9 +6,6 @@ import {
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
-import { ExplorePart } from "./explore.js";
-import { LayoutsPart } from "./layouts.js";
-import { engineProgress, enginePush, engineStart, engineTween, lastEngineTiming, type EngineTiming } from "../src/graph/layout.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
 import { gnmResult, largeResult, oneResult, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
 import { LessonDemo, PageDemo, SimpleDemo, WorkbenchDemo } from "./workbench.js";
@@ -23,10 +20,6 @@ import "./demo.css";
 //   ?part=panels           the inspector with the transaction (&open), memory, import and vector tabs
 //   &layers=City           (graph, with a kosmeo &layout=) the 2.5D view: kosmeo hides that label (or &layers=auto its
 //                          choice) on a lower layer, faint, with the paths through it as dashed derived relationships
-//   ?part=layouts          kosmeo classic and multilevel side by side, with their numbers; &graph=sample,
-//                          lab-grid, clustered-1000-4000, gnm-9001-36004 and so on (links on the page)
-//   ?part=explore          one graph on the whole stage: a dataset, a layout (a kosmeo preset) and the
-//                          2.5D hide from a toolbar, the run's numbers beside it; &graph=, &layout=, &hide=auto
 //   ?part=compare          the compare table (&running, &empty); &header=1 puts it under a results header, as the IDE does
 //   ?part=node-popover     a node's card; &sheet=1 shows it as a sheet along the bottom
 //   &corner=tl|br|mid      (node-popover, graph-menu) opens the card or the menu 1px inside that corner of the window, or mid-window
@@ -94,23 +87,10 @@ declare global {
       insert?(id: string): void;
       /** ?part=graph3d: the 3D view's API, a fresh mount, and the workers started and still running. */
       three?: GraphView3DApi;
-      /** ?part=explore in 3D: the result on show, for the matrix's measures. */
-      result?: QueryResult;
       /** The positions the 3D view had when it called onReady. */
       firstPositions?: [string, Point3][];
       remount?(): void;
       workers?: { created: number; live: number };
-      /** ?part=explore: kosmeo's choice of the hidden type in the last run, with the candidates' scores. */
-      hidden?: unknown;
-      /** ?part=explore: each full Sigma refresh, [start, ms], and the last run's start and "done" (performance.now). */
-      refreshes?: [number, number][];
-      explored?: { readyAt: number; doneAt: number };
-      /** ?part=explore: when the run's view was mounted (performance.now), a start both layout orders share. */
-      mountedAt?: number;
-      /** ?part=layouts: every view laid out and measured. */
-      layoutsDone?: boolean;
-      /** Where the last kosmeo run's time went, for the ladder report. */
-      engineTiming?(): EngineTiming | null;
     };
   }
 }
@@ -126,27 +106,12 @@ const capMs = params.has("cap") ? Number(params.get("cap")) : undefined;
 const budget = params.get("budget");
 const theta = params.get("theta");
 const interact = params.has("interact");
-// Any other ?layout= is taken as a kosmeo preset (a name it does not know falls back to classic, then a circle), so the
-// ladder report picks up new presets without a change here
+// Any other ?layout= is taken as a kosmeo preset (a name it does not know falls back to classic, then a circle)
 const layout = (params.get("layout") ?? undefined) as LayoutName | undefined;
 // &gen=gnm: kosmeo's uniform random test family instead of the clustered one
 const generated = (n: number, m: number) => (params.get("gen") === "gnm" ? gnmResult(n, m) : largeResult(n, m));
-// &project=0|1 and &pushcap=N: kosmeo's push apart after a run, for this page (a build without the option falls back)
-if (params.has("project")) enginePush.project = params.get("project") === "1";
-if (params.has("pushcap")) enginePush.pushCap = Number(params.get("pushcap"));
-// &progressmax=N: kosmeo runs of more nodes show no progress, only their final positions
-if (params.has("progressmax")) engineProgress.maxNodes = Number(params.get("progressmax"));
-// &progressevery=N&progressms=M: kosmeo runs of more than N nodes show one progress frame per M ms at most
-// &earlystart=0: kosmeo starts after the renderer took the graph, as before 0.4.0's overlap
-if (params.get("earlystart") === "0") engineStart.early = false;
-// &swapwait=N: the renderer waits up to N ms for an early kosmeo run before it takes the graph in (0: never; default auto)
-if (params.has("swapwait")) engineStart.waitMs = params.get("swapwait") === "auto" ? "auto" : Number(params.get("swapwait"));
-if (params.has("progressevery")) engineProgress.everyAbove = engineProgress.fewAbove = Number(params.get("progressevery"));
-if (params.has("progressms")) engineProgress.everyMs = engineProgress.fewMs = Number(params.get("progressms"));
-// &tweenms=N: the final tween from the last drawn frame to the final positions takes N ms (0: none)
-if (params.has("tweenms")) engineTween.ms = Number(params.get("tweenms"));
 
-window.__gu = { engineTiming: () => lastEngineTiming };
+window.__gu = {};
 
 // The demo keeps label styles for the tab, as an app keeps them per database or dataset: a reload starts from them
 const STYLES_KEY = "gu-demo-label-styles";
@@ -923,8 +888,6 @@ function Demo() {
         : part === "graph-menu" ? <GraphMenuPart />
         : part === "panels" ? <PanelsPart />
         : part === "compare" ? <ComparePart />
-        : part === "layouts" ? <LayoutsPart />
-        : part === "explore" ? <ExplorePart />
         : part === "fold" ? <FoldPart />
         : part === "results" ? <ResultsPart />
         : part === "editor" ? <EditorPart />

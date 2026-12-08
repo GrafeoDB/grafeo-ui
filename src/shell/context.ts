@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { ViewCoverContext, ViewRootContext } from "kosmeo-view";
 
 /** What the shell shares with the top bar and the sidebar items: the narrow-screen sidebar drawer. */
 export interface ShellContextValue {
@@ -27,14 +28,13 @@ export function useShellResults(): ((collapsed: boolean) => void) | null {
 
 /**
  * How many pixels at the bottom of the main area a drawer covers: the open inspector drawer (below 900px) or the simple
- * variant's results drawer; 0 otherwise. The graph view reads it to keep the selected node and its floating controls
- * in view above the drawer.
+ * variant's results drawer; 0 otherwise. The views' own cover context, under the shell's name.
  */
-export const ShellCoverContext = createContext(0);
+export const ShellCoverContext = ViewCoverContext;
 
 export function useShellCover(): number {
-  return useContext(ShellCoverContext);
+  return useContext(ViewCoverContext);
 }
 
 /** The shell's root element around this part: undefined outside a shell, null until the shell has mounted. */
-export const ShellRootContext = createContext<HTMLElement | null | undefined>(undefined);
+export const ShellRootContext = ViewRootContext;

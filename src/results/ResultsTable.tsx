@@ -1,5 +1,5 @@
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { useAssignFrom, useOptionalCategories } from "../colour/CategoryProvider.js";
+import { useAssignFrom, useOptionalCategories } from "kosmeo-view";
 import { LabelChip } from "../inspector/LabelChip.js";
 import { categoryOf, displayName, relationshipName } from "../result/display.js";
 import { toJson } from "../result/json.js";
@@ -46,8 +46,9 @@ function Cell({
   /** The result's node by id, to name an edge's ends. */
   nodeOf: (id: string) => ResultNode | undefined;
 }) {
-  // The provider's categoryOf, so the chip's colour is the graph's
-  const categorised = useOptionalCategories()?.categoryOf;
+  // The provider's categoryOf and caption, so the chip's colour and the node's name are the graph's
+  const categories = useOptionalCategories();
+  const caption = categories?.caption ?? displayName;
   const custom = formatCell?.(value, column);
   if (custom !== undefined) {
     return (
@@ -57,8 +58,8 @@ function Cell({
     );
   }
   if (isResultNode(value)) {
-    const name = displayName(value);
-    const label = (categorised ?? categoryOf)(value);
+    const name = caption(value);
+    const label = (categories?.categoryOf ?? categoryOf)(value);
     const content = (
       <>
         <LabelChip label={label ?? OTHER_LABEL} category={label} />
@@ -100,7 +101,7 @@ function Cell({
           <button
             type="button"
             className="gu-cell-edge-button"
-            aria-label={relationshipName(value, nodeOf)}
+            aria-label={relationshipName(value, nodeOf, caption)}
             tabIndex={stop ? 0 : -1}
             onClick={() => onSelect(value.id)}
           >

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AppShell, CategoryProvider, EMPTY_NOTE, Fold, FORBIDDEN_NOTE, QueryTabs, ResultsPanel, Sidebar, SidebarItem, SidebarList, SidebarSection, StatusBar, StatusItem,
+  AppShell, CategoryProvider, EMPTY_NOTE, Fold, FORBIDDEN_NOTE, NodePopover, QueryTabs, ResultsPanel, Sidebar, SidebarItem, SidebarList, SidebarSection, StatusBar, StatusItem,
   ThemeProvider, TopBar, UNAUTHENTICATED_NOTE, type AppShellProps, type QueryTab,
 } from "../../src/index.js";
 
@@ -286,6 +286,17 @@ describe("AppShell", () => {
     expect(container.querySelector(".gu-shell")).toHaveAttribute("data-inspector-open", "true");
     await userEvent.click(screen.getByRole("button", { name: "Close inspector" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AppShell as the views' root", () => {
+  it("a sheet rendered outside the shell's tree mounts into the shell, which marks itself a view root", async () => {
+    const { container } = render(<AppShell variant="workbench" top={<header>top</header>} main={<div>graph</div>} />);
+    const root = container.querySelector(".gu-shell")!;
+    expect(root).toHaveAttribute("data-view-root");
+    // A second React root, as an app's portal or island would be: no ShellRootContext reaches it
+    render(<NodePopover node={{ id: "n1", labels: ["Person"], properties: { name: "Richard" } }} sheet pinned={false} onClose={() => {}} />);
+    expect((await screen.findByRole("dialog", { name: "Richard" })).parentElement).toBe(root);
   });
 });
 

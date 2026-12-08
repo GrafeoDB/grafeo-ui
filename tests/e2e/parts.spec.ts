@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mixOver } from "../../src/colour/mix.js";
-import { DARK } from "../../src/theme/palette.js";
+import { mixOver } from "kosmeo-view";
+import { DARK } from "../../src/views/palette.js";
 
 for (const theme of ["dark", "light"] as const) {
   test(`inspector ${theme} screenshot`, async ({ page }, info) => {

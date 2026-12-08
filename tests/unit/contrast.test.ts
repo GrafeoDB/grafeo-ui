@@ -1,8 +1,8 @@
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contrast } from "../../src/theme/contrast.js";
-import { DARK, LIGHT } from "../../src/theme/palette.js";
+import { contrast } from "kosmeo-view";
+import { DARK, LIGHT } from "../../src/views/palette.js";
 
 const tokens = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../tokens/grafeo.json"), "utf8"));
 

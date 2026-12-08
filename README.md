@@ -1,19 +1,19 @@
 <picture>
-  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-narrow-dark.svg">
-  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-dark.svg">
-  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/header-light.svg" width="100%">
+  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/header-narrow-dark.svg">
+  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/header-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/header-dark.svg">
+  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/header-light.svg" width="100%">
 </picture>
 
-[![CI](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/graph-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![CI](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![npm](https://img.shields.io/npm/v/@grafeo-db/ui.svg)](https://www.npmjs.com/package/@grafeo-db/ui)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 React parts for the Grafeo apps: the workbench shell, the query editor, the graph view in 2D and 3D, results, the inspector, label styling, the IDE panels and full-page screens. Every part follows the Grafeo design in dark and light from one set of tokens, and its text passes WCAG AA contrast (4.5:1) in both themes.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/workbench-light.png">
-  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.4.1/docs/workbench-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/workbench-light.png">
+  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.0/docs/workbench-dark.png">
 </picture>
 
 ## Install
@@ -223,6 +223,12 @@ Selection and highlight:
 - `onSelectMany` adds Shift+click and box select; `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
 - With classic in 2D and 2.5D, the graph follows a dragged node: the nodes up to 3 hops away move with it. A dropped node stays pinned until `unpin(id)`.
 
+Paths and time:
+
+- Nodes selected one by one (a click, then Shift+click; `onSelectMany` is needed) light the shortest path through them in the loaded graph, leg by leg, with the hops in the note. `directed` follows relationships from source to target only.
+- `onFindPath(request)` adds "Find in the database" to the path's note. The app queries each leg (`request.ids` in order, `request.directed`, aborted through `request.signal`), merges what it found into its result with `mergeGraph(result, found)`, and resolves with `{ legs }`: a leg's nodes and edges, or null where the database has no path. The view sends no query itself.
+- `Timeline` over the same `result` draws a histogram of a date property with a range and play; Grafeo's DATE and DATETIME values count as dates from every transport. Pass its `onShownChange` value to `shown`, which fades the rest (`outside: "hide"` hides it), in 2D and 2.5D.
+
 Keyboard:
 
 - Tab reaches the canvas; the arrow keys move a cursor between nodes (Home and End: first and last); R and Shift+R step through the node's relationships.
@@ -410,25 +416,27 @@ Without one, copy the files from `node_modules/@grafeo-db/ui/dist/brand/` next t
 
 ## Bundling and CSP
 
-The layouts run in Web Workers that ship as files beside `index.js`, with kosmeo's `kosmeo_bg.wasm`, loaded through `new URL("…", import.meta.url)`. Vite, webpack 5 and Rspack emit them. A production build needs nothing more.
+The graph views come from [kosmeo-view](https://www.npmjs.com/package/kosmeo-view), which npm installs with this package. Their layouts run in Web Workers that ship as files beside kosmeo-view's `index.js`, with kosmeo's `kosmeo_bg.wasm`, loaded through `new URL("…", import.meta.url)`. Vite, webpack 5 and Rspack emit them. A production build needs nothing more.
+
+`style.css` opens with `@import "kosmeo-view/style.css"`: the app's bundler (Vite, webpack, esbuild) resolves it to the stylesheet of the kosmeo-view the app installed, and Grafeo's rules and tokens follow it, so Grafeo's colours win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
 
 <details>
 <summary><strong>Vite's dev server</strong></summary>
 
-Leave the package out of pre-bundling and pre-bundle the CommonJS packages it uses; without this, a layout on the dev server runs on the main thread:
+Leave this package and kosmeo-view out of pre-bundling and pre-bundle the CommonJS packages kosmeo-view uses; without this, a layout on the dev server runs on the main thread:
 
 ```ts
 // vite.config.ts
 export default defineConfig({
   optimizeDeps: {
-    exclude: ["@grafeo-db/ui"],
+    exclude: ["@grafeo-db/ui", "kosmeo-view"],
     include: [
-      "@grafeo-db/ui > graphology",
-      "@grafeo-db/ui > sigma",
-      "@grafeo-db/ui > sigma/rendering",
-      "@grafeo-db/ui > @sigma/node-border",
-      "@grafeo-db/ui > graphology-layout/circular.js",
-      "@grafeo-db/ui > graphology-layout/random.js",
+      "@grafeo-db/ui > kosmeo-view > graphology",
+      "@grafeo-db/ui > kosmeo-view > sigma",
+      "@grafeo-db/ui > kosmeo-view > sigma/rendering",
+      "@grafeo-db/ui > kosmeo-view > @sigma/node-border",
+      "@grafeo-db/ui > kosmeo-view > graphology-layout/circular.js",
+      "@grafeo-db/ui > kosmeo-view > graphology-layout/random.js",
     ],
   },
 });
@@ -442,11 +450,15 @@ export default defineConfig({
 The parts run under a strict policy with these allowances:
 
 - `font-src 'self'`: the fonts ship as `woff2` files next to `style.css`.
-- `worker-src 'self'`: the layout workers. A page that refuses them gets the same layout on the main thread, in slices of 6 ms.
+- `worker-src 'self'`: kosmeo-view's layout workers. A page that refuses them gets the same layout on the main thread, in slices of 6 ms.
 - `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'` in the worker's own policy, when a server sends one policy on every response; without them kosmeo runs its JavaScript build, about half as fast. A policy sent only with the page leaves the worker free.
 - `style-src 'self' 'unsafe-inline'`: CodeMirror and UI SDK add a `<style>` element. With split directives that is `style-src-elem`; `style-src-attr` can stay `'none'` unless the markup is server-rendered.
 
 </details>
+
+## Develop
+
+`npm test` runs the unit tests and `npm run e2e` the Playwright tests. The Playwright tests run in Playwright's Linux image through Docker (`scripts/e2e.sh`), on a developer's machine as on CI, so every screenshot is checked against baselines written with the same Chromium and fonts; local e2e needs Docker running, as kosmeo-view's does. `npm run e2e:serial -- --update-snapshots=all` rewrites the baselines.
 
 ## Licence
 

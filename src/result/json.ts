@@ -1,3 +1,5 @@
+// The JSON writer for results: a bigint as its digits, an engine vector as an array of numbers. The views keep their own copy
+// inside kosmeo-view, which does not export it.
 /** `String(value)`, or the `[object Type]` tag when the value has no working `toString` (a null-prototype object). */
 function fallback(value: unknown): string {
   try {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "../page/Button.js";
+import { Button } from "kosmeo-view";
 import { StateNote } from "../StateNote.js";
 import { Choice } from "./Choice.js";
 
