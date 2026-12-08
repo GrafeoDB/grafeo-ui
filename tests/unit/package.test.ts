@@ -176,15 +176,21 @@ describe("package contents", () => {
     // A package by its name, never another that starts the same (`reactive`)
     const banned = /^(?:react|react-dom|sigma|three|graphology|@ui-sdk\/[^/]+|@codemirror\/[^/]+)(?:\/|$)/;
     expect(["react", "react/jsx-runtime", "@ui-sdk/react/tooltip", "reactive", "threejs-lite"].map((n) => banned.test(n))).toEqual([true, true, true, false, false]);
-    // The entry and every chunk it reaches
+    // The entry and every chunk it reaches, the installed kit's headless entry and its chunks included
+    const kit = path.join(root, "node_modules", "kosmeo-view");
+    const kitHeadless = path.join(kit, JSON.parse(readFileSync(path.join(kit, "package.json"), "utf8")).exports["./headless"].import);
     const reached = new Map<string, string[]>();
     const walk = (file: string) => {
       if (reached.has(file)) return;
       const found = specifiers(readFileSync(file, "utf8"));
       reached.set(file, found);
-      for (const name of found) if (name.startsWith("./") || name.startsWith("../")) walk(path.resolve(path.dirname(file), name));
+      for (const name of found) {
+        if (name.startsWith("./") || name.startsWith("../")) walk(path.resolve(path.dirname(file), name));
+        else if (name === "kosmeo-view/headless") walk(kitHeadless);
+      }
     };
     walk(path.join(fresh, "headless.js"));
+    expect(reached.has(kitHeadless)).toBe(true);
     for (const [file, found] of reached) {
       expect(found.filter((n) => banned.test(n) || n.endsWith(".css")), path.basename(file)).toEqual([]);
     }
