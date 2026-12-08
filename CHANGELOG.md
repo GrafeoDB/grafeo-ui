@@ -4,7 +4,7 @@ All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps
 
 ## [0.5.0] - Unreleased
 
-Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export and default works as in 0.4.1; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
+Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export works as in 0.4.1, except that `onSelectMany` gets a second argument and a selection no longer dims a lit `match`; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
 
 ### Added
 
@@ -26,6 +26,7 @@ Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives
 ### Changed
 
 - **`style.css` imports kosmeo-view's stylesheet**: it opens with `@import "kosmeo-view/style.css"`, which the app's bundler resolves to the installed kit's styles; Grafeo's rules and tokens follow and win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
+- **A selection or hover keeps a lit `match` lit**: in `GraphView`, only a search dims nodes and relationships that a `match` lights; selecting or hovering one no longer dims the rest of the match. An app that wants the 0.4.1 look drops its `match` while something is selected.
 
 ### Deprecated
 
