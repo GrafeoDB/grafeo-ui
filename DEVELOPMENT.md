@@ -11,9 +11,8 @@ npm test           # Vitest + jsdom (tests/unit); builds dist/ first if it is mi
 npm run lint       # ESLint, loading eslint.config.ts with Node's own TypeScript support
 npm run typecheck  # tsc over src, tests, demo and scripts
 npm run build      # vite library build, declarations, and the declaration import check
-npm run e2e        # Playwright against the demo, in the installed Chrome
-npm run e2e:perf   # the local performance check (tests/e2e/perf.spec.ts)
-npm run e2e:ladder # the ladder report (tests/e2e/ladder.spec.ts), test-results/ladder-report.md
+npm run e2e        # Playwright against the demo, in Playwright's Linux image through Docker (scripts/e2e.sh)
+npm run e2e:serial -- --update-snapshots=all  # rewrite the screenshot baselines
 ```
 
 The repo has no JavaScript sources: the scripts in `scripts/` and the ESLint config are TypeScript, which Node (22.18 or later, set in `devEngines`; CI runs Node 24) runs as is. ESLint loads `eslint.config.ts` with Node's own type stripping through `--flag unstable_native_nodejs_ts_config` in `npm run lint`, so no `jiti` is needed. The flag is unstable, which is why `eslint` is pinned to an exact version: when upgrading ESLint, check that `npm run lint` still loads the config, and drop the flag once ESLint loads TypeScript configs natively by default.
@@ -26,9 +25,9 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 ## End-to-end tests and baselines
 
-- The baselines in `tests/e2e/__screenshots__` are Windows renders at a device scale factor of 1 (`-win32` in their names), and the visual comparison runs only locally. CI runs Playwright on Linux with `--update-snapshots=all`: every screenshot is written fresh and uploaded as the `e2e-screenshots` artifact, and no visual comparison runs there, so a visual regression never fails CI. The behaviour assertions still run.
+- The baselines in `tests/e2e/__screenshots__` are Linux renders at a device scale factor of 1 (`-linux` in their names), written in Playwright's image (`mcr.microsoft.com/playwright`, the tag of the `@playwright/test` version). `scripts/e2e.sh` runs every Playwright test in that image, locally through Docker and on CI alike, so the comparison runs in both places and a visual regression fails CI. Local runs need Docker.
 - `--update-snapshots` rewrites only images past the comparison threshold. A subtle restyle (a faint band, a ligature) can pass against a stale image; use `--update-snapshots=all` after a visual change, then read every image it wrote.
-- Playwright reuses a demo server already running on the port. A second checkout (a worktree) sets its own port, or it tests the other checkout: `GU_E2E_PORT=5291 npx playwright test`.
+- Playwright reuses a demo server already running on the port. A second checkout (a worktree) sets its own port, or it tests the other checkout: `GU_E2E_PORT=5291 npm run e2e`.
 
 ## Design tokens
 
@@ -38,7 +37,7 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 README images load from the published package through jsDelivr, so each version's npm page shows that version's pictures: `https://cdn.jsdelivr.net/npm/@grafeo-db/ui@<version>/docs/…`. For a release:
 
-1. Copy `tests/e2e/__screenshots__/workbench-{dark,light}-desktop-win32.png` to `docs/workbench-{dark,light}.png` when the workbench look changed.
+1. Copy `tests/e2e/__screenshots__/workbench-{dark,light}-desktop-linux.png` to `docs/workbench-{dark,light}.png` when the workbench look changed.
 2. Set the version in the README's image URLs to the new `package.json` version; `tests/unit/package.test.ts` fails until they match.
 
 ## What goes public
