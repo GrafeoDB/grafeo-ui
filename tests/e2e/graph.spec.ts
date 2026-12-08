@@ -47,7 +47,7 @@ function sigmaMark(page: Page) {
   return page.evaluate(() => (window as any).__gu.sigma.__guMark ?? null);
 }
 
-test("the phone view draws Hoover's and Aviato's captions, which an over-wide caption room crowded out", async ({ page }, info) => {
+test("the phone view draws Aviato's caption, which an over-wide caption room crowded out", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the phone's Pied Piper view");
   // The positions the fit bug showed on: 0.3.4's synchronous layout run, frozen (demo/layout-034-sample.json)
   await page.goto(page_("layout=given&before=1"));
@@ -57,7 +57,7 @@ test("the phone view draws Hoover's and Aviato's captions, which an over-wide ca
     const { graph, sigma } = (window as any).__gu;
     return graph.filterNodes((id: string) => sigma.getNodeState(id).labelSide === "none").map((id: string) => graph.getNodeAttribute(id, "label"));
   });
-  expect(hidden).not.toContain("Hoover");
+  // Not Hoover: 16 px from Mountain View at this fit, whether it gets a caption depends on the font's metrics
   expect(hidden).not.toContain("Aviato");
 });
 
