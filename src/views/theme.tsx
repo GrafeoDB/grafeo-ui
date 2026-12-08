@@ -39,9 +39,13 @@ export function ThemeProvider({
   useEffect(() => {
     if (palettes && !warned && isDev()) {
       warned = true;
-      console.warn("@grafeo-db/ui: ThemeProvider's `palettes` is deprecated and goes in 0.6.0; pass `preset` instead");
+      console.warn(
+        preset
+          ? "@grafeo-db/ui: ThemeProvider's `palettes` is ignored when `preset` is passed; drop `palettes`, which goes in 0.6.0"
+          : "@grafeo-db/ui: ThemeProvider's `palettes` is deprecated and goes in 0.6.0; pass `preset` instead",
+      );
     }
-  }, [palettes]);
+  }, [palettes, preset]);
   // The same object while the palettes are, so the kit resolves the preset once
   const fromPalettes = useMemo(
     () =>
