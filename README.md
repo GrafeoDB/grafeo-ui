@@ -456,6 +456,10 @@ The parts run under a strict policy with these allowances:
 
 </details>
 
+## Develop
+
+`npm test` runs the unit tests and `npm run e2e` the Playwright tests. The Playwright tests run in Playwright's Linux image through Docker (`scripts/e2e.sh`), on a developer's machine as on CI, so every screenshot is checked against baselines written with the same Chromium and fonts; local e2e needs Docker running, as kosmeo-view's does. `npm run e2e:serial -- --update-snapshots=all` rewrites the baselines.
+
 ## Licence
 
 Apache-2.0 for the code. The bundled fonts, Instrument Sans and JetBrains Mono, are under the SIL Open Font License 1.1 (`dist/OFL-instrument-sans.txt`, `dist/OFL-jetbrains-mono.txt`); `dist/THIRD-PARTY.txt` holds the licences of the packages npm installs with this one.
