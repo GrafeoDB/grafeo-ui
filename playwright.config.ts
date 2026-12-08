@@ -16,8 +16,6 @@ export const shared = defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    // The installed Chrome; no browser download
-    channel: "chrome",
     deviceScaleFactor: 1,
     colorScheme: "dark",
   },
@@ -36,7 +34,8 @@ const SERIAL = /[\\/](dimension|graph|graph3d|parts|sample|workbench)\.spec\.ts$
 
 export default defineConfig({
   ...shared,
-  // The baselines are Windows renders; the platform in the name keeps a render from elsewhere from matching them
+  // The baselines are Linux renders in Playwright's image (scripts/e2e.sh); the platform in the name keeps a render from
+  // elsewhere from matching them
   snapshotPathTemplate: "tests/e2e/__screenshots__/{arg}-{platform}{ext}",
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled", caret: "hide" },

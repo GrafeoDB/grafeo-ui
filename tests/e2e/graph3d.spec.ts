@@ -114,7 +114,7 @@ for (const theme of ["dark", "light"] as const) {
 }
 test("without WebGL the view says so", async () => {
   // Its own browser: WebGL is a launch switch, not a context option
-  const browser = await chromium.launch({ channel: "chrome", args: ["--disable-webgl", "--disable-webgl2"] });
+  const browser = await chromium.launch({ args: ["--disable-webgl", "--disable-webgl2"] });
   try {
     const page = await browser.newPage({ colorScheme: "dark" });
     await page.goto(`http://localhost:${PORT}${url("theme=dark")}`);

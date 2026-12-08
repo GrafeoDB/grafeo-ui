@@ -51,8 +51,10 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "typecheck": "tsc -p tsconfig.json",
     "e2e": "npm run e2e:parallel && npm run e2e:serial",
-    "e2e:parallel": "playwright test --project=desktop-parallel --project=phone-parallel --workers=4",
-    "e2e:serial": "playwright test --project=desktop --project=phone --workers=1",
+    "e2e:parallel": "bash scripts/e2e.sh --project=desktop-parallel --project=phone-parallel --workers=4",
+    "e2e:serial": "bash scripts/e2e.sh --project=desktop --project=phone --workers=1",
+    "e2e:desktop": "bash scripts/e2e.sh --project=desktop --workers=1",
+    "e2e:phone": "bash scripts/e2e.sh --project=phone --workers=1",
     "sync-tokens": "node scripts/sync-design-tokens.ts"
   },
   "devEngines": {
