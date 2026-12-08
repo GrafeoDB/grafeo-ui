@@ -14,6 +14,7 @@ Views release: an app gives the graph views its own names, colours and storage k
 - **`relationshipName` takes a caption**: its third parameter names the ends (default `displayName`).
 - **An app keeps the fly help under its own key**: `GraphView3D` and `GraphStage`'s `view3d` take `flyHelpKey`, the `localStorage` key that records the help was seen (default `grafeo-fly-help`).
 - **The views draw without providers**: `GraphView`, `GraphView3D` and `GraphStage` with no `ThemeProvider` or `CategoryProvider` above draw in the dark theme with categories of their own, where they threw ("useTheme needs a ThemeProvider above it").
+- **A timeline filters the graph by date**: `Timeline` takes a `result` and draws a histogram of a date property with a range brush and play; Grafeo's DATE, DATETIME and TIMESTAMP values count as dates from every transport, so `property="auto"` picks them (`grafeoTimeValue` reads one). Pass its `onShownChange` value to `GraphView`'s `shown`, which fades or hides the rest in 2D and 2.5D.
 
 ### Fixed
 

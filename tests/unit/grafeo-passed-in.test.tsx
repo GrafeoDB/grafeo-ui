@@ -46,6 +46,12 @@ describe("what a Grafeo app passes the kit, against the kit's default", () => {
     expect(seen.view3d.flyHelpKey).toBe("my-app-fly-help");
   });
 
+  it("a timeline's shown reaches the kit's 2D view through Grafeo's", () => {
+    const shown = { nodes: new Set(["a"]), outside: "hide" as const };
+    render(<GraphView result={null} shown={shown} />);
+    expect(seen.view.shown).toBe(shown);
+  });
+
   it("the shell's cover and root are the views' own contexts, so a drawer the shell opens moves the kit's camera", () => {
     expect(ShellCoverContext).toBe(ViewCoverContext);
     expect(ShellRootContext).toBe(ViewRootContext);
