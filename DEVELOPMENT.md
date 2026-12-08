@@ -27,7 +27,7 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 - The baselines in `tests/e2e/__screenshots__` are Linux renders at a device scale factor of 1 (`-linux` in their names), written in Playwright's image (`mcr.microsoft.com/playwright`, the tag of the `@playwright/test` version). `scripts/e2e.sh` runs every Playwright test in that image, locally through Docker and on CI alike, so the comparison runs in both places and a visual regression fails CI. Local runs need Docker.
 - `--update-snapshots` rewrites only images past the comparison threshold. A subtle restyle (a faint band, a ligature) can pass against a stale image; use `--update-snapshots=all` after a visual change, then read every image it wrote.
-- Playwright reuses a demo server already running on the port. A second checkout (a worktree) sets its own port, or it tests the other checkout: `GU_E2E_PORT=5291 npm run e2e`.
+- Playwright starts its own demo server inside the container, so a dev server on the host is never reused, and two checkouts (worktrees) run side by side without testing each other's. `GU_E2E_PORT` sets that server's port (5260 by default).
 
 ## Design tokens
 
