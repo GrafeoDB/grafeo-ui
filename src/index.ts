@@ -81,6 +81,8 @@ export type { GraphView3DProps } from "./views/GraphView3D.js";
 export { grafeoTimeValue, Timeline } from "./views/Timeline.js";
 export type { TimelineProps } from "./views/Timeline.js";
 export type { GraphShown } from "kosmeo-view";
+export { findPath, mergeGraph } from "kosmeo-view";
+export type { FindPathAnswer, FindPathRequest, PathLeg, PathStatus } from "kosmeo-view";
 export type { GraphView3DApi } from "kosmeo-view";
 export type { Point3 } from "kosmeo-view";
 export { pca3 } from "kosmeo-view";

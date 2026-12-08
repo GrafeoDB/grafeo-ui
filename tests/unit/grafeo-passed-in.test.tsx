@@ -15,7 +15,7 @@ vi.mock("kosmeo-view", async (original) => {
   return { ...(await original<typeof import("kosmeo-view")>()), GraphView: keep("view"), GraphView3D: keep("view3d"), GraphStage: keep("stage") };
 });
 
-const { CategoryProvider, GraphStage, GraphView, GraphView3D, Inspector, ResultsTable } = await import("../../src/index.js");
+const { CategoryProvider, GraphStage, GraphView, GraphView3D, Inspector, mergeGraph, ResultsTable } = await import("../../src/index.js");
 const { GRAFEO_VIEW_NOTES } = await import("../../src/views/notes.js");
 
 // The kit's own default key (GraphView3D's flyHelpKey), which a Grafeo app never writes
@@ -44,6 +44,24 @@ describe("what a Grafeo app passes the kit, against the kit's default", () => {
     expect((seen.stage.view3d as { flyHelpKey: string }).flyHelpKey).toBe("grafeo-fly-help");
     render(<GraphView3D result={null} flyHelpKey="my-app-fly-help" />);
     expect(seen.view3d.flyHelpKey).toBe("my-app-fly-help");
+  });
+
+  it("onFindPath and directed reach the kit's view, and an answer merges into a query result, rows kept", async () => {
+    const onFindPath = vi.fn(async () => ({ legs: [null] }));
+    render(<GraphView result={null} onFindPath={onFindPath} directed />);
+    expect(seen.view.onFindPath).toBe(onFindPath);
+    expect(seen.view.directed).toBe(true);
+    render(<GraphStage result={null} dimension="2d" onFindPath={onFindPath} directed />);
+    expect(seen.stage.onFindPath).toBe(onFindPath);
+    expect(seen.stage.directed).toBe(true);
+    // An app merges a leg the database found into its result: the new nodes and edges join, the table's rows stay
+    const result = sampleResult();
+    const leg = { nodes: [result.nodes[0], { id: "far", labels: ["Person"], properties: {} }], edges: [{ id: "far-edge", type: "KNOWS", source: result.nodes[0].id, target: "far", properties: {} }] };
+    const merged = mergeGraph({ ...result, rows: [["kept"]] }, leg);
+    expect(merged.rows).toEqual([["kept"]]);
+    expect(merged.nodes.slice(-1)[0].id).toBe("far");
+    expect(merged.nodes).toHaveLength(result.nodes.length + 1);
+    expect(merged.edges).toHaveLength(result.edges.length + 1);
   });
 
   it("a timeline's shown reaches the kit's 2D view through Grafeo's", () => {

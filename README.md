@@ -223,6 +223,12 @@ Selection and highlight:
 - `onSelectMany` adds Shift+click and box select; `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
 - With classic in 2D and 2.5D, the graph follows a dragged node: the nodes up to 3 hops away move with it. A dropped node stays pinned until `unpin(id)`.
 
+Paths and time:
+
+- Nodes selected one by one (a click, then Shift+click; `onSelectMany` is needed) light the shortest path through them in the loaded graph, leg by leg, with the hops in the note. `directed` follows relationships from source to target only.
+- `onFindPath(request)` adds "Find in the database" to the path's note. The app queries each leg (`request.ids` in order, `request.directed`, aborted through `request.signal`), merges what it found into its result with `mergeGraph(result, found)`, and resolves with `{ legs }`: a leg's nodes and edges, or null where the database has no path. The view sends no query itself.
+- `Timeline` over the same `result` draws a histogram of a date property with a range and play; Grafeo's DATE and DATETIME values count as dates from every transport. Pass its `onShownChange` value to `shown`, which fades the rest (`outside: "hide"` hides it), in 2D and 2.5D.
+
 Keyboard:
 
 - Tab reaches the canvas; the arrow keys move a cursor between nodes (Home and End: first and last); R and Shift+R step through the node's relationships.
