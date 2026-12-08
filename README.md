@@ -416,27 +416,27 @@ Without one, copy the files from `node_modules/@grafeo-db/ui/dist/brand/` next t
 
 ## Bundling and CSP
 
-The layouts run in Web Workers that ship as files beside `index.js`, with kosmeo's `kosmeo_bg.wasm`, loaded through `new URL("…", import.meta.url)`. Vite, webpack 5 and Rspack emit them. A production build needs nothing more.
+The graph views come from [kosmeo-view](https://www.npmjs.com/package/kosmeo-view), which npm installs with this package. Their layouts run in Web Workers that ship as files beside kosmeo-view's `index.js`, with kosmeo's `kosmeo_bg.wasm`, loaded through `new URL("…", import.meta.url)`. Vite, webpack 5 and Rspack emit them. A production build needs nothing more.
 
 `style.css` opens with `@import "kosmeo-view/style.css"`: the app's bundler (Vite, webpack, esbuild) resolves it to the stylesheet of the kosmeo-view the app installed, and Grafeo's rules and tokens follow it, so Grafeo's colours win. A page without a bundler links `kosmeo-view/dist/style.css` before `style.css`.
 
 <details>
 <summary><strong>Vite's dev server</strong></summary>
 
-Leave the package out of pre-bundling and pre-bundle the CommonJS packages it uses; without this, a layout on the dev server runs on the main thread:
+Leave this package and kosmeo-view out of pre-bundling and pre-bundle the CommonJS packages kosmeo-view uses; without this, a layout on the dev server runs on the main thread:
 
 ```ts
 // vite.config.ts
 export default defineConfig({
   optimizeDeps: {
-    exclude: ["@grafeo-db/ui"],
+    exclude: ["@grafeo-db/ui", "kosmeo-view"],
     include: [
-      "@grafeo-db/ui > graphology",
-      "@grafeo-db/ui > sigma",
-      "@grafeo-db/ui > sigma/rendering",
-      "@grafeo-db/ui > @sigma/node-border",
-      "@grafeo-db/ui > graphology-layout/circular.js",
-      "@grafeo-db/ui > graphology-layout/random.js",
+      "@grafeo-db/ui > kosmeo-view > graphology",
+      "@grafeo-db/ui > kosmeo-view > sigma",
+      "@grafeo-db/ui > kosmeo-view > sigma/rendering",
+      "@grafeo-db/ui > kosmeo-view > @sigma/node-border",
+      "@grafeo-db/ui > kosmeo-view > graphology-layout/circular.js",
+      "@grafeo-db/ui > kosmeo-view > graphology-layout/random.js",
     ],
   },
 });
@@ -450,7 +450,7 @@ export default defineConfig({
 The parts run under a strict policy with these allowances:
 
 - `font-src 'self'`: the fonts ship as `woff2` files next to `style.css`.
-- `worker-src 'self'`: the layout workers. A page that refuses them gets the same layout on the main thread, in slices of 6 ms.
+- `worker-src 'self'`: kosmeo-view's layout workers. A page that refuses them gets the same layout on the main thread, in slices of 6 ms.
 - `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'` in the worker's own policy, when a server sends one policy on every response; without them kosmeo runs its JavaScript build, about half as fast. A policy sent only with the page leaves the worker free.
 - `style-src 'self' 'unsafe-inline'`: CodeMirror and UI SDK add a `<style>` element. With split directives that is `style-src-elem`; `style-src-attr` can stay `'none'` unless the markup is server-rendered.
 

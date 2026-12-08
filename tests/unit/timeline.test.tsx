@@ -52,6 +52,17 @@ describe("Timeline", () => {
     expect([...shown.nodes].sort()).toEqual(result.nodes.map((n) => n.id).sort());
   });
 
+  it("reads a copy: the result the table, inspector and views show keeps Grafeo's own values", () => {
+    const before = result.nodes.map((n) => ({ node: n, properties: n.properties, published: n.properties.published }));
+    render(<Timeline result={result} />);
+    result.nodes.forEach((n, i) => {
+      expect(n).toBe(before[i].node);
+      expect(n.properties).toBe(before[i].properties);
+      expect(n.properties.published).toBe(before[i].published);
+    });
+    expect(result.nodes[1].properties.published).toEqual({ $date: "2020-06-01" });
+  });
+
   it("with no result, says nothing is dated", () => {
     render(<Timeline result={null} />);
     expect(screen.getByText(/No date property/)).toBeTruthy();
