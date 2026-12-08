@@ -74,7 +74,7 @@
     "@lezer/highlight": "^1.2.5",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
-    "kosmeo-view": "file:../packs/kosmeo-view-0.3.1.tgz"
+    "kosmeo-view": "^0.3.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
