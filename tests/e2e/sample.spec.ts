@@ -80,6 +80,51 @@ test.describe("the sample framed as the home page's SVG", () => {
   }
 
 
+  // The Playground's arrival: the view mounts with layout "given", the box and no result, and the positioned nodes come
+  // in a later render. Its fit must wait for Sigma to frame them, or the box is measured through the last graph's scale
+  for (const [width, height] of [[1440, 900], [1192, 732], [390, 844]] as const) {
+    test(`at ${width} by ${height}, the sample given after mount draws every node apart, inside the stage and clear of the legend`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/?part=sample&arrive&theme=dark");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await page.waitForFunction(() => !!(window as any).__gu?.arrive);
+      await page.evaluate(() => {
+        // A page busy enough to draw late, as the Playground's start-up is: every frame comes 100 ms after it is asked
+        // for, so the view's fit runs before Sigma has framed the nodes, whatever the machine's speed
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (draw) => window.setTimeout(() => raf(draw), 100);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (window as any).__gu.arrive();
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await page.waitForFunction(() => (window as any).__gu?.graph?.order === 34);
+      await settled(page);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await page.evaluate(() => (window as any).__gu.settled());
+      const { stage, legend, camera, at } = await page.evaluate(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { graph, sigma } = (window as any).__gu;
+        const rect = document.querySelector(".gu-graph-stage")!.getBoundingClientRect();
+        const l = document.querySelector(".gu-graph .gu-legend")!.getBoundingClientRect();
+        return {
+          stage: { width: rect.width, height: rect.height },
+          legend: { left: l.left - rect.left, top: l.top - rect.top, right: l.right - rect.left, bottom: l.bottom - rect.top },
+          camera: sigma.getCamera().getState(),
+          at: (graph.nodes() as string[]).map((id) => ({ id, ...sigma.graphToViewport(graph.getNodeAttributes(id)) })),
+        };
+      });
+      expect(new Set(at.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`)).size, JSON.stringify(camera)).toBe(34);
+      for (const p of at) {
+        expect(p.x, p.id).toBeGreaterThanOrEqual(0);
+        expect(p.x, p.id).toBeLessThanOrEqual(stage.width);
+        expect(p.y, p.id).toBeGreaterThanOrEqual(0);
+        expect(p.y, p.id).toBeLessThanOrEqual(stage.height);
+        const under = p.x >= legend.left && p.x <= legend.right && p.y >= legend.top && p.y <= legend.bottom;
+        expect(under, `${p.id} under the legend`).toBe(false);
+      }
+    });
+  }
+
   test("panned, then a result with a new node: the swap completes and draws it", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

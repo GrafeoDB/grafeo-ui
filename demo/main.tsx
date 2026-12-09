@@ -62,7 +62,9 @@ import "./demo.css";
 // ?part=sample              the home page's sample in the home look: given positions in its view box, shapes, sans
 //                          captions, a surface stage, KNOWS in the input grey and no arrowheads; &match=knows lights
 //                          what "Who Richard knows" matched, in the spark tone. The style popover offers Shape here;
-//                          window.__gu.insert(id) shows the sample with one more node, as after an INSERT
+//                          window.__gu.insert(id) shows the sample with one more node, as after an INSERT; &arrive
+//                          mounts the view with no result, as the Playground's arrival does, until window.__gu.arrive()
+//                          gives it the sample
 //   &layout=NAME           circular, random, given or a kosmeo preset instead of classic; &gen=gnm with &nodes=N
 //                          lays out kosmeo's uniform random test family; &project=0|1 and &pushcap=N set kosmeo's push
 //                          apart after a run (default: kosmeo's own); window.__gu.expand(id, n) adds n new
@@ -82,6 +84,7 @@ declare global {
       rerun?(): void;
       run?(): void;
       show?(answer: "one" | "star" | "sample"): void;
+      arrive?(): void;
       expand?(id: string, count?: number): void;
       edit?(id: string): void;
       insert?(id: string): void;
@@ -459,12 +462,14 @@ const KNOWS_MATCH: GraphMatch = {
 };
 
 function SamplePart() {
-  const [result, setResult] = useState(() => homeSample());
+  // &arrive: mounted with no result, as the Playground's arrival is, then given the sample by __gu.arrive()
+  const [result, setResult] = useState(() => (params.has("arrive") ? null : homeSample()));
   useEffect(() => {
     window.__gu = {
       ...window.__gu,
+      arrive: () => setResult(homeSample()),
       insert: (id) =>
-        setResult((r) => ({ ...r, nodes: [...r.nodes, { id, labels: ["Person"], properties: { name: id }, position: { x: 310, y: 200 } }] })),
+        setResult((r) => r && ({ ...r, nodes: [...r.nodes, { id, labels: ["Person"], properties: { name: id }, position: { x: 310, y: 200 } }] })),
     };
   }, []);
   return (
