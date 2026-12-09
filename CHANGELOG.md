@@ -11,6 +11,10 @@ Sample release: the sample graph fills its frame and stays readable on a phone. 
 - **The sample fills its frame**: `samplePositions` reaches every edge of the 620 by 400 view box inside its padding, where the drawing stopped at y 286 of 364 and left an empty band below it.
 - **The sample reads on a phone**: at a 390 px phone's scale no two captions overlap and none runs past the view box's right edge, as Mountain View did. On desktop the drawing has 29 crossings and 2 captions behind a line.
 
+### Dependencies
+
+- **kosmeo-view 0.3.2** (requires `^0.3.2`): with `viewBox`, `GraphView` fits the box, keeping its aspect, into the room the legend and the view's tools leave clear, so a sample that fills its frame is not drawn under them.
+
 ## [0.5.0] - 2026-12-08
 
 Views release: the graph views now come from kosmeo-view 0.3.1, and an app gives them its own names, colours and storage keys. Every export works as in 0.4.1, except that `onSelectMany` gets a second argument and a selection or hover no longer dims a lit `match`; `ThemeProvider`'s `palettes` is deprecated in favour of `preset`, and the views' workers and `kosmeo_bg.wasm` now ship in kosmeo-view's folder, which a strict CSP or a Vite dev-server config may need to allow. The light theme's `status-warn` text and the `status-ok` and `status-warn` dots stay below their contrast targets, a known issue fixed in a patch.
