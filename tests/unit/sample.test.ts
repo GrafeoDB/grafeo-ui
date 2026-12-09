@@ -53,6 +53,14 @@ describe("the sample graph", () => {
     expect(await computeLayout({ nodes: [], edges: [] })).toEqual({});
   });
 
+  it("the generator places a single node inside the view box, where its extent is zero", async () => {
+    const at = await computeLayout({ nodes: [{ key: "solo", label: "Person", name: "Solo" }], edges: [] });
+    expect(at.solo.x).toBeGreaterThanOrEqual(SAMPLE_VIEW.pad);
+    expect(at.solo.x).toBeLessThanOrEqual(SAMPLE_VIEW.width - SAMPLE_VIEW.padRight);
+    expect(at.solo.y).toBeGreaterThanOrEqual(SAMPLE_VIEW.pad);
+    expect(at.solo.y).toBeLessThanOrEqual(SAMPLE_VIEW.height - SAMPLE_VIEW.pad);
+  });
+
   it("the places keep the graph readable: no captions on top of each other, nodes apart, few crossings, short lines", () => {
     const m = measureLayout(sampleGraph, samplePositions.positions);
     expect(m.clashes).toBe(0);

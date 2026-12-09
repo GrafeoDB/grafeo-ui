@@ -45,8 +45,9 @@ export async function computeLayout(graph: SampleGraph, seed = SEED): Promise<Re
   const xs = graph.nodes.map((n) => p[n.key].x);
   const ys = graph.nodes.map((n) => p[n.key].y);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  // One scale for both axes, centred on the shorter: the anneal's fill term then grows it to the frame
-  const scale = Math.min(innerW / (maxX - minX), innerH / (maxY - minY));
+  // One scale for both axes, centred on the shorter: the anneal's fill term then grows it to the frame. An axis with
+  // no extent (one node, or all in a row) is centred, not divided by zero
+  const scale = Math.min(innerW / (maxX - minX || 1), innerH / (maxY - minY || 1));
   const [left, top] = [pad + (innerW - (maxX - minX) * scale) / 2, pad + (innerH - (maxY - minY) * scale) / 2];
   const out: Record<string, Point> = {};
   for (const n of graph.nodes) {
