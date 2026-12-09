@@ -2,9 +2,9 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
-## [0.5.1] - Unreleased
+## [0.5.1] - 2026-12-09
 
-Sample release: the sample graph fills its frame and stays readable on a phone. Only `samplePositions` changes; a page that draws the sample shows it larger, and a screenshot test of it needs new baselines.
+Sample release: the sample graph fills its frame and stays readable on a phone. No API changes, but `samplePositions` holds new places: a page that draws the sample shows it larger, and with kosmeo-view 0.3.2 graph views place some captions on another side of their node, so screenshot tests of a graph view need new baselines.
 
 ### Fixed
 
@@ -13,7 +13,7 @@ Sample release: the sample graph fills its frame and stays readable on a phone. 
 
 ### Dependencies
 
-- **kosmeo-view 0.3.2** (requires `^0.3.2`): with `viewBox`, `GraphView` fits the box, keeping its aspect, into the room the legend and the view's tools leave clear, so a sample that fills its frame is not drawn under them.
+- **kosmeo-view 0.3.2** (requires `^0.3.2`): with `viewBox`, `GraphView` fits the box, keeping its aspect, into the room the legend and the view's tools leave clear, so a sample that fills its frame is not drawn under them. Captions in views of up to 300 nodes take a side of their node that no edge crosses.
 
 ## [0.5.0] - 2026-12-08
 
