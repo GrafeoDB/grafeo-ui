@@ -82,6 +82,7 @@ declare global {
       rerun?(): void;
       run?(): void;
       show?(answer: "one" | "star" | "sample"): void;
+      arrive?(): void;
       expand?(id: string, count?: number): void;
       edit?(id: string): void;
       insert?(id: string): void;
@@ -459,12 +460,14 @@ const KNOWS_MATCH: GraphMatch = {
 };
 
 function SamplePart() {
-  const [result, setResult] = useState(() => homeSample());
+  // &arrive: mounted with no result, as the Playground's arrival is, then given the sample by __gu.arrive()
+  const [result, setResult] = useState(() => (params.has("arrive") ? null : homeSample()));
   useEffect(() => {
     window.__gu = {
       ...window.__gu,
+      arrive: () => setResult(homeSample()),
       insert: (id) =>
-        setResult((r) => ({ ...r, nodes: [...r.nodes, { id, labels: ["Person"], properties: { name: id }, position: { x: 310, y: 200 } }] })),
+        setResult((r) => r && ({ ...r, nodes: [...r.nodes, { id, labels: ["Person"], properties: { name: id }, position: { x: 310, y: 200 } }] })),
     };
   }, []);
   return (
