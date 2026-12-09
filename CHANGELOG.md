@@ -9,7 +9,7 @@ Sample release: the sample graph fills its frame and stays readable on a phone. 
 ### Fixed
 
 - **The sample fills its frame**: `samplePositions` reaches every edge of the 620 by 400 view box inside its padding, where the drawing stopped at y 286 of 364 and left an empty band below it.
-- **The sample reads on a phone**: at a 390 px phone's scale no two captions overlap and none runs past the view box's right edge, as Mountain View did. On desktop the drawing has 29 crossings and 2 captions behind a line.
+- **The sample reads on a phone**: at a 390 px phone's scale no two captions overlap, where 0.5.0's places had 41 overlaps, and none runs past the view box's right edge. On desktop the drawing has 29 crossings and 2 captions behind a line.
 
 ### Dependencies
 
