@@ -19,26 +19,55 @@ test.describe("the sample framed as the home page's SVG", () => {
 
   // The home widget's stage (about 657 by 424), wide, landscape narrower than the box, portrait and phone
   for (const [width, height] of [[657, 468], [1440, 900], [1000, 760], [700, 1000], [390, 844]] as const) {
-    test(`at ${width} by ${height}, every node sits where an SVG with the view box puts it, within 1 px, at its radius in box units`, async ({ page }) => {
+    test(`at ${width} by ${height}, every node sits where an SVG with the view box puts it, clear of the legend and the tools, within 1 px, at its radius in box units`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/?part=sample&theme=dark");
       await settled(page);
-      const { stage, nodes } = await page.evaluate(() => {
+      const { stage, floats, nodes } = await page.evaluate(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { graph, sigma } = (window as any).__gu;
         const rect = document.querySelector(".gu-graph-stage")!.getBoundingClientRect();
         return {
           stage: { width: rect.width, height: rect.height },
+          floats: [...document.querySelectorAll(".gu-graph .gu-legend, .gu-graph .gu-graph-tools")]
+            .map((e) => e.getBoundingClientRect())
+            .filter((r) => r.width > 0)
+            .map((r) => ({ left: r.left - rect.left, top: r.top - rect.top, right: r.right - rect.left, bottom: r.bottom - rect.top })),
           nodes: (graph.nodes() as string[]).map((id) => {
             const { x, y } = graph.getNodeAttributes(id);
             return { id, box: { x, y: -y }, at: sigma.graphToViewport({ x, y }), r: sigma.scaleSize(sigma.getNodeDisplayData(id).size) };
           }),
         };
       });
+      type Rect = { left: number; top: number; right: number; bottom: number };
+      const clear = (b: Rect) => floats.every((f) => b.right <= f.left + 1 || b.left >= f.right - 1 || b.bottom <= f.top + 1 || b.top >= f.bottom - 1);
       // An SVG's "meet": one scale, the box centred in the stage
-      const s = Math.min(stage.width / 620, stage.height / 400);
-      const ox = (stage.width - 620 * s) / 2;
-      const oy = (stage.height - 400 * s) / 2;
+      const meet = Math.min(stage.width / 620, stage.height / 400);
+      const centred = { left: (stage.width - 620 * meet) / 2, top: (stage.height - 400 * meet) / 2 };
+      // The drawn box, from the nodes furthest apart on each axis: one scale, so nothing is stretched
+      const along = (axis: "x" | "y") => {
+        const sorted = [...nodes].sort((a, b) => a.box[axis] - b.box[axis]);
+        const [lo, hi] = [sorted[0], sorted.at(-1)!];
+        return (hi.at[axis] - lo.at[axis]) / (hi.box[axis] - lo.box[axis]);
+      };
+      const s = along("x");
+      expect(along("y") / s).toBeCloseTo(1, 2);
+      const ox = nodes[0].at.x - nodes[0].box.x * s;
+      const oy = nodes[0].at.y - nodes[0].box.y * s;
+      const drawn = { left: ox, top: oy, right: ox + 620 * s, bottom: oy + 400 * s };
+      // The whole box shows, inside the stage and clear of the floats, no larger than "meet"; a box "meet" already
+      // leaves clear is framed as the SVG frames it
+      expect(drawn.left).toBeGreaterThanOrEqual(-1);
+      expect(drawn.top).toBeGreaterThanOrEqual(-1);
+      expect(drawn.right).toBeLessThanOrEqual(stage.width + 1);
+      expect(drawn.bottom).toBeLessThanOrEqual(stage.height + 1);
+      expect(clear(drawn), JSON.stringify({ drawn, floats })).toBe(true);
+      expect(s).toBeLessThanOrEqual(meet + 1e-6);
+      if (clear({ ...centred, right: centred.left + 620 * meet, bottom: centred.top + 400 * meet })) {
+        expect(s).toBeCloseTo(meet, 3);
+        expect(Math.abs(ox - centred.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(oy - centred.top)).toBeLessThanOrEqual(1);
+      }
       for (const n of nodes) {
         expect(Math.abs(n.at.x - (ox + n.box.x * s)), n.id).toBeLessThanOrEqual(1);
         expect(Math.abs(n.at.y - (oy + n.box.y * s)), n.id).toBeLessThanOrEqual(1);
@@ -85,8 +114,8 @@ test.describe("the sample framed as the home page's SVG", () => {
   });
 
   test("framed, relationships and rings are the home page's strokes in box units: twice as wide at a box scale of 2", async ({ page }) => {
-    // 1240 px wide against the box's 620: 2 px a unit
-    await page.setViewportSize({ width: 1240, height: 1000 });
+    // 1240 px wide against the box's 620: 2 px a unit, the stage tall enough that the box clears the legend and the tools
+    await page.setViewportSize({ width: 1240, height: 1300 });
     const widths = async (query: string) => {
       await page.goto(`/?part=sample&theme=dark${query}`);
       await settled(page);
@@ -113,7 +142,7 @@ test.describe("the sample framed as the home page's SVG", () => {
   });
 
   test("framed, a ring is centred on the node's edge as the home page's stroke is: outer edge r + 0.75 units at a box scale of 2", async ({ page }) => {
-    await page.setViewportSize({ width: 1240, height: 1000 });
+    await page.setViewportSize({ width: 1240, height: 1300 });
     await page.goto("/?part=sample&theme=dark");
     await settled(page);
     const monica = await page.evaluate(() => {

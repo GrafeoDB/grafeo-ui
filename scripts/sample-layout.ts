@@ -1,6 +1,7 @@
 // Computes the sample graph's positions once, as a build step, so the graph shows before any engine loads. kosmeo's
-// classic preset lays it out (seeded), then an anneal against measureLayout nudges it: the same graph and kosmeo
-// always give the same positions.
+// classic preset lays it out (seeded) at the view box's aspect, fitted without stretching, then an anneal against
+// measureLayout nudges it, keeping the frame filled and the phone's drawing clear: the same graph and kosmeo always
+// give the same positions.
 //   node scripts/sample-layout.ts      writes src/sample/positions.ts
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -15,8 +16,8 @@ type Point = { x: number; y: number };
 /** The home page's radius per label (sampleStyles), and a caption's box as measureLayout reckons it. */
 const RADIUS = { Person: 6, Company: 8, City: 8, AI: 7 } as const;
 const EDGE_LENGTH = 60;
-/** The kosmeo seed that scored best of 1 to 8 on measureLayout's weights within the sample test's bounds. */
-const SEED = 6;
+/** The kosmeo seed that met the sample test's bounds, the phone's included, with the fewest captions hidden of those tried. */
+const SEED = 3;
 
 export async function computeLayout(graph: SampleGraph, seed = SEED): Promise<Record<string, Point>> {
   if (graph.nodes.length === 0) return {};
@@ -28,7 +29,12 @@ export async function computeLayout(graph: SampleGraph, seed = SEED): Promise<Re
   options.edgeLength = EDGE_LENGTH;
   options.size = Float32Array.from(graph.nodes, (n) => RADIUS[n.label]);
   options.captions = Float32Array.from(graph.nodes.flatMap((n) => [12 + n.name.length * 6, 12]));
-  const run = new Layout(graph.nodes.length, Uint32Array.from(graph.edges.flatMap((e) => [index.get(e.source)!, index.get(e.target)!])), options);
+  const { width, height, pad, padRight } = SAMPLE_VIEW;
+  const [innerW, innerH] = [width - pad - padRight, height - 2 * pad];
+  // Laid out for the frame the nodes fill, so the drawing has its aspect and the fit below needs no stretch
+  options.frameWidth = innerW;
+  options.frameHeight = innerH;
+  const run =new Layout(graph.nodes.length, Uint32Array.from(graph.edges.flatMap((e) => [index.get(e.source)!, index.get(e.target)!])), options);
   options.free();
   while (!run.step(1_000_000));
   const result = run.result();
@@ -39,19 +45,41 @@ export async function computeLayout(graph: SampleGraph, seed = SEED): Promise<Re
   const xs = graph.nodes.map((n) => p[n.key].x);
   const ys = graph.nodes.map((n) => p[n.key].y);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const { width, height, pad, padRight } = SAMPLE_VIEW;
+  // One scale for both axes, centred on the shorter: the anneal's fill term then grows it to the frame. An axis with
+  // no extent (one node, or all in a row) is centred, not divided by zero
+  const scale = Math.min(innerW / (maxX - minX || 1), innerH / (maxY - minY || 1));
+  const [left, top] = [pad + (innerW - (maxX - minX) * scale) / 2, pad + (innerH - (maxY - minY) * scale) / 2];
   const out: Record<string, Point> = {};
   for (const n of graph.nodes) {
     out[n.key] = {
-      x: Math.round((pad + ((p[n.key].x - minX) / (maxX - minX)) * (width - pad - padRight)) * 10) / 10,
-      y: Math.round((pad + ((p[n.key].y - minY) / (maxY - minY)) * (height - 2 * pad)) * 10) / 10,
+      x: Math.round((left + (p[n.key].x - minX) * scale) * 10) / 10,
+      y: Math.round((top + (p[n.key].y - minY) * scale) * 10) / 10,
     };
   }
   return untangle(graph, out);
 }
 
-/** How the places are scored: the lower the better. Each term is something the sample's drawing avoids. */
-const WEIGHTS = { crossings: 3, clashes: 10, hidden: 5, close: 10, overlap: 8, length: 1 / 40 };
+/**
+ * How the places are scored: the lower the better. Each term is something the sample's drawing avoids. `fill` is per
+ * unit the drawing falls short of the frame on each axis; `phoneClash` is per caption measurePhone finds on top of
+ * another or past the edge (a higher price cost more crossings and hid more captions on the phone); `phone` weighs its
+ * hidden stretches against the desktop drawing's.
+ */
+const WEIGHTS = { crossings: 3, clashes: 10, hidden: 5, close: 10, overlap: 8, length: 1 / 40, fill: 0.5, phone: 0.3, phoneClash: 3 };
+
+/** A 390 px phone draws the view box at about 0.6 of its desktop size, while captions keep theirs. */
+export const PHONE_SCALE = 0.6;
+
+/**
+ * The phone's drawing, measured as measureLayout measures the desktop's: the places scaled by PHONE_SCALE against
+ * captions of the same size, and the captions whose right end runs past the view box there. Exported for the tests.
+ */
+export function measurePhone(graph: SampleGraph, at: Record<string, Point>) {
+  const scaled = Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x * PHONE_SCALE, y: p.y * PHONE_SCALE }]));
+  const { clashes, hidden } = measureLayout(graph, scaled);
+  const past = graph.nodes.filter((n) => scaled[n.key].x + 12 + n.name.length * 6 > SAMPLE_VIEW.width * PHONE_SCALE).length;
+  return { clashes, hidden, past };
+}
 
 /**
  * Measures a layout: relationships crossing; captions on top of each other or of a node; a relationship running behind
@@ -126,8 +154,13 @@ function untangle(graph: SampleGraph, start: Record<string, Point>): Record<stri
   const keys = graph.nodes.map((n) => n.key);
   const score = (at: Record<string, Point>) => {
     const m = measureLayout(graph, at);
+    const phone = measurePhone(graph, at);
+    const xs = keys.map((k) => at[k].x);
+    const ys = keys.map((k) => at[k].y);
+    const short = (width - pad - padRight - (Math.max(...xs) - Math.min(...xs))) + (height - 2 * pad - (Math.max(...ys) - Math.min(...ys)));
     return WEIGHTS.crossings * m.crossings + WEIGHTS.clashes * m.clashes + WEIGHTS.hidden * m.hidden
-      + WEIGHTS.close * m.close + WEIGHTS.overlap * m.overlap + WEIGHTS.length * m.length;
+      + WEIGHTS.close * m.close + WEIGHTS.overlap * m.overlap + WEIGHTS.length * m.length + WEIGHTS.fill * short
+      + WEIGHTS.phoneClash * (phone.clashes + phone.past) + WEIGHTS.phone * WEIGHTS.hidden * phone.hidden;
   };
   let seed = 7;
   const rnd = () => {

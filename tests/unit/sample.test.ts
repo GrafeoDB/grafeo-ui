@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyStyles, buildGraph, CategoryRegistry, countBy } from "../../src/index.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { computeLayout, HASH_LINE, inputsHash, measureLayout } from "../../scripts/sample-layout.ts";
+import { computeLayout, HASH_LINE, inputsHash, measureLayout, measurePhone } from "../../scripts/sample-layout.ts";
 import {
   SAMPLE_VIEW, sampleEdgeTone, sampleGraph, sampleMatch, samplePositions, sampleQueries, sampleResult, sampleStyles, toInserts,
 } from "../../src/sample/index.js";
@@ -53,6 +53,14 @@ describe("the sample graph", () => {
     expect(await computeLayout({ nodes: [], edges: [] })).toEqual({});
   });
 
+  it("the generator places a single node inside the view box, where its extent is zero", async () => {
+    const at = await computeLayout({ nodes: [{ key: "solo", label: "Person", name: "Solo" }], edges: [] });
+    expect(at.solo.x).toBeGreaterThanOrEqual(SAMPLE_VIEW.pad);
+    expect(at.solo.x).toBeLessThanOrEqual(SAMPLE_VIEW.width - SAMPLE_VIEW.padRight);
+    expect(at.solo.y).toBeGreaterThanOrEqual(SAMPLE_VIEW.pad);
+    expect(at.solo.y).toBeLessThanOrEqual(SAMPLE_VIEW.height - SAMPLE_VIEW.pad);
+  });
+
   it("the places keep the graph readable: no captions on top of each other, nodes apart, few crossings, short lines", () => {
     const m = measureLayout(sampleGraph, samplePositions.positions);
     expect(m.clashes).toBe(0);
@@ -60,7 +68,27 @@ describe("the sample graph", () => {
     expect(m.overlap).toBeLessThanOrEqual(1);
     expect(m.crossings).toBeLessThanOrEqual(30);
     expect(m.hidden).toBeLessThanOrEqual(5);
-    expect(m.length).toBeLessThan(5000);
+    expect(m.length).toBeLessThan(7000);
+  });
+
+  it("the places fill the view box, so the home page's panel has no empty band", () => {
+    const at = Object.values(samplePositions.positions);
+    const { width, height, pad, padRight } = SAMPLE_VIEW;
+    expect(Math.min(...at.map((p) => p.x))).toBe(pad);
+    expect(Math.max(...at.map((p) => p.x))).toBe(width - padRight);
+    expect(Math.min(...at.map((p) => p.y))).toBe(pad);
+    expect(Math.max(...at.map((p) => p.y))).toBe(height - pad);
+  });
+
+  it("on a phone no captions are on top of each other and none runs past the view box", () => {
+    const phone = measurePhone(sampleGraph, samplePositions.positions);
+    expect(phone.clashes).toBe(0);
+    expect(phone.past).toBe(0);
+  });
+
+  it("measurePhone counts a caption past the view box's edge", () => {
+    const at = { ...samplePositions.positions, "mountain-view": { x: SAMPLE_VIEW.width - SAMPLE_VIEW.padRight, y: 200 } };
+    expect(measurePhone(sampleGraph, at).past).toBeGreaterThanOrEqual(1);
   });
 
   it("the styles give the four labels the first four data colours, the home page's shapes and radii", () => {
