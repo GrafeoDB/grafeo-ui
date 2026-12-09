@@ -2,6 +2,18 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.5.2] - 2026-12-09
+
+Patch release: a `GraphView` given its nodes after it mounts frames them again. Apps on 0.5.1 that show a `viewBox` graph after a start-up, as the Playground does, should upgrade.
+
+### Fixed
+
+- **A `viewBox` graph given after mount is framed**: with `layout="given"` and a `viewBox`, nodes that arrive after the view mounts are drawn at their places, where 0.5.1 drew them all at one point when the fit ran before the first frame.
+
+### Dependencies
+
+- **kosmeo-view 0.3.3** (requires `^0.3.3`): its `viewBox` fit reads the graph only after it is framed.
+
 ## [0.5.1] - 2026-12-09
 
 Sample release: the sample graph fills its frame and stays readable on a phone. No API changes, but `samplePositions` holds new places: a page that draws the sample shows it larger, and with kosmeo-view 0.3.2 graph views place some captions on another side of their node, so screenshot tests of a graph view need new baselines.
