@@ -62,7 +62,9 @@ import "./demo.css";
 // ?part=sample              the home page's sample in the home look: given positions in its view box, shapes, sans
 //                          captions, a surface stage, KNOWS in the input grey and no arrowheads; &match=knows lights
 //                          what "Who Richard knows" matched, in the spark tone. The style popover offers Shape here;
-//                          window.__gu.insert(id) shows the sample with one more node, as after an INSERT
+//                          window.__gu.insert(id) shows the sample with one more node, as after an INSERT; &arrive
+//                          mounts the view with no result, as the Playground's arrival does, until window.__gu.arrive()
+//                          gives it the sample
 //   &layout=NAME           circular, random, given or a kosmeo preset instead of classic; &gen=gnm with &nodes=N
 //                          lays out kosmeo's uniform random test family; &project=0|1 and &pushcap=N set kosmeo's push
 //                          apart after a run (default: kosmeo's own); window.__gu.expand(id, n) adds n new
