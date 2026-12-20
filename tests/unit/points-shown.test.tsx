@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  DataTable, ResultsTable, toCsv, toJson, type QueryResult,
+  CategoryProvider, DataTable, Inspector, NodeDetailsCard, ResultsTable, ThemeProvider, toCsv, toJson, type QueryResult,
 } from "../../src/index.js";
 
 afterEach(cleanup);
@@ -52,5 +52,38 @@ describe("a point in a DataTable", () => {
     const cell = screen.getByRole("cell");
     expect(cell).toHaveTextContent(text);
     expect(within(cell).getByTitle(text)).toBeInTheDocument();
+  });
+});
+
+describe("a point in the inspector", () => {
+  const inspect = (properties: Record<string, unknown>) =>
+    render(
+      <ThemeProvider>
+        <CategoryProvider>
+          <Inspector result={{ columns: [], rows: [], nodes: [{ id: "a", labels: ["Place"], properties: { name: "Here", ...properties } }], edges: [] }} selectedId="a" onSelect={() => {}} />
+        </CategoryProvider>
+      </ThemeProvider>,
+    );
+
+  it.each(POINTS)("shows $crs as its text", ({ tag, text }) => {
+    inspect({ location: tag });
+    expect(screen.getByText("location")).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("a map shaped like a point keeps its JSON", () => {
+    inspect({ location: { $point: { longitude: 4.9, latitude: 95 } } });
+    expect(screen.getByText('{"$point":{"longitude":4.9,"latitude":95}}')).toBeInTheDocument();
+  });
+});
+
+describe("a point on the kit's details card, through the root", () => {
+  it("shows as the kit writes it", () => {
+    render(
+      <CategoryProvider>
+        <NodeDetailsCard name="Amsterdam" labels={["City"]} properties={{ name: "Amsterdam", location: POINTS[0].tag }} anchor={{ x: 200, y: 120 }} sheet={false} onClose={() => {}} />
+      </CategoryProvider>,
+    );
+    expect(within(screen.getByRole("dialog")).getByText("52.3676, 4.9041")).toBeInTheDocument();
   });
 });
