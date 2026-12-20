@@ -1,6 +1,7 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { HideChoice } from "kosmeo-view";
+import { isEditableTarget, useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
 import { markCut } from "../page/cut.js";
 import type { EditOutcome, GraphEditing, NodePatch, PropertyType } from "../editing/types.js";
 import { Button } from "kosmeo-view/parts";
@@ -9,10 +10,14 @@ import { tagTitle } from "../result/cells.js";
 import { propertyText as text } from "../result/value-text.js";
 import type { QueryResult, ResultEdge, ResultNode } from "../result/types.js";
 import { StateNote } from "../StateNote.js";
-import { NO_SELECTION_NOTE, type Refusal } from "../states.js";
+import {
+  EXPAND_NEIGHBOURS_LABEL, NO_SELECTION_NOTE, REMOVE_FROM_VIEW_LABEL, selectedText, SHOW_NEIGHBOURS_LABEL, type Refusal,
+} from "../states.js";
 import { LabelChip } from "./LabelChip.js";
 import { focusFirstField, PropertiesForm } from "./PropertiesForm.js";
 import { isSlotContent } from "../page/slot.js";
+import { Summary } from "./Summary.js";
+import type { SelectionIds } from "./selection-summary.js";
 
 export interface InspectorTab {
   id: string;
@@ -53,6 +58,41 @@ export interface InspectorProps {
    * does nothing.
    */
   editRequest?: number;
+  /**
+   * The selection (a working set's): with two or more items and none inspected (`selectedId` null), the built-in tab
+   * sums them up: nodes by label, relationships by type within, out of and into it, and the numeric properties.
+   */
+  selection?: SelectionIds;
+  /** As the view's, for the summary: a relationship to a node the view hides counts in none of within, out and into. */
+  hiddenCategories?: (string | null)[];
+  /** As the view's, for the summary: relationships of a type it lowers, or to a node of a label it lowers, count in none. */
+  hide?: HideChoice | null;
+  /** With an item of a multi-selection inspected: "Back to 12 selected" returns to the summary. */
+  onBack?(): void;
+  /** Escape in the summary clears the selection; focus goes to the empty note. */
+  onClearSelection?(): void;
+  /** "Show neighbours only" on a node: show only it and its neighbours. Each node action shows only when given. */
+  onFocusNode?(id: string): void;
+  /** "Expand neighbours" on a node. */
+  onExpand?(id: string): void;
+  /** "Pin" on a node that is not pinned. */
+  onPin?(id: string): void;
+  /** "Unpin" on a pinned node. */
+  onUnpin?(id: string): void;
+  /** "Remove from view" on a node: out of what the views show, not the database. */
+  onRemove?(id: string): void;
+  /** The pinned nodes, for Pin or Unpin. */
+  pinnedIds?: readonly string[];
+}
+
+/** A node's working-set actions, as the kit's NodePopover names them. */
+interface NodeActions {
+  onFocusNode?(id: string): void;
+  onExpand?(id: string): void;
+  onPin?(id: string): void;
+  onUnpin?(id: string): void;
+  onRemove?(id: string): void;
+  pinned?: boolean;
 }
 
 /** An open-the-form request for the item with this id; `used` once its form has opened. */
@@ -75,7 +115,7 @@ const TAB_PEEK = 24;
 
 /** Labels (nodes only), name and properties, with Edit and the form when `save` is given; children follow. */
 function Item({
-  labels, name, properties, save, onEdited, openRequest, onOpened, level, types, children,
+  labels, name, properties, save, onEdited, openRequest, onOpened, level, types, children, actions, focusName,
 }: {
   labels?: string[];
   name: string;
@@ -83,6 +123,10 @@ function Item({
   save?(patch: NodePatch): Promise<EditOutcome>;
   level: HeadingLevel;
   children?: ReactNode;
+  /** Shown under the name while the form is closed. */
+  actions?: ReactNode;
+  /** Focus the name when the item shows (opened from a selection table). */
+  focusName?: boolean;
 } & Omit<Editable, "editing">) {
   const editable = !!save;
   const requested = openRequest !== undefined && editable;
@@ -110,6 +154,9 @@ function Item({
   useEffect(() => {
     if (refocus > 0 && formRef.current) focusFirstField(formRef.current);
   }, [refocus]);
+  useEffect(() => {
+    if (focusName) nameRef.current?.focus();
+  }, [focusName]);
   const editButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -130,9 +177,10 @@ function Item({
           ))}
         </div>
       ) : null}
-      <Name ref={nameRef} className="gu-inspector-name" title={name}>
+      <Name ref={nameRef} className="gu-inspector-name" title={name} tabIndex={focusName ? -1 : undefined}>
         {name}
       </Name>
+      {open ? null : actions}
       {/* The open form has its own Labels and Properties headings */}
       {open ? null : save ? (
         <div className="gu-inspector-section">
@@ -199,7 +247,7 @@ function Item({
   );
 }
 
-function EdgeDetails({ edge, level, editing, ...rest }: { edge: ResultEdge; level: HeadingLevel } & Editable) {
+function EdgeDetails({ edge, level, editing, ...rest }: { edge: ResultEdge; level: HeadingLevel; focusName?: boolean } & Editable) {
   return (
     <Item
       {...rest}
@@ -212,8 +260,8 @@ function EdgeDetails({ edge, level, editing, ...rest }: { edge: ResultEdge; leve
 }
 
 function NodeDetails({
-  node, result, onSelect, level, editing, ...rest
-}: { node: ResultNode; result: QueryResult; onSelect(id: string): void; level: HeadingLevel } & Editable) {
+  node, result, onSelect, level, editing, onFocusNode, onExpand, onPin, onUnpin, onRemove, pinned, ...rest
+}: { node: ResultNode; result: QueryResult; onSelect(id: string): void; level: HeadingLevel; focusName?: boolean } & Editable & NodeActions) {
   const byId = useMemo(() => new Map(result.nodes.map((n) => [n.id, n])), [result]);
   // The provider's caption, so a node has the name the views give it
   const caption = useOptionalCategories()?.caption ?? displayName;
@@ -229,9 +277,27 @@ function NodeDetails({
     [result, node.id, byId],
   );
   const Section = `h${Math.min(level + 1, 6)}` as "h3";
+  const act = (label: string, run?: (id: string) => void) =>
+    run ? (
+      <Button size="sm" variant="ghost" onClick={() => run(node.id)}>
+        {label}
+      </Button>
+    ) : null;
+  const pin = pinned ? act("Unpin", onUnpin) : act("Pin", onPin);
+  const any = onFocusNode || onExpand || pin || onRemove;
   return (
     <Item
       {...rest}
+      actions={
+        any ? (
+          <div className="gu-inspector-actions" role="group" aria-label="Node actions">
+            {act(SHOW_NEIGHBOURS_LABEL, onFocusNode)}
+            {act(EXPAND_NEIGHBOURS_LABEL, onExpand)}
+            {pin}
+            {act(REMOVE_FROM_VIEW_LABEL, onRemove)}
+          </div>
+        ) : null
+      }
       labels={node.labels}
       name={caption(node)}
       properties={node.properties}
@@ -275,7 +341,8 @@ function NodeDetails({
  */
 export function Inspector({
   result, selectedId, onSelect, tabs = [], propertiesName = "Inspector", tab, onTabChange, refused, headingLevel = 2,
-  editing, onEdited, editRequest, content, types,
+  editing, onEdited, editRequest, content, types, selection, hiddenCategories, hide, onBack, onClearSelection,
+  onFocusNode, onExpand, onPin, onUnpin, onRemove, pinnedIds,
 }: InspectorProps) {
   const [own, setOwn] = useState(INSPECTOR_TAB);
   const active = tab ?? own;
@@ -366,18 +433,54 @@ export function Inspector({
     list.addEventListener("wheel", onWheel, { passive: false });
     return () => list.removeEventListener("wheel", onWheel);
   }, []);
+  // A multi-selection: summed up, or one of its items with the way back
+  const multi = selection !== undefined && selection.nodes.length + selection.edges.length >= 2;
+  const backTo = multi && onBack && (node || edge) ? (
+    <Button className="gu-inspector-back" size="sm" variant="ghost" onClick={onBack}>
+      Back to {selectedText(selection.nodes.length)}
+    </Button>
+  ) : null;
+  const actions: NodeActions = { onFocusNode, onExpand, onPin, onUnpin, onRemove, pinned: node ? pinnedIds?.includes(node.id) : false };
+  // Escape in the summary empties it: focus goes to the note that takes its place
+  const empty = useRef<HTMLDivElement>(null);
+  const toEmpty = useRef(false);
+  useEffect(() => {
+    if (!toEmpty.current) return;
+    toEmpty.current = false;
+    empty.current?.focus();
+  });
   const main = isSlotContent(content) ? (
     content
   ) : refused ? (
     <StateNote kind={refused} />
   ) : node && result ? (
     // Keyed, so a new selection starts with the form closed
-    <NodeDetails key={node.id} node={node} result={result} onSelect={onSelect} level={headingLevel} {...edits} />
+    <>
+      {backTo}
+      <NodeDetails key={node.id} node={node} result={result} onSelect={onSelect} level={headingLevel} focusName={backTo !== null} {...edits} {...actions} />
+    </>
   ) : edge ? (
-    <EdgeDetails key={edge.id} edge={edge} level={headingLevel} {...edits} />
+    <>
+      {backTo}
+      <EdgeDetails key={edge.id} edge={edge} level={headingLevel} focusName={backTo !== null} {...edits} />
+    </>
+  ) : multi && result ? (
+    <Summary result={result} selection={selection} hiddenCategories={hiddenCategories} hide={hide} level={headingLevel} />
+  ) : onClearSelection ? (
+    <div ref={empty} className="gu-inspector-empty" tabIndex={-1}>
+      <StateNote kind="note" message={NO_SELECTION_NOTE} />
+    </div>
   ) : (
     <StateNote kind="note" message={NO_SELECTION_NOTE} />
   );
+  // Escape on a selection's details or summary clears it (not in a field or the form): focus goes to the empty note
+  const clearOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !onClearSelection || isSlotContent(content) || (!node && !edge && !multi)) return;
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+    toEmpty.current = true;
+    onClearSelection();
+  };
   // Arrow keys, Home and End move between the tabs and select them (UI SDK's tabs pattern)
   return (
     <Tabs render={<section />} className="gu-inspector" value={current} onValueChange={(id) => id !== null && choose(id)}>
@@ -389,7 +492,7 @@ export function Inspector({
         ))}
       </TabsList>
       {all.map((t) => (
-        <TabsPanel key={t.id} value={t.id} className="gu-inspector-body">
+        <TabsPanel key={t.id} value={t.id} className="gu-inspector-body" onKeyDown={t.id === INSPECTOR_TAB ? clearOnEscape : undefined}>
           {t.id === INSPECTOR_TAB ? main : tabs.find((extra) => extra.id === t.id)?.content}
         </TabsPanel>
       ))}
