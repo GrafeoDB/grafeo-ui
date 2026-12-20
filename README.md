@@ -240,7 +240,7 @@ The interactive parts run on [UI SDK](https://ui-sdk.dev), which npm installs wi
 - `StatusBar` never cuts its `end` items (counts); a cut `start` item carries its full text as its title.
 - `Fold` folds a group under its eyebrow, such as the procedures in a sidebar section.
 - `SidebarItem` takes `disabled` with `disabledReason`; `SidebarList` is a section's item list, and `SidebarGroup` a group under its own eyebrow.
-- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar.
+- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar. With `onHistoryStep`, Ctrl+Up or Cmd+Up calls it with `1` (an older query) and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
 
 </details>
 
@@ -338,9 +338,23 @@ Floats and the api:
 - `TransactionPanel`, `StatsPanel`, `ImportPanel` and `VectorPanel` take the app's callbacks, so any backend fits. `Field` is their labelled field.
 - `Button`, `Choice` and `SidebarItem` with `disabledReason` stay focusable and show the reason as tooltip and description. Pass `disabledReason` whether or not the control is disabled, so it stays the same element and keeps focus.
 - `ConfirmDialog` is an alert dialog (`role="alertdialog"`): it opens on Cancel, and only an answer or Escape closes it, not a press on the backdrop. It can ask for a name to be typed before it enables, and then opens on that field; `finalFocus` says where focus goes when it closes.
-- `NumberInput` keeps its text as typed (`value` and `onChange` are strings, so `52.3676` and `1.000` stay), and Up, Down, Page Up and Page Down step it on its `step`'s grid from `min`; the app checks the value through `Field`'s `error`.
 - `Tooltip` is its control's description, or with `type="label"` its name.
 - `isEditableTarget(target)` tells whether a key belongs to where it was pressed, before an app's own shortcut.
+
+</details>
+
+<details>
+<summary><strong>Forms</strong></summary>
+
+- `Field` labels one control and gives it its `hint` and `error`: the control is named by the label, described by the error then the hint, and marked `aria-invalid` with an error. `FieldSet` groups fields under a legend with an optional hint.
+- The controls take data props (`value`, `onChange`, `options`) and a `name`, under which each submits in a native form, the chosen file too.
+- `Select` is the kit's: a button with `role="combobox"` and a listbox, not a native `<select>`. An option can carry a `detail`, shown after its label and read with it.
+- `TextInput` takes the native text attributes (`pattern`, `maxLength`, `placeholder`, `autoComplete`, `spellCheck`, `inputMode`) and listens to the `input` event, so a test fires `input`, not `change`.
+- `NumberInput` keeps its text as typed (`value` and `onChange` are strings, so `52.3676` and `1.000` stay), and Up, Down, Page Up and Page Down step it on its `step`'s grid from `min`; the app checks the value through `Field`'s `error`.
+- `Checkbox` and `CheckboxGroup` (`value` as a list of strings) take a hint per option. `FileInput` shows the chosen file's name with a remove button and refuses a file its `accept` rules out.
+- `Dialog` with `onSubmit` holds its body and footer in one form: Enter in a field and a footer button of `type="submit"` both submit, and the default submit is prevented.
+- `Choice` takes `null` for none chosen (the field holds a value no option has) and an option `detail`, a second line such as a backup's epoch and age.
+- An Escape that an open list or an app's own popup inside a dialog or form takes closes that layer only; the next one closes the dialog.
 
 </details>
 
@@ -401,11 +415,13 @@ The subpaths' types resolve with `moduleResolution` set to `bundler`, `node16` o
 <details>
 <summary><strong>Testing</strong></summary>
 
-`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, `CSS.supports`, the popover API, `<dialog>`) and returns a function that undoes it.
+`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, `CSS.supports`, the popover API, `<dialog>`) and returns a function that undoes it. The package's selects are buttons with a listbox: `chooseOption(user, combobox, option)` opens one and clicks the option by its name (a string or a pattern), for any `user` with a `click`, such as user-event's.
 
 ```tsx
 import { PHONE_QUERY } from "@grafeo-db/ui";
-import { installDomShims } from "@grafeo-db/ui/testing";
+import { chooseOption, installDomShims } from "@grafeo-db/ui/testing";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 // vi.mock runs before the file's imports, so the stub is imported inside it
@@ -415,6 +431,18 @@ vi.mock("@grafeo-db/ui", async (original) => {
 });
 installDomShims({ matches: [PHONE_QUERY] });
 // After a render, GraphViewStub.props holds what the app gave the graph view
+
+// A select is a button and a listbox: open it, then click the option by its name
+export async function chooseLanguage(language: string) {
+  await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Query language" }), language);
+}
+```
+
+In Playwright, the same two steps, where `selectOption` worked on a native select:
+
+```ts
+await page.getByRole("combobox", { name: "Query language" }).click();
+await page.getByRole("option", { name: "Cypher" }).click();
 ```
 
 </details>
