@@ -1,5 +1,7 @@
-import { Field as SdkField, FieldControl, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
-import { cloneElement, useId, type ReactElement } from "react";
+import {
+  Field as SdkField, FieldControl, FieldDescription, FieldLabel, FieldLegend, FieldSet as SdkFieldSet,
+} from "@ui-sdk/react/field";
+import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
 
 export interface FieldProps {
   /** The field's name, shown above the control and naming it. */
@@ -11,10 +13,10 @@ export interface FieldProps {
   /**
    * One control. A native input, select or textarea is the field's control: the label names it and a click on it
    * focuses it. An `aria-describedby` of its own, such as a form's message about it, is kept: after the field's error
-   * and before its hint. A component (the kit's `Select` without its own `label`, a `Checkbox`, one that passes its
-   * props on to an input) is not wrapped in the label, so a click on the label text does not press a group's first
-   * option: it gets the label as its `aria-labelledby` and the error and hint through its `aria-describedby`, and a UI
-   * SDK control inside also joins the field (its invalid state). A `Choice` keeps the name it gives itself (its `label`).
+   * and before its hint. A component (`TextInput`, `NumberInput`, `Checkbox`, `FileInput`, the kit's `Select`
+   * without its own `label`, one that passes its props on to an input) gets the label as its `aria-labelledby` and the
+   * error and hint through its `aria-describedby`; the package's inputs and the kit's `Select` also join the field,
+   * so a click on the label focuses, toggles or opens them. A `Choice` keeps the name it gives itself (its `label`).
    */
   children: ReactElement<{ id?: string; "aria-describedby"?: string; "aria-labelledby"?: string; "aria-invalid"?: boolean | "true" | "false" }>;
 }
@@ -39,17 +41,14 @@ export function Field({ label, hint, error, children }: FieldProps) {
       ...(error ? { "aria-invalid": true } : {}),
     })
   );
-  const row = (
-    <>
-      {native ? <FieldLabel>{label}</FieldLabel> : <span id={labelId}>{label}</span>}
-      {control}
-    </>
-  );
-  const notes = hint || error;
   return (
-    // `invalid` false keeps the browser's own validation out of view: the app says what is wrong, through `error`
-    <SdkField className={notes ? "gu-panel-field-group" : "gu-panel-field"} invalid={!!error}>
-      {notes ? <div className="gu-panel-field">{row}</div> : row}
+    // `invalid` false keeps the browser's own validation out of view: the app says what is wrong, through `error`.
+    // The control keeps its place in the tree when an error or hint comes or goes, so typing goes on in it
+    <SdkField className="gu-panel-field-group" invalid={!!error}>
+      <div className="gu-panel-field">
+        <FieldLabel id={native ? undefined : labelId}>{label}</FieldLabel>
+        {control}
+      </div>
       {error ? (
         <p className="gu-props-error" id={errorId}>
           {error}
@@ -65,5 +64,25 @@ export function Field({ label, hint, error, children }: FieldProps) {
         )
       ) : null}
     </SdkField>
+  );
+}
+
+export interface FieldSetProps {
+  /** The set's name, read as focus enters it. */
+  legend: string;
+  /** A line under the legend that describes the set. */
+  hint?: string;
+  disabled?: boolean;
+  children: ReactNode;
+}
+
+/** A group of fields under one legend: a native `<fieldset>`, so it is named, and disabled, before scripts run. */
+export function FieldSet({ legend, hint, disabled, children }: FieldSetProps) {
+  return (
+    <SdkFieldSet className="gu-fieldset" disabled={disabled}>
+      <FieldLegend className="gu-fieldset-legend">{legend}</FieldLegend>
+      {hint ? <FieldDescription className="gu-panel-hint">{hint}</FieldDescription> : null}
+      {children}
+    </SdkFieldSet>
   );
 }

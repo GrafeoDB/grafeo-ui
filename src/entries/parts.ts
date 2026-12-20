@@ -1,8 +1,14 @@
-// @grafeo-db/ui/parts: the parts a page needs without the shell: fields, dialogs, choices, the page layout, folds,
-// toasts and the kit's primitives.
+// @grafeo-db/ui/parts: the parts a page needs without the shell: fields and form controls, dialogs, choices, the page
+// layout, folds, toasts and the kit's primitives.
 
-export { Field } from "../page/Field.js";
-export type { FieldProps } from "../page/Field.js";
+export { Field, FieldSet } from "../page/Field.js";
+export type { FieldProps, FieldSetProps } from "../page/Field.js";
+export { NumberInput, TextInput } from "../page/Input.js";
+export type { NumberInputProps, TextInputProps } from "../page/Input.js";
+export { Checkbox, CheckboxGroup } from "../page/Checkbox.js";
+export type { CheckboxGroupProps, CheckboxProps } from "../page/Checkbox.js";
+export { FileInput } from "../page/FileInput.js";
+export type { FileInputProps } from "../page/FileInput.js";
 export { Dialog } from "../page/Dialog.js";
 export type { DialogProps, FinalFocus } from "../page/Dialog.js";
 export { ConfirmDialog } from "../page/ConfirmDialog.js";

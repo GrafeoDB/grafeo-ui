@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { Field, Select } from "../../src/index.js";
+import { useState } from "react";
+import { Checkbox, Choice, Field, FieldSet, Select, TextInput } from "../../src/index.js";
 
 const METRICS = [
   { value: "cosine", label: "Cosine" },
@@ -87,5 +88,77 @@ describe("Field", () => {
     const select = screen.getByRole("combobox", { name: "Metric" });
     expect(select).toHaveAccessibleDescription("Chosen for the index. How distances are measured.");
     expect(select).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("names a Checkbox by its label, describes it by error and hint, marks it invalid, and a click on the label toggles it", async () => {
+    function Wal() {
+      const [on, setOn] = useState(false);
+      return (
+        <Field label="Write-ahead log" hint="Survives a crash." error="Needed for backups.">
+          <Checkbox checked={on} onChange={setOn} />
+        </Field>
+      );
+    }
+    render(<Wal />);
+    const box = screen.getByRole("checkbox", { name: "Write-ahead log" });
+    expect(box).toHaveAccessibleDescription("Needed for backups. Survives a crash.");
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    await userEvent.click(screen.getByText("Write-ahead log"));
+    expect(box).toBeChecked();
+  });
+
+  it("a Checkbox without an error is not invalid", () => {
+    render(
+      <Field label="Backward edges">
+        <Checkbox checked onChange={() => {}} />
+      </Field>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Backward edges" });
+    expect(box).toBeChecked();
+    expect(box).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("names a TextInput by its label, which a click focuses, and describes it by error, its own description and hint", async () => {
+    render(
+      <>
+        <p id="own">Shown in the list.</p>
+        <Field label="Name" hint="Letters and digits." error="A name is needed.">
+          <TextInput value="" onChange={() => {}} aria-describedby="own" />
+        </Field>
+      </>,
+    );
+    const input = screen.getByRole("textbox", { name: "Name" });
+    expect(input).toHaveAccessibleDescription("A name is needed. Shown in the list. Letters and digits.");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await userEvent.click(screen.getByText("Name"));
+    expect(input).toHaveFocus();
+  });
+
+  it("a click on the label of a Choice in a Field leaves the choice as it was", async () => {
+    let chosen = "";
+    render(
+      <Field label="Layout">
+        <Choice label="Layout" value="force" options={[{ id: "force", name: "Force" }, { id: "grid", name: "Grid" }]} onChange={(id) => (chosen = id)} />
+      </Field>,
+    );
+    await userEvent.click(screen.getAllByText("Layout")[0]!);
+    expect(chosen).toBe("");
+  });
+});
+
+describe("FieldSet", () => {
+  it("is a group named by its legend and described by its hint, and disables what it holds", async () => {
+    render(
+      <FieldSet legend="Durability" hint="How commits reach the disk." disabled>
+        <Field label="Name">
+          <TextInput value="" onChange={() => {}} />
+        </Field>
+      </FieldSet>,
+    );
+    const set = screen.getByRole("group", { name: "Durability" });
+    expect(set.tagName).toBe("FIELDSET");
+    // UI SDK links the description a microtask after it mounts
+    await waitFor(() => expect(set).toHaveAccessibleDescription("How commits reach the disk."));
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeDisabled();
   });
 });
