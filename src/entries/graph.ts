@@ -21,7 +21,7 @@ export type { LayoutName } from "kosmeo-view";
 export type { EnginePreset, LayoutFallback } from "kosmeo-view";
 export type { LayoutStopped } from "kosmeo-view";
 export { layoutPositions } from "kosmeo-view";
-export { matchesHighlight, neighbourhood, nodesInBox } from "kosmeo-view";
+export { matchesHighlight, neighbourhood, nodesInBox, nodesInPolygon } from "kosmeo-view";
 export type { GraphTarget } from "kosmeo-view";
 export { GraphMenu } from "kosmeo-view";
 export type { GraphAction, GraphMenuProps } from "kosmeo-view";
