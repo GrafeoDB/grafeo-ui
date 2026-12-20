@@ -174,7 +174,7 @@ The root, `@grafeo-db/ui`, exports every part and stays: every import from it ke
 | `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | none |
 | `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | none |
 | `/shell` | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar` and its parts, `PhoneTabs`, `StatusBar`, `ShortcutHelp`, `StatsPanel`, the theme | none |
-| `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the theme | sigma and graphology; three.js loads with the 3D view |
+| `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the working set (`useWorkingSet`, `SelectionBar`, `SelectionTable`, `useStageShortcuts`), the theme | sigma and graphology; three.js loads with the 3D view |
 | `/parts` | `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, `Select`, the `Menu` parts, `AnchoredCard` | none |
 
 | Facade | For | Exports | Stylesheet | Theme and page state |
@@ -219,6 +219,7 @@ An `/embed` facade, for notebooks and embeds with scoped styles and no page-wide
 | `ResultsPanel`, `ResultsHeader`, `ResultsTable`, `JsonView`, `PlanView`, `CopyResults` | Table, JSON and plan tabs, with copies and query warnings. |
 | `CompareView` | The same query in several languages: rows and time per language. |
 | `Inspector`, `LabelChip`, `PropertiesForm` | The selected node or relationship, and the form that edits or creates one. |
+| `useWorkingSet`, `SelectionBar`, `SelectionTable`, `useStageShortcuts` | A multi-selection: what the graph shows with expand, remove, keep only and one undo, the selection's bar and table, and the stage's keys. |
 | `ModelCard` | A label's or edge type's properties, indexes and constraints, with editing. |
 | `SchemaList`, `LabelSwatch`, `LabelStylePopover` | The schema list, and each label's colour, caption, size and shape. |
 | `TransactionPanel`, `StatsPanel`, `ImportPanel`, `VectorPanel` | The IDE panels: transactions, statistics, import and vector search. |
@@ -339,6 +340,71 @@ grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041
 - `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws each node at its first point property: on a map in 2D, a globe in 3D, the others laid out around them; without it the layout places every node.
 - `pointOf(value)` is a value's point or null, exactly where grafeo reads one; a map with other keys beside `$point` stays a map.
 - `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
+
+</details>
+
+<details>
+<summary><strong>Exploring a graph</strong></summary>
+
+The working set holds what the graph shows, the selection and one undo; the parts around it show the selection and act on it. All of it is opt-in: an app that passes none of it sees no change.
+
+```tsx
+import { useRef, useState } from "react";
+import {
+  GraphStage, Inspector, SelectionBar, SelectionTable, ShortcutHelp, StatusItem, selectedText, useStageShortcuts, useWorkingSet,
+  type Dimension, type QueryResult, type Selection,
+} from "@grafeo-db/ui";
+
+const KEYS = "my-app:character-keys";
+
+export function Explorer({ result, expand, query, covered }: {
+  result: QueryResult | null;
+  /** One hop from these nodes, queried in the database the result came from. */
+  expand(ids: string[]): Promise<QueryResult | null>;
+  /** Writes the selection as a statement in the app's editor; runs nothing. */
+  query(selection: Selection): void;
+  /** True while the app shows another view (a table, JSON) over the graph. */
+  covered: boolean;
+}) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [dimension, setDimension] = useState<Dimension>("2d");
+  const [tab, setTab] = useState("inspector");
+  // A row of the table opens its item in the Inspector's own tab; Back returns to the table
+  const ws = useWorkingSet(result, { stage, onExpand: expand, onOpen: (id) => setTab(id === null ? "selection" : "inspector") });
+  const keys = useStageShortcuts({ stage, enabled: !covered, dimension, workingSet: ws, characterKeys: KEYS });
+  const bar = <SelectionBar workingSet={ws} onQuerySelection={query} />;
+  return (
+    <>
+      <div ref={stage} tabIndex={-1}>
+        <GraphStage
+          result={ws.result}
+          dimension={dimension}
+          onDimensionChange={setDimension}
+          view={{ ...ws.view, ...keys.view, tools: bar }}
+          view3d={{ ...ws.view3d, ...keys.view3d, tools: bar }}
+        />
+      </div>
+      <Inspector
+        {...ws.inspector}
+        tab={tab}
+        onTabChange={setTab}
+        tabs={[{ id: "selection", name: "Selection", content: <SelectionTable workingSet={ws} onQuerySelection={query} /> }]}
+      />
+      <ShortcutHelp shortcuts={keys.shortcuts} characterKeys={KEYS} />
+      {ws.hasSelection ? <StatusItem>{selectedText(ws.selection.nodes.length)}</StatusItem> : null}
+    </>
+  );
+}
+```
+
+- `useWorkingSet(result, options)` returns `view` for `GraphView` or `GraphStage`'s `view`, `view3d` for the 3D view and `inspector` for `Inspector`, so they read one selection. `hasSelection` is true for a box or lasso selection too, for an app that opens its inspector drawer on it. A new `result` starts afresh; pins stay on the nodes it still has.
+- Its actions: `expand(ids)`, `remove(ids)`, `keepOnly(ids)`, `focus(id)` ("Show neighbours only"), `pin(id)`, `unpin(id)`, `undo()` (the last change to what is shown, one step), `clear()`, `open(id)` and `back()`. In 2D no shown node moves: the new nodes of one node's expansion ring it, those of several go beside their neighbours, and undo puts a removed node back where it was. In 3D the graph is laid out again, and undo restores what is shown but not where.
+- `onExpand(ids)` is the app's query, against the database the result came from: it resolves with the answer, merged by id, or null. One expansion at a time: Expand and Undo wait while one is under way, an answer for an older result is dropped, and an answer that adds nothing says so. The package sends no query; `onQuerySelection` gets the ids, nodes and relationships apart, in the selection's order, for the app to write in its language.
+- `SelectionBar` goes in the views' `tools`: from two selected nodes "12 selected" with Expand, Query and Clear, Undo named for the last change ("Undo remove"), and one polite status for every outcome. Keep it mounted with the view. Focus goes to Undo after Remove or Keep only, and back to the count after Undo.
+- `SelectionTable` is a part the app places: an `InspectorTab` as above, a sidebar section or a phone tab. Nodes and Relationships tabs, sortable, with a filter and at most 1,000 rows; Download CSV writes the shown tab's filtered rows; Keep only, Remove and Expand act on the whole selection. A row's button opens its item through `open(id)`, and "Back to 12 selected" in the Inspector returns focus to it.
+- `Inspector` with `selection` sums up two or more items: the nodes by label, the relationships by type within, out of and into the selection, and each numeric property's count, sum (bigints exactly), minimum and maximum. A node's details offer the working set's actions as plain handlers (`onFocusNode`, `onExpand`, `onPin`, `onUnpin`, `onRemove`), each shown only when given, as on `NodePopover`.
+- `useStageShortcuts` gives B (box select), S (lasso select), L (labels), F (fit) and Escape (clear the selection), page-wide while the graph shows: never while typing in a field or the editor, in a popover, menu or dialog, while the stage is hidden or inert (a page or drawer over the work area), or with `enabled` false. B and S work in 2D. `ShortcutHelp`'s `characterKeys` names where its switch for single-key shortcuts is stored (WCAG 2.1.4); pass the same key to both.
+- `DataTable` takes the table's `sortable`, `oneTabStop` (the row buttons as one Tab stop, Up and Down between them) and `rowLimit` for an app's own lists.
 
 </details>
 
