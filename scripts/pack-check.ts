@@ -91,6 +91,11 @@ try {
   );
   run(out, "npm install --no-audit --no-fund --prefer-offline --ignore-scripts");
 
+  // 0. One @ui-sdk/core in the app, so the package's parts and the kit's share one layer stack
+  const sdk = new Set(run(out, "npm ls @ui-sdk/core --all --parseable").trim().split(/\r?\n/).filter((line) => line.includes("@ui-sdk")));
+  if (sdk.size === 1) console.log("one copy of @ui-sdk/core");
+  else failures.push(`@ui-sdk/core installed ${sdk.size} times:\n${[...sdk].join("\n")}`);
+
   // 1. Every entry loads in plain Node, and each name an entry shares with the root is the root's own binding
   const entries = exported.filter((name) => !/\/(sample|headless|testing)$/.test(name) && name !== pkg.name);
   const node = `
