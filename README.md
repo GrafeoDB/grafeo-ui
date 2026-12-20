@@ -175,7 +175,7 @@ The root, `@grafeo-db/ui`, exports every part and stays: every import from it ke
 | `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | graphology, as `/results` |
 | `/shell` | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar` and its parts, `PhoneTabs`, `StatusBar`, `ShortcutHelp`, `StatsPanel`, the theme | none |
 | `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the theme | sigma and graphology; three.js loads with the 3D view |
-| `/parts` | `Field`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, the `Menu` parts, `AnchoredCard` | none |
+| `/parts` | `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, `Select`, the `Menu` parts, `AnchoredCard` | none |
 
 | Facade | For | Exports | Stylesheet | Theme and page state |
 | --- | --- | --- | --- | --- |
@@ -221,8 +221,9 @@ An `/embed` facade, for notebooks and embeds with scoped styles and no page-wide
 | `Inspector`, `LabelChip`, `PropertiesForm` | The selected node or relationship, and the form that edits or creates one. |
 | `ModelCard` | A label's or edge type's properties, indexes and constraints, with editing. |
 | `SchemaList`, `LabelSwatch`, `LabelStylePopover` | The schema list, and each label's colour, caption, size and shape. |
-| `TransactionPanel`, `StatsPanel`, `ImportPanel`, `VectorPanel`, `Field` | The IDE panels: transactions, statistics, import and vector search. |
+| `TransactionPanel`, `StatsPanel`, `ImportPanel`, `VectorPanel` | The IDE panels: transactions, statistics, import and vector search. |
 | `Page`, `PageSection`, `DataTable`, `Button`, `Dialog`, `ConfirmDialog`, `ShortcutHelp`, `Choice`, `Tooltip` | Full-page screens and the controls they are built from. |
+| `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Select` | An app's own forms: a labelled field with its hint and error, a set of fields under a legend, and the controls in the package's look. |
 | `StateNote`, `ToastProvider`, `useToast` | A part's empty, running, failed or refused state in words, and one short message for 4 s. |
 
 The interactive parts run on [UI SDK](https://ui-sdk.dev), which npm installs with this package. `style.css` declares its `ui-sdk` cascade layer first; an app with layers of its own (Tailwind) declares `@layer ui-sdk;` first in its global stylesheet too.
@@ -336,7 +337,8 @@ Floats and the api:
 - `CategoryProvider` keeps the styles: `initialStyles`, `onStylesChange`, and `scope` to load another database's styles. `categoryOf`, `propertyOrder` and `hideProperties` decide categories and which keys the cards show.
 - `TransactionPanel`, `StatsPanel`, `ImportPanel` and `VectorPanel` take the app's callbacks, so any backend fits. `Field` is their labelled field.
 - `Button`, `Choice` and `SidebarItem` with `disabledReason` stay focusable and show the reason as tooltip and description. Pass `disabledReason` whether or not the control is disabled, so it stays the same element and keeps focus.
-- `ConfirmDialog` can ask for a name to be typed before it enables; `finalFocus` says where focus goes when it closes.
+- `ConfirmDialog` is an alert dialog (`role="alertdialog"`): it opens on Cancel, and only an answer or Escape closes it, not a press on the backdrop. It can ask for a name to be typed before it enables, and then opens on that field; `finalFocus` says where focus goes when it closes.
+- `NumberInput` keeps its text as typed (`value` and `onChange` are strings, so `52.3676` and `1.000` stay), and Up, Down, Page Up and Page Down step it on its `step`'s grid from `min`; the app checks the value through `Field`'s `error`.
 - `Tooltip` is its control's description, or with `type="label"` its name.
 - `isEditableTarget(target)` tells whether a key belongs to where it was pressed, before an app's own shortcut.
 
@@ -399,7 +401,7 @@ The subpaths' types resolve with `moduleResolution` set to `bundler`, `node16` o
 <details>
 <summary><strong>Testing</strong></summary>
 
-`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, the popover API, `<dialog>`) and returns a function that undoes it.
+`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, `CSS.supports`, the popover API, `<dialog>`) and returns a function that undoes it.
 
 ```tsx
 import { PHONE_QUERY } from "@grafeo-db/ui";
