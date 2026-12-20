@@ -17,6 +17,7 @@ Kit and points release: the graph views move to kosmeo-view 0.4.1, with lasso se
 - **`readPoint` checks a point as grafeo reads one**: in `/editing`, with a message and the coordinate at fault for each refusal; `parseInput`, `valueType` and `valueText` read and write the `"point"` type.
 - **Place by location**: the root and `/graph` export the kit's `locationOf`, `pointOf`, `pointText`, `GraphPoint` and `PositionOf`, and `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws nodes at their points, on a map in 2D and a globe in 3D. `/results` exports `pointOf` and `pointText`.
 - **Timestamps show as dates**: `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text, in the same three parts. `temporalText` in `/results` gives that text for an app's `formatCell`.
+- **Grafeo's other tagged values show as text**: `$float` as its name (`NaN`, `Infinity`, `-Infinity`), `$decimal` as its digits, `$bytes` as `4 bytes` with the base64 in the title, `$term` as N-Triples writes it (`<http://example.org/a>`, `"Pomme"@fr`), `$gcounter` and `$pncounter` as their total and `$path` as `path (2 relationships)`, in `ResultsTable`, `DataTable` and the `Inspector`. Copy CSV and the JSON keep the tags.
 - **`Dialog` takes `onSubmit`**: its body and footer are then one form, so Enter in a field and a footer button of `type="submit"` both submit.
 - **`Choice` takes `null` and an option `detail`**: `null` chooses none, for a field that holds a value no option has, and `detail` adds a second line, such as a backup's epoch and age.
 - **`QueryEditor` takes `onHistoryStep`**: Ctrl+Up or Cmd+Up calls it with `1` and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
@@ -51,6 +52,10 @@ Kit and points release: the graph views move to kosmeo-view 0.4.1, with lasso se
 ### Removed
 
 - **`ThemeProvider`'s `palettes`**: deprecated since 0.5.0; pass `preset` instead.
+
+### Fixed
+
+- **Negative numbers can be typed on iPhones**: a number value in `PropertiesForm` opens the full keyboard, as do a point's coordinates and a `NumberInput` that can go below 0, since iOS's decimal keypad has no minus.
 
 ### Dependencies
 
