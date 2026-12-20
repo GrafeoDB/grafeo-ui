@@ -1,6 +1,6 @@
 import { language } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,6 +74,26 @@ describe("QueryEditor", () => {
     await userEvent.click(screen.getByRole("textbox", { name: "Query editor" }));
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
     expect(onRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ctrl+Up and Cmd+Up step back through the history, Ctrl+Down and Cmd+Down forward", async () => {
+    const onHistoryStep = vi.fn();
+    render(<Harness onHistoryStep={onHistoryStep} />);
+    await userEvent.click(screen.getByRole("textbox", { name: "Query editor" }));
+    await userEvent.keyboard("{Control>}{ArrowUp}{/Control}");
+    await userEvent.keyboard("{Meta>}{ArrowUp}{/Meta}");
+    await userEvent.keyboard("{Control>}{ArrowDown}{/Control}");
+    await userEvent.keyboard("{Meta>}{ArrowDown}{/Meta}");
+    expect(onHistoryStep.mock.calls).toEqual([[1], [1], [-1], [-1]]);
+  });
+
+  it("without onHistoryStep, the editor leaves Ctrl+Up to CodeMirror's keys and the browser", () => {
+    const { rerender } = render(<QueryEditor value="" onChange={() => {}} language="gql" onRun={() => {}} />);
+    const editor = screen.getByRole("textbox", { name: "Query editor" });
+    // fireEvent answers false when a handler took the key (preventDefault)
+    expect(fireEvent.keyDown(editor, { key: "ArrowUp", code: "ArrowUp", keyCode: 38, ctrlKey: true })).toBe(true);
+    rerender(<QueryEditor value="" onChange={() => {}} language="gql" onRun={() => {}} onHistoryStep={() => {}} />);
+    expect(fireEvent.keyDown(editor, { key: "ArrowUp", code: "ArrowUp", keyCode: 38, ctrlKey: true })).toBe(false);
   });
 
   it("Ctrl+Enter does nothing while running", async () => {
