@@ -23,6 +23,8 @@ export { Menu, MenuButton, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuS
 export type {
   MenuButtonProps, MenuGroupLabelProps, MenuGroupProps, MenuItemProps, MenuPopupProps, MenuSeparatorProps,
 } from "kosmeo-view";
+export { Select } from "kosmeo-view";
+export type { SelectOption, SelectProps } from "kosmeo-view";
 export { AnchoredCard } from "kosmeo-view";
 export type { AnchoredCardProps, CardPlacement } from "kosmeo-view";
 export { isEditableTarget } from "kosmeo-view";
