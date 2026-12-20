@@ -228,10 +228,19 @@
 }
 
 /* ---------- Dialog ---------- */
+/* UI SDK shows the dialog and its backdrop in the top layer; the dialog sits in the middle of the window and scrolls
+   when it is taller */
 .gu-dialog {
+  position: fixed;
+  inset: 0;
   box-sizing: border-box;
   width: 452px;
   max-width: calc(100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 1px solid var(--gu-border-strong);
   border-radius: var(--gu-radius-box);
@@ -241,7 +250,14 @@
   font: 400 13px/1.45 var(--gu-font-ui);
 }
 
-.gu-dialog::backdrop {
+.gu-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: color-mix(in srgb, var(--gu-background) 70%, transparent);
 }
 
