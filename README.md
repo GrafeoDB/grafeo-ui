@@ -330,6 +330,19 @@ Floats and the api:
 </details>
 
 <details>
+<summary><strong>Points and timestamps</strong></summary>
+
+grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041, "latitude": 52.3676}}` (`"wgs-84-3d"` adds `"height"`, `"cartesian"` has `"x"` and `"y"`, `"cartesian-3d"` adds `"z"`). grafeo marks the tag experimental: its reading and writing here may change in a later 0.6.x.
+
+- `ResultsTable`, `DataTable`, the `Inspector` and the kit's details cards show a point as `pointText` writes it: `52.3676, 4.9041`, `45.8326, 6.8652, 4805.59 m`, `x 3, y -0.5`. A list of points, Copy CSV and the JSON keep the tag.
+- A form edits points where the app offers them: `types={[...the others, "point"]}` on `PropertiesForm`, `ModelCard` or `Inspector` gives a system and a text field per coordinate, checked as grafeo reads a point (`readPoint`) and saved as a `PropertyDraft` of type `"point"` whose `raw` is the tag. Without `"point"`, a stored point stays a read-only map row.
+- `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws each node at its first point property: on a map in 2D, a globe in 3D, the others laid out around them; without it the layout places every node.
+- `pointOf(value)` is a value's point or null, exactly where grafeo reads one; a map with other keys beside `$point` stays a map.
+- `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
+
+</details>
+
+<details>
 <summary><strong>Labels, panels and pages</strong></summary>
 
 - A label's colour dot opens a popover for its colour, caption, size and, with `CategoryProvider`'s `shapes`, its shape. A `size` is a fixed size or a radius from 3 to 24 px.
