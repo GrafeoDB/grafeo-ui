@@ -48,12 +48,12 @@ Kit, points and selection release: the graph views move to kosmeo-view 0.4.1, wi
 - **Graphs are laid out anew**: kosmeo 0.4 places a `classic` layout's nodes elsewhere than 0.3 did, and `hide: "auto"` picks the type that takes out the most nodes and relationships (Company in the demo's graph, where it was KNOWS).
 - **The package's selects are the kit's `Select`**: in `PropertiesForm`, `ModelCard`, `ImportPanel`, `VectorPanel` and `QueryEditor`'s language picker, a button with a listbox in place of a native select. Tests that call `selectOption` or `selectOptions` on them click the option instead, through `chooseOption` or the README's Playwright recipe.
 - **Text fields listen to `input`**: the forms', panels' and `ConfirmDialog`'s fields are `TextInput`, so a Testing Library test fires `input`, not `change`, to type into them.
-- **`ImportPanel`'s file is a `FileInput`**: it refuses a file the format's `accept` rules out, and its text is UI SDK's `Textarea`.
+- **`ImportPanel`'s file is a `FileInput`**: it refuses a file the format's `accept` rules out, and its text is UI SDK's `Textarea`. Its label now names a button, so a test uploads to its `input[type="file"]`, with `pointerEventsCheck: 0` in user-event.
 - **`PropertyType` gains `"point"`**: an exhaustive switch over it needs a case.
 - **`ConfirmDialog` is an alert dialog**: tests find it by `role="alertdialog"`. It opens with focus on Cancel, or on its typed-name field, and a press on the backdrop no longer cancels it; `onCancel` runs on Cancel and Escape.
 - **`Dialog` runs on UI SDK**: same props and `.gu-dialog` classes, and a press that starts in a field and ends on the backdrop no longer closes it. Inside, it is a `div` with `role="dialog"` in the top layer, and the backdrop is `.gu-dialog-backdrop` in place of `::backdrop`.
 - **`Field` runs on UI SDK**: same props; a click on its label also focuses a `TextInput`, toggles a `Checkbox` or opens a `Select`, and the control keeps its place when an error appears, so typing goes on.
-- **`installDomShims` covers `CSS.supports`**: jsdom lacks it, and UI SDK's modal dialogs call it.
+- **A `Dialog` in jsdom needs `installDomShims`**: a `Dialog` or `ConfirmDialog` opens through the popover API, which jsdom lacks, so a unit test that finds one calls `installDomShims()` from `/testing` before it renders. The shims now also cover `CSS.supports`, which UI SDK's modal dialogs call.
 - **A results table brings neither CodeMirror nor graphology**: an app that imports `ResultsTable` without `QueryEditor` bundles 44 KB of gzipped JavaScript, down from 138 KB. The query languages are made when the editor first uses them, and the kit's parts come from `kosmeo-view/parts`.
 
 ### Removed
