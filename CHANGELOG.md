@@ -2,6 +2,34 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.6.0] - Unreleased
+
+Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and a search that frames its matches. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines.
+
+### Added
+
+- **Lasso select in 2D**: with `onSelectMany`, `GraphView` and `GraphStage` show a Lasso select toggle above Box select, and `selectionMode` takes `"lasso"`. Escape cancels a lasso under way.
+- **A multi-selection reports its relationships**: `onSelectMany` gets a third argument, the relationships drawn between the selected nodes, each as its `id` or `[source, target]`.
+- **Ctrl+click and Cmd+click add to a selection**: as Shift+click does, in 2D and 3D; Cmd+click on macOS, Ctrl+click elsewhere.
+- **A search steps through its matches**: `highlightIndex` centres one match of `highlight`, and `onHighlightMatches` gives the matches' ids each time they change.
+- **The path draws in 3D**: `GraphView3D` takes `selectedIds`, `onSelectMany`, `directed` and `onFindPath` as `GraphView` does, and `GraphStage` lights the path there in place of its note.
+- **The 3D view names its nodes**: the node under the mouse says its name at any size, and on the canvas Home, End, Enter and Escape work as in 2D.
+- **`hide` takes several types**: `hide={{ node: ["City", "Place"], edge: "NEAR" }}` in 2.5D and 3D, and `onHideResult` also gives `hiddenTypes`.
+- **`print` draws four shapes**: under the `print` preset, the 8 category slots are circles, squares, triangles and diamonds in 2D, in the legend and on the details card. The style popover offers Triangle.
+
+### Changed
+
+- **`highlight` moves the camera to its matches**: the view frames them each time they change, zooming in up to 4 times past the fit, where the camera stayed put before.
+- **`onSelectMany`'s `by` can be `"lasso"`**: as can `selectionMode` and `onSelectionModeChange`'s mode. Code that handles only `"box"` and `"click"` needs a case for it.
+- **Arrow keys step between nodes in 3D**: they turned the view before; Shift with an arrow does that now.
+- **`hide` is dropped on layouts that refuse it**: `tree`, `radial` and the other structured layouts draw without layers instead of an error.
+- **Relationships through the hidden layer are solid and light**: in 2.5D and 3D, thinner than the rest and at half their alpha, instead of dashed.
+- **Graphs are laid out anew**: kosmeo 0.4 places a `classic` layout's nodes elsewhere than 0.3 did, and `hide: "auto"` picks the type that takes out the most nodes and relationships (Company in the demo's graph, where it was KNOWS).
+
+### Dependencies
+
+- **kosmeo-view 0.4.1** (requires `^0.4.1`): lasso select, the path in 3D, search steps and `print`'s shapes, on kosmeo 0.4.
+
 ## [0.5.2] - 2026-12-09
 
 Patch release: a `GraphView` given its nodes after it mounts frames them again. Apps on 0.5.1 that show a `viewBox` graph after a start-up, as the Playground does, should upgrade.
