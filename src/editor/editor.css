@@ -52,20 +52,29 @@
   max-height: 240px;
 }
 
-/* Query parameters: $name, type, value and the row's buttons on one line, a point's fields and any message under them */
+/* Query parameters, laid out by the part's own width: narrow, $name, type and the row's buttons, the value under them;
+   wide, one line per row (a point's system and coordinates too), any message under it */
 .gu-params {
   display: grid;
   gap: 4px;
   min-width: 0;
   color: var(--gu-foreground);
+  container: gu-params / inline-size;
+}
+
+.gu-params-head {
+  display: none;
 }
 
 .gu-params-head,
 .gu-params-row {
-  display: grid;
-  grid-template-columns: minmax(96px, 1fr) 112px minmax(0, 2fr) 76px;
+  grid-template-columns: minmax(0, 1fr) 112px 76px;
   align-items: center;
   gap: 6px;
+}
+
+.gu-params-row {
+  display: grid;
 }
 
 .gu-params-head .gu-eyebrow {
@@ -111,10 +120,26 @@
   background: var(--gu-surface);
 }
 
-/* A point's system and coordinates, and a message, take the line under the row */
-.gu-params-row > .gu-point-input,
+/* The value, and a message, take the line under the row */
+.gu-params-row > .gu-params-value,
+.gu-params-row > .gu-point-input {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
 .gu-params-error {
   grid-column: 1 / -1;
+}
+
+/* A point: its system on the fields' line, under their labels; a pane too narrow for both puts the fields under it */
+.gu-params .gu-point-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.gu-params .gu-point-fields {
+  flex: 1 1 12rem;
 }
 
 .gu-params-error {
@@ -173,18 +198,57 @@
   margin-left: -8px;
 }
 
-/* A narrow pane: the value under the name and type */
-@media (max-width: 480px) {
+/* A wide pane: each row on one line, the name in a column as wide as a name needs */
+@container gu-params (min-width: 600px) {
   .gu-params-head {
-    display: none;
+    display: grid;
   }
 
+  .gu-params-head,
   .gu-params-row {
-    grid-template-columns: minmax(0, 1fr) 112px 76px;
+    grid-template-columns: minmax(112px, 160px) 112px minmax(0, 1fr) 76px;
   }
 
-  .gu-params-row > .gu-params-value {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .gu-params-row > .gu-params-value,
+  .gu-params-row > .gu-point-input {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .gu-params .gu-point-input {
+    align-items: center;
+  }
+
+  .gu-params .gu-point-fields {
+    display: flex;
+    flex: 1 1 12rem;
+  }
+
+  .gu-params .gu-point-field {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* No room beside the fields: the labels are read out, not shown (each field keeps its accessible name) */
+  .gu-params .gu-point-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Room for each coordinate's label before its field */
+@container gu-params (min-width: 900px) {
+  .gu-params .gu-point-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 }
