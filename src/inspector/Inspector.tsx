@@ -5,8 +5,8 @@ import { markCut } from "../page/cut.js";
 import type { EditOutcome, GraphEditing, NodePatch, PropertyType } from "../editing/types.js";
 import { Button } from "kosmeo-view/parts";
 import { displayName } from "../result/display.js";
-import { tagText, tagTitle } from "../result/cells.js";
-import { toJson } from "../result/json.js";
+import { tagTitle } from "../result/cells.js";
+import { propertyText as text } from "../result/value-text.js";
 import type { QueryResult, ResultEdge, ResultNode } from "../result/types.js";
 import { StateNote } from "../StateNote.js";
 import { NO_SELECTION_NOTE, type Refusal } from "../states.js";
@@ -72,17 +72,6 @@ type HeadingLevel = 2 | 3 | 4 | 5;
 const INSPECTOR_TAB = "inspector";
 /** How much of the neighbouring tab stays in sight when the strip scrolls a tab into view. */
 const TAB_PEEK = 24;
-
-function text(value: unknown): string {
-  // An empty string shows as "", so the row does not look like a missing value
-  if (typeof value === "string") return value === "" ? '""' : value;
-  if (value === null || value === undefined) return String(value);
-  const tagged = tagText(value);
-  if (tagged !== undefined) return tagged;
-  // toJson writes nested bigints and never throws, so no value can crash the panel
-  if (typeof value === "object") return toJson(value);
-  return String(value);
-}
 
 /** Labels (nodes only), name and properties, with Edit and the form when `save` is given; children follow. */
 function Item({
