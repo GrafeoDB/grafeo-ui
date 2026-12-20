@@ -26,7 +26,8 @@ test.describe("inspector editing", () => {
       await page.getByRole("button", { name: "Edit" }).click();
       await page.getByRole("button", { name: "Add property" }).click();
       await page.getByRole("textbox", { name: "Key" }).last().fill("founded");
-      await page.getByRole("combobox", { name: "Type of founded" }).selectOption("number");
+      await page.getByRole("combobox", { name: "Type of founded" }).click();
+      await page.getByRole("option", { name: "number" }).click();
       await page.getByRole("textbox", { name: "Value of founded" }).fill("twenty");
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByRole("textbox", { name: "Value of founded" })).toBeFocused();
@@ -744,9 +745,10 @@ test.describe("panels", () => {
     await page.goto("/?part=panels");
     await page.getByRole("tab", { name: "Import" }).click();
     await page.getByRole("button", { name: "CSV" }).click();
-    await expect(page.getByRole("combobox", { name: "Mode" })).toHaveValue("Nodes");
+    await expect(page.getByRole("combobox", { name: "Mode" })).toHaveText("Nodes");
     await expect(page.getByRole("textbox", { name: "Label" })).toBeVisible();
-    await page.getByRole("combobox", { name: "Mode" }).selectOption("Edges");
+    await page.getByRole("combobox", { name: "Mode" }).click();
+    await page.getByRole("option", { name: "Edges" }).click();
     await expect(page.getByRole("textbox", { name: "Edge type" })).toBeVisible();
   });
 
