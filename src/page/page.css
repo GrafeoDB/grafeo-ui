@@ -447,6 +447,23 @@
   font: 400 12px/1 var(--gu-font-ui);
 }
 
+/* A Select as wide as its field or column, as the native select it replaced was, its chevron at the end */
+.gu-panel-field > .gu-select,
+.gu-select.gu-select-fill {
+  display: flex;
+}
+
+.gu-panel-field > .gu-select > .gu-select-trigger,
+.gu-select-fill > .gu-select-trigger {
+  flex: 1 1 auto;
+}
+
+.gu-panel-field > .gu-select .gu-select-value,
+.gu-select-fill .gu-select-value {
+  flex: 1 1 auto;
+  text-align: start;
+}
+
 /* A Field: the label and control, then its error and hint lines, as one block of the form */
 .gu-panel-field-group {
   display: grid;

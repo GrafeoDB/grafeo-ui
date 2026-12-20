@@ -1,8 +1,9 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { EdgePatch, EditOutcome, NodePatch, PropertyDraft, PropertyType } from "../editing/types.js";
 import { isFormDate, parseInput, valueText, valueType } from "../editing/values.js";
-import { Button } from "kosmeo-view/parts";
+import { Button, Select } from "kosmeo-view/parts";
 import { toJson } from "../result/json.js";
+import { TextInput } from "../page/Input.js";
 import { StateNote } from "../StateNote.js";
 import { LabelChip } from "./LabelChip.js";
 
@@ -52,6 +53,11 @@ export type PropertiesFormProps = FormProps &
   );
 
 const TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date"];
+const TYPE_OPTIONS = TYPES.map((type) => ({ value: type, label: type }));
+const BOOLEAN_OPTIONS = [
+  { value: "true", label: "true" },
+  { value: "false", label: "false" },
+];
 const PLACEHOLDERS: Partial<Record<PropertyType, string>> = { list: '["a", "b"]', vector: "[0.1, 0.2]", date: "YYYY-MM-DD" };
 
 interface Row extends PropertyDraft {
@@ -114,7 +120,7 @@ function problems(rows: Row[], create: boolean): Map<number, { key?: string; val
   return out;
 }
 
-const FIRST_FIELD = "input:not([disabled]):not([readonly]), select";
+const FIRST_FIELD = 'input:not([disabled]):not([readonly]), [role="combobox"]:not([disabled])';
 
 /** Focus a form's first field, or its first button when it has none (an edge without properties). */
 export function focusFirstField(form: Element) {
@@ -203,7 +209,8 @@ export function PropertiesForm(props: PropertiesFormProps) {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
+    // An Escape an open select took (marked handled) closes only its list
+    if (event.key === "Escape" && !event.defaultPrevented) {
       // Escape cancels the form only, not a drawer the Inspector sits in; during a write it waits for the outcome
       event.preventDefault();
       event.stopPropagation();
@@ -246,13 +253,13 @@ export function PropertiesForm(props: PropertiesFormProps) {
                 ) : null}
               </span>
             ))}
-            <input
-              className="gu-input gu-props-add-label"
+            <TextInput
+              className="gu-props-add-label"
               data-add-label=""
               aria-label="Add label"
               placeholder="Add label"
               value={newLabel}
-              onChange={(event) => setNewLabel(event.target.value)}
+              onChange={setNewLabel}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
                 event.preventDefault();
@@ -272,31 +279,26 @@ export function PropertiesForm(props: PropertiesFormProps) {
           const valueError = `${ids}-value-${row.id}`;
           return (
             <div className="gu-props-row" key={row.id} data-touched={row.touched ? "" : undefined}>
-              <input
-                className="gu-input"
+              <TextInput
                 data-row-key={row.id}
                 aria-label="Key"
                 aria-invalid={shown?.key ? true : undefined}
                 aria-describedby={shown?.key ? keyError : undefined}
                 readOnly={row.map || (create && !!row.original)}
                 value={row.key}
-                onChange={(event) => change(row.id, { key: event.target.value })}
+                onChange={(key) => change(row.id, { key })}
               />
               {row.map ? (
                 <span className="gu-props-map">map</span>
               ) : (
-                <select
-                  className="gu-input gu-props-type"
+                <Select
+                  className="gu-select-fill gu-props-type"
+                  size="sm"
                   aria-label={`Type of ${name}`}
+                  options={TYPE_OPTIONS}
                   value={row.type}
-                  onChange={(event) => change(row.id, { type: event.target.value as PropertyType, raw: retyped(row, event.target.value as PropertyType) })}
-                >
-                  {TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => change(row.id, { type: next as PropertyType, raw: retyped(row, next as PropertyType) })}
+                />
               )}
               {/* A new node's given keys stay; only rows added here can go */}
               {create && row.original ? null : (
@@ -313,18 +315,16 @@ export function PropertiesForm(props: PropertiesFormProps) {
                 </button>
               )}
               {row.type === "boolean" ? (
-                <select
-                  className="gu-input gu-props-value"
+                <Select
+                  className="gu-select-fill gu-props-value"
                   aria-label={`Value of ${name}`}
+                  options={BOOLEAN_OPTIONS}
                   value={row.raw === "true" ? "true" : "false"}
-                  onChange={(event) => change(row.id, { raw: event.target.value })}
-                >
-                  <option value="true">true</option>
-                  <option value="false">false</option>
-                </select>
+                  onChange={(raw) => change(row.id, { raw })}
+                />
               ) : (
-                <input
-                  className="gu-input gu-props-value"
+                <TextInput
+                  className="gu-props-value"
                   aria-label={`Value of ${name}`}
                   aria-invalid={shown?.value ? true : undefined}
                   aria-describedby={shown?.value ? valueError : undefined}
@@ -333,7 +333,7 @@ export function PropertiesForm(props: PropertiesFormProps) {
                   placeholder={row.type === "null" ? "null" : PLACEHOLDERS[row.type]}
                   inputMode={row.type === "number" ? "decimal" : undefined}
                   value={row.type === "null" ? "" : row.raw}
-                  onChange={(event) => change(row.id, { raw: event.target.value })}
+                  onChange={(raw) => change(row.id, { raw })}
                 />
               )}
               {shown?.key ? (

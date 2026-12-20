@@ -5,6 +5,7 @@ import {
   CategoryProvider, ERROR_TITLE, Inspector, PropertiesForm, ThemeProvider,
   type EditOutcome, type GraphEditing, type InspectorProps, type PropertyDraft, type QueryResult,
 } from "../../src/index.js";
+import { chooseOption } from "../../src/testing/index.js";
 
 afterEach(cleanup);
 
@@ -40,7 +41,7 @@ function show(props: Partial<InspectorProps> = {}) {
 
 const edit = () => fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
-const change31 = () => fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
+const change31 = () => fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
 
 describe("Inspector editing", () => {
   it("without editing there is no Edit button", () => {
@@ -57,9 +58,10 @@ describe("Inspector editing", () => {
     expect(screen.getAllByRole("textbox", { name: "Key" }).map((k) => (k as HTMLInputElement).value)).toEqual(["name", "age"]);
     expect(screen.getByRole("textbox", { name: "Value of name" })).toHaveValue("Richard");
     expect(screen.getByRole("textbox", { name: "Value of age" })).toHaveValue("30");
-    expect(screen.getByRole("combobox", { name: "Type of age" })).toHaveValue("number");
-    const types = within(screen.getByRole("combobox", { name: "Type of name" })).getAllByRole("option");
-    expect(types.map((o) => (o as HTMLOptionElement).value)).toEqual(["string", "number", "boolean", "null", "list", "vector", "date"]);
+    expect(screen.getByRole("combobox", { name: "Type of age" })).toHaveTextContent("number");
+    fireEvent.click(screen.getByRole("combobox", { name: "Type of name" }));
+    const types = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(types.map((o) => o.textContent)).toEqual(["string", "number", "boolean", "null", "list", "vector", "date"]);
     expect(screen.getByRole("button", { name: "Remove age" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add property" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
@@ -70,7 +72,7 @@ describe("Inspector editing", () => {
     const onEdited = vi.fn();
     show({ editing: e, onEdited });
     edit();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
     save();
     expect(e.updateNode).toHaveBeenCalledWith("a", { set: [{ key: "age", raw: "31", type: "number" }], remove: [] });
     const statement = await screen.findByText(`Ran: ${ran.statement}`);
@@ -99,11 +101,11 @@ describe("Inspector editing", () => {
     edit();
     fireEvent.click(screen.getByRole("button", { name: "Remove Founder" }));
     const add = screen.getByRole("textbox", { name: "Add label" });
-    fireEvent.change(add, { target: { value: "CEO" } });
+    fireEvent.input(add, { target: { value: "CEO" } });
     fireEvent.keyDown(add, { key: "Enter" });
     expect(screen.getByRole("button", { name: "Remove CEO" })).toBeInTheDocument();
     expect(add).toHaveValue("");
-    fireEvent.change(add, { target: { value: "Coder" } });
+    fireEvent.input(add, { target: { value: "Coder" } });
     save();
     expect(e.updateNode).toHaveBeenCalledWith("a", { labels: ["Person", "CEO", "Coder"], set: [], remove: [] });
   });
@@ -120,8 +122,8 @@ describe("Inspector editing", () => {
     const onEdited = vi.fn();
     show({ editing: e, onEdited });
     edit();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "30" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "31" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "30" } });
     save();
     expect(e.updateNode).not.toHaveBeenCalled();
     expect(onEdited).not.toHaveBeenCalled();
@@ -135,7 +137,7 @@ describe("Inspector editing", () => {
     show({ editing: e });
     edit();
     fireEvent.click(screen.getByRole("button", { name: "Remove age" }));
-    fireEvent.change(screen.getAllByRole("textbox", { name: "Key" })[0], { target: { value: "fullName" } });
+    fireEvent.input(screen.getAllByRole("textbox", { name: "Key" })[0], { target: { value: "fullName" } });
     save();
     expect(e.updateNode).toHaveBeenCalledWith("a", {
       set: [{ key: "fullName", raw: "Richard", type: "string" }],
@@ -153,7 +155,7 @@ describe("Inspector editing", () => {
     expect(meta).toHaveAttribute("readonly");
     expect(screen.queryByRole("combobox", { name: "Type of meta" })).toBeNull();
     expect(screen.getByText("map")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of name" }), { target: { value: "Rich" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of name" }), { target: { value: "Rich" } });
     save();
     expect(e.updateNode).toHaveBeenLastCalledWith("a", { set: [{ key: "name", raw: "Rich", type: "string" }], remove: [] });
   });
@@ -164,7 +166,7 @@ describe("Inspector editing", () => {
     show({ editing: e, result: r });
     edit();
     expect(screen.getByRole("textbox", { name: "Value of ids" })).toHaveValue("[1,2]");
-    expect(screen.getByRole("combobox", { name: "Type of big" })).toHaveValue("number");
+    expect(screen.getByRole("combobox", { name: "Type of big" })).toHaveTextContent("number");
     expect(screen.getByRole("textbox", { name: "Value of big" })).toHaveValue("5");
     save();
     expect(e.updateNode).not.toHaveBeenCalled();
@@ -185,7 +187,7 @@ describe("Inspector editing", () => {
     show({ editing: editing() });
     edit();
     const key = screen.getAllByRole("textbox", { name: "Key" })[0];
-    fireEvent.change(key, { target: { value: "age" } });
+    fireEvent.input(key, { target: { value: "age" } });
     expect(key).toHaveAttribute("aria-invalid", "true");
     expect(key).toHaveAccessibleDescription("This key is already used.");
     screen.getByRole("button", { name: "Cancel" }).focus();
@@ -231,8 +233,8 @@ describe("Inspector editing", () => {
     const keys = screen.getAllByRole("textbox", { name: "Key" });
     expect(keys).toHaveLength(3);
     expect(keys[2]).toHaveFocus();
-    fireEvent.change(keys[2], { target: { value: "city" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of city" }), { target: { value: "Palo Alto" } });
+    fireEvent.input(keys[2], { target: { value: "city" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of city" }), { target: { value: "Palo Alto" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove name" }));
     save();
     expect(e.updateNode).toHaveBeenCalledWith("a", { set: [{ key: "city", raw: "Palo Alto", type: "string" }], remove: ["name"] });
@@ -243,7 +245,7 @@ describe("Inspector editing", () => {
     show({ editing: e });
     edit();
     const age = screen.getByRole("textbox", { name: "Value of age" });
-    fireEvent.change(age, { target: { value: "thirty" } });
+    fireEvent.input(age, { target: { value: "thirty" } });
     expect(age).toHaveAttribute("aria-invalid", "true");
     expect(age).toHaveAccessibleDescription("Not a number.");
     screen.getByRole("button", { name: "Cancel" }).focus();
@@ -258,7 +260,7 @@ describe("Inspector editing", () => {
     edit();
     fireEvent.click(screen.getByRole("button", { name: "Add property" }));
     const key = screen.getAllByRole("textbox", { name: "Key" })[2];
-    fireEvent.change(key, { target: { value: "age" } });
+    fireEvent.input(key, { target: { value: "age" } });
     expect(key).toHaveAttribute("aria-invalid", "true");
     expect(key).toHaveAccessibleDescription("This key is already used.");
     save();
@@ -283,7 +285,7 @@ describe("Inspector editing", () => {
     const e = editing();
     show({ editing: e });
     edit();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "99" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "99" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus();
     expect(screen.getByText("30")).toBeInTheDocument();
@@ -332,20 +334,20 @@ describe("Inspector editing", () => {
     expect(screen.getByRole("heading", { name: "WORKS_AT" })).toBeInTheDocument();
     edit();
     expect(screen.queryByRole("textbox", { name: "Add label" })).toBeNull();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of since" }), { target: { value: "2015" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of since" }), { target: { value: "2015" } });
     save();
     expect(e.updateEdge).toHaveBeenCalledWith("e1", { set: [{ key: "since", raw: "2015", type: "number" }], remove: [] });
     expect(await screen.findByText("Ran: SET r.since = 2015")).toBeInTheDocument();
   });
 
-  it("a boolean value is a true / false choice; a null value has no text", () => {
+  it("a boolean value is a true / false choice; a null value has no text", async () => {
     const r: QueryResult = { ...result, nodes: [{ id: "a", labels: [], properties: { active: true, gone: null } }] };
     const e = editing();
     show({ editing: e, result: r });
     edit();
     const active = screen.getByRole("combobox", { name: "Value of active" });
-    expect(active).toHaveValue("true");
-    fireEvent.change(active, { target: { value: "false" } });
+    expect(active).toHaveTextContent("true");
+    await chooseOption(userEvent.setup(), active, "false");
     expect(screen.getByRole("textbox", { name: "Value of gone" })).toBeDisabled();
     save();
     expect(e.updateNode).toHaveBeenCalledWith("a", { set: [{ key: "active", raw: "false", type: "boolean" }], remove: [] });
@@ -385,13 +387,13 @@ describe("PropertiesForm in create mode", () => {
 
   it("Save hands the labels and every property to onSubmit", async () => {
     const { onSubmit } = create();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of name" }), { target: { value: "Jared" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Add label" }), { target: { value: "Employee" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of name" }), { target: { value: "Jared" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Add label" }), { target: { value: "Employee" } });
     fireEvent.click(screen.getByRole("button", { name: "Add property" }));
     const keys = screen.getAllByRole("textbox", { name: "Key" });
-    fireEvent.change(keys[1], { target: { value: "age" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "33" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Type of age" }), { target: { value: "number" } });
+    fireEvent.input(keys[1], { target: { value: "age" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "33" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Type of age" }), "number");
     save();
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit).toHaveBeenCalledWith(["Person", "Employee"], [
@@ -526,8 +528,8 @@ describe("Inspector form value types", () => {
       </ThemeProvider>,
     );
     edit();
-    expect(screen.getByRole("combobox", { name: "Type of years" })).toHaveValue("list");
-    expect(screen.getByRole("combobox", { name: "Type of embedding" })).toHaveValue("vector");
+    expect(screen.getByRole("combobox", { name: "Type of years" })).toHaveTextContent("list");
+    expect(screen.getByRole("combobox", { name: "Type of embedding" })).toHaveTextContent("vector");
     expect(screen.getByRole("textbox", { name: "Value of embedding" })).toHaveValue("[0.5,1]");
     expect(screen.getByRole("textbox", { name: "Value of embedding" })).not.toHaveAttribute("readonly");
   });
@@ -547,7 +549,7 @@ describe("PropertiesForm kept mounted", () => {
     save();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
-    fireEvent.change(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "32" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value of age" }), { target: { value: "32" } });
     save();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
   });
@@ -606,22 +608,36 @@ describe("PropertiesForm writes and types", () => {
     const e = editing();
     show({ editing: e });
     edit();
+    const user = userEvent.setup();
     const type = screen.getByRole("combobox", { name: "Type of name" });
-    fireEvent.change(type, { target: { value: "boolean" } });
-    expect(screen.getByRole("combobox", { name: "Value of name" })).toHaveValue("false");
-    fireEvent.change(type, { target: { value: "string" } });
+    await chooseOption(user, type, "boolean");
+    expect(screen.getByRole("combobox", { name: "Value of name" })).toHaveTextContent("false");
+    await chooseOption(user, type, "string");
     expect(screen.getByRole("textbox", { name: "Value of name" })).toHaveValue("");
-    fireEvent.change(type, { target: { value: "null" } });
+    await chooseOption(user, type, "null");
     save();
     await waitFor(() => expect(e.updateNode).toHaveBeenCalledOnce());
     expect(e.updateNode).toHaveBeenLastCalledWith("a", { set: [{ key: "name", raw: "", type: "null" }], remove: [] });
+  });
+
+  it("Escape in an open select closes its list only, and the next Escape cancels the form", async () => {
+    show({ editing: editing() });
+    edit();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: "Type of age" }));
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("a type-only change is sent with the text kept", async () => {
     const e = editing();
     show({ editing: e });
     edit();
-    fireEvent.change(screen.getByRole("combobox", { name: "Type of age" }), { target: { value: "string" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Type of age" }), "string");
     save();
     await waitFor(() => expect(e.updateNode).toHaveBeenCalledOnce());
     expect(e.updateNode).toHaveBeenLastCalledWith("a", { set: [{ key: "age", raw: "30", type: "string" }], remove: [] });
