@@ -64,11 +64,6 @@
   font-variant-ligatures: none;
 }
 
-.gu-panel-file {
-  height: auto;
-  padding: 6px 8px;
-}
-
 .gu-panel-outcome p {
   margin: 0;
   overflow-wrap: anywhere;

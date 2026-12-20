@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImportPanel, StatsPanel, TransactionPanel, VectorPanel, ERROR_TITLE, UNAUTHENTICATED_NOTE } from "../../src/index.js";
+import { chooseOption } from "../../src/testing/index.js";
 
 afterEach(() => {
   cleanup();
@@ -231,6 +232,9 @@ describe("StatsPanel", () => {
 });
 
 describe("ImportPanel", () => {
+  // The file input FileInput's button opens, hidden from the pointer: jsdom has no picker, so files go to it straight
+  const picker = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const upload = (file: File, applyAccept = true) => userEvent.setup({ pointerEventsCheck: 0, applyAccept }).upload(picker(), file);
   const formats = [
     { id: "cypher", name: "Cypher", accepts: "Cypher statements", input: "text" as const },
     { id: "json", name: "JSON file", accepts: ".json", input: "file" as const },
@@ -239,10 +243,11 @@ describe("ImportPanel", () => {
   it("shows a text area for a text format and a file input for a file format", async () => {
     render(<ImportPanel formats={formats} onImport={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Data to import" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("File to import")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^File to import/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "JSON file" }));
     expect(screen.queryByRole("textbox", { name: "Data to import" })).toBeNull();
-    expect(screen.getByLabelText("File to import")).toHaveAttribute("accept", ".json");
+    expect(screen.getByRole("button", { name: /^File to import/ })).toBeInTheDocument();
+    expect(picker()).toHaveAttribute("accept", ".json");
   });
 
   it("Format is a group where one stays chosen", async () => {
@@ -293,7 +298,7 @@ describe("ImportPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "JSON file" }));
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
     const file = new File(["{}"], "a.json", { type: "application/json" });
-    await userEvent.upload(screen.getByLabelText("File to import"), file);
+    await upload(file);
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     expect(onImport).toHaveBeenCalledWith({ format: "json", file, fields: {} });
   });
@@ -303,11 +308,11 @@ describe("ImportPanel", () => {
     render(<ImportPanel formats={formats} onImport={onImport} />);
     await userEvent.click(screen.getByRole("button", { name: "JSON file" }));
     const file = new File(["{}"], "a.json", { type: "application/json" });
-    await userEvent.upload(screen.getByLabelText("File to import"), file);
+    await upload(file);
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     await screen.findByText("Done.");
-    expect((screen.getByLabelText("File to import") as HTMLInputElement).files).toHaveLength(0);
-    await userEvent.upload(screen.getByLabelText("File to import"), file);
+    expect(screen.getByText("No file chosen")).toBeInTheDocument();
+    await upload(file);
     expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     expect(onImport).toHaveBeenCalledTimes(2);
@@ -335,15 +340,15 @@ describe("ImportPanel", () => {
       render(<ImportPanel formats={csv} onImport={onImport} />);
       expect(screen.queryByRole("combobox", { name: "Mode" })).toBeNull();
       await userEvent.click(screen.getByRole("button", { name: "CSV" }));
-      expect(screen.getByRole("combobox", { name: "Mode" })).toHaveValue("Nodes");
+      expect(screen.getByRole("combobox", { name: "Mode" })).toHaveTextContent("Nodes");
       expect(screen.getByRole("textbox", { name: "Label" })).toBeInTheDocument();
       expect(screen.queryByRole("textbox", { name: "Edge type" })).toBeNull();
       await userEvent.type(screen.getByRole("textbox", { name: "Label" }), "Person");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mode" }), "Edges");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Mode" }), "Edges");
       expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
       await userEvent.type(screen.getByRole("textbox", { name: "Edge type" }), "KNOWS");
       const file = new File(["a,b"], "a.csv");
-      await userEvent.upload(screen.getByLabelText("File to import"), file);
+      await upload(file);
       await userEvent.click(screen.getByRole("button", { name: "Import" }));
       expect(onImport).toHaveBeenCalledWith({ format: "csv", file, fields: { mode: "Edges", edgeType: "KNOWS" } });
     });
@@ -364,20 +369,20 @@ describe("ImportPanel", () => {
       ];
       const onImport = vi.fn().mockResolvedValue({ ok: true, message: "Done." });
       render(<ImportPanel formats={chained} onImport={onImport} />);
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Header" }), "No");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Header" }), "No");
       await userEvent.type(screen.getByRole("textbox", { name: "Column names" }), "a,b");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mode" }), "Edges");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Mode" }), "Edges");
       expect(screen.queryByRole("combobox", { name: "Header" })).toBeNull();
       expect(screen.queryByRole("textbox", { name: "Column names" })).toBeNull();
       const file = new File(["a,b"], "a.csv");
-      await userEvent.upload(screen.getByLabelText("File to import"), file);
+      await upload(file);
       await userEvent.click(screen.getByRole("button", { name: "Import" }));
       expect(onImport).toHaveBeenCalledWith({ format: "csv", file, fields: { mode: "Edges" } });
     });
 
     it("before a Format is picked, switches to the one whose accepts matches the chosen file", async () => {
       render(<ImportPanel formats={csv.slice(1)} onImport={vi.fn()} />);
-      await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText("File to import"), new File(["x"], "data.NT"));
+      await upload(new File(["x"], "data.NT"), false);
       expect(screen.getByRole("button", { name: "Turtle" })).toHaveAttribute("aria-pressed", "true");
       // The file is kept, and Import is ready
       expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
@@ -386,7 +391,7 @@ describe("ImportPanel", () => {
     it("keeps a picked Format, whatever file is chosen", async () => {
       render(<ImportPanel formats={csv} onImport={vi.fn()} />);
       await userEvent.click(screen.getByRole("button", { name: "CSV" }));
-      await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText("File to import"), new File(["x"], "data.nt"));
+      await upload(new File(["x"], "data.nt"), false);
       expect(screen.getByRole("button", { name: "CSV" })).toHaveAttribute("aria-pressed", "true");
     });
 
@@ -397,7 +402,7 @@ describe("ImportPanel", () => {
       expect(screen.getByRole("textbox", { name: "Label" })).toHaveAttribute("placeholder", "Node");
       await userEvent.type(screen.getByRole("textbox", { name: "Label" }), "  ");
       const file = new File(["a,b"], "a.csv");
-      await userEvent.upload(screen.getByLabelText("File to import"), file);
+      await upload(file);
       await userEvent.click(screen.getByRole("button", { name: "Import" }));
       expect(onImport).toHaveBeenCalledWith({ format: "csv", file, fields: { mode: "Nodes", label: "Node" } });
     });
@@ -405,7 +410,7 @@ describe("ImportPanel", () => {
     it("keeps the format when the file matches it or nothing", async () => {
       render(<ImportPanel formats={csv} onImport={vi.fn()} />);
       await userEvent.click(screen.getByRole("button", { name: "CSV" }));
-      await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText("File to import"), new File(["x"], "data.txt"));
+      await upload(new File(["x"], "data.txt"), false);
       expect(screen.getByRole("button", { name: "CSV" })).toHaveAttribute("aria-pressed", "true");
     });
   });
@@ -422,10 +427,12 @@ describe("ImportPanel", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Data to import" }), "x");
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
     rerender(<ImportPanel formats={formats} onImport={onImport} progress="Executed 3/10 statements…" />);
-    expect(screen.getByRole("status")).toHaveTextContent("Executed 3/10 statements…");
+    // In the panel: UI SDK keeps a status region of its own in the body, for what its parts announce (a chosen file)
+    const status = within(screen.getByRole("region", { name: "Import" })).getByRole("status");
+    expect(status).toHaveTextContent("Executed 3/10 statements…");
     finish({ ok: true, message: "Done." });
     await screen.findByText("Done.");
-    expect(screen.getByRole("status")).not.toHaveTextContent("Executed");
+    expect(status).not.toHaveTextContent("Executed");
   });
 });
 
@@ -447,6 +454,13 @@ describe("VectorPanel", () => {
   }
   const query = () => screen.getByRole("textbox", { name: "Query" });
   const search = () => userEvent.click(screen.getByRole("button", { name: "Search" }));
+  /** The options a select offers, read from its list, which closes again. */
+  const offered = async (name: string) => {
+    await userEvent.click(screen.getByRole("combobox", { name }));
+    const names = within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+    await userEvent.keyboard("{Escape}");
+    return names;
+  };
 
   it("has the named controls and a default of 10 results", () => {
     show();
@@ -454,16 +468,15 @@ describe("VectorPanel", () => {
     expect(within(mode).getAllByRole("button").map((b) => b.textContent)).toEqual(["Vector", "Text", "Hybrid"]);
     expect(screen.getByRole("combobox", { name: "Label" })).toBeInTheDocument();
     expect(query()).toBeInTheDocument();
-    expect(screen.getByRole("spinbutton", { name: "Results" })).toHaveValue(10);
+    expect(screen.getByRole("spinbutton", { name: "Results" })).toHaveValue("10");
   });
 
   it("offers the labels of the indexes and the properties of the chosen label", async () => {
     show();
-    const label = screen.getByRole("combobox", { name: "Label" });
-    expect(within(label).getAllByRole("option").map((o) => o.textContent)).toEqual(["Doc", "Tag"]);
-    expect(within(screen.getByRole("combobox", { name: "Vector property" })).getAllByRole("option").map((o) => o.textContent)).toEqual(["emb"]);
-    await userEvent.selectOptions(label, "Tag");
-    expect(within(screen.getByRole("combobox", { name: "Vector property" })).getAllByRole("option").map((o) => o.textContent)).toEqual(["vec"]);
+    expect(await offered("Label")).toEqual(["Doc", "Tag"]);
+    expect(await offered("Vector property")).toEqual(["emb"]);
+    await chooseOption(userEvent, screen.getByRole("combobox", { name: "Label" }), "Tag");
+    expect(await offered("Vector property")).toEqual(["vec"]);
   });
 
   it("shows the property selects the mode needs", async () => {
@@ -472,7 +485,7 @@ describe("VectorPanel", () => {
     expect(screen.queryByRole("combobox", { name: "Text property" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Text" }));
     expect(screen.queryByRole("combobox", { name: "Vector property" })).toBeNull();
-    expect(within(screen.getByRole("combobox", { name: "Text property" })).getAllByRole("option").map((o) => o.textContent)).toEqual(["body", "title"]);
+    expect(await offered("Text property")).toEqual(["body", "title"]);
     await userEvent.click(screen.getByRole("button", { name: "Hybrid" }));
     expect(screen.getByRole("combobox", { name: "Vector property" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Text property" })).toBeInTheDocument();
@@ -492,7 +505,7 @@ describe("VectorPanel", () => {
   it("text and hybrid searches send the keys they need and head the column Score", async () => {
     const { onSearch } = show();
     await userEvent.click(screen.getByRole("button", { name: "Text" }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Text property" }), "title");
+    await chooseOption(userEvent, screen.getByRole("combobox", { name: "Text property" }), "title");
     await userEvent.type(query(), "founder");
     await search();
     expect(onSearch).toHaveBeenLastCalledWith({ mode: "text", label: "Doc", textKey: "title", query: "founder", k: 10 });
@@ -516,7 +529,7 @@ describe("VectorPanel", () => {
     await userEvent.type(query(), "[[1]");
     const k = screen.getByRole("spinbutton", { name: "Results" });
     for (const value of ["0", "101", ""]) {
-      fireEvent.change(k, { target: { value } });
+      fireEvent.input(k, { target: { value } });
       await search();
       const message = screen.getByText("Pick 1 to 100 results.");
       expect(k).toHaveAttribute("aria-invalid", "true");
@@ -531,7 +544,7 @@ describe("VectorPanel", () => {
     show();
     await userEvent.type(query(), "[[1]");
     const k = screen.getByRole("spinbutton", { name: "Results" });
-    fireEvent.change(k, { target: { value: "0" } });
+    fireEvent.input(k, { target: { value: "0" } });
     let described: string | null = "not focused";
     k.addEventListener("focus", () => (described = k.getAttribute("aria-describedby")));
     await search();
@@ -565,7 +578,7 @@ describe("VectorPanel", () => {
 
   it("checks the fields in their order: an empty Query before a bad Results count", async () => {
     show();
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Results" }), { target: { value: "0" } });
+    fireEvent.input(screen.getByRole("spinbutton", { name: "Results" }), { target: { value: "0" } });
     await search();
     expect(query()).toHaveFocus();
     expect(screen.getByText("Type a query.")).toBeInTheDocument();
@@ -658,7 +671,7 @@ describe("VectorPanel", () => {
       const { onCreateIndex } = show();
       await userEvent.type(screen.getByRole("textbox", { name: "Index label" }), "Doc");
       await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "body");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "text");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Kind" }), "text");
       expect(screen.queryByRole("spinbutton", { name: "Dimensions" })).toBeNull();
       await create();
       expect(onCreateIndex).toHaveBeenCalledWith({ label: "Doc", key: "body", kind: "text" });
@@ -668,15 +681,13 @@ describe("VectorPanel", () => {
     it("a vector index asks for dimensions, metric and quantization", async () => {
       const { onCreateIndex } = show();
       const metric = screen.getByRole("combobox", { name: "Metric" });
-      expect(within(metric).getAllByRole("option").map((o) => o.textContent)).toEqual(["cosine", "euclidean", "dot product", "manhattan"]);
-      expect(within(screen.getByRole("combobox", { name: "Quantization" })).getAllByRole("option").map((o) => o.textContent)).toEqual([
-        "none (full precision)", "scalar", "binary", "product",
-      ]);
+      expect(await offered("Metric")).toEqual(["cosine", "euclidean", "dot product", "manhattan"]);
+      expect(await offered("Quantization")).toEqual(["none (full precision)", "scalar", "binary", "product"]);
       await userEvent.type(screen.getByRole("textbox", { name: "Index label" }), "Doc");
       await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "emb");
       await userEvent.type(screen.getByRole("spinbutton", { name: "Dimensions" }), "384");
-      await userEvent.selectOptions(metric, "dot product");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Quantization" }), "scalar");
+      await chooseOption(userEvent, metric, "dot product");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Quantization" }), "scalar");
       await create();
       expect(onCreateIndex).toHaveBeenCalledWith({
         label: "Doc", key: "emb", kind: "vector", dims: 384, metric: "dot_product", quantization: "scalar",
@@ -723,7 +734,7 @@ describe("VectorPanel", () => {
       await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "emb");
       const dims = screen.getByRole("spinbutton", { name: "Dimensions" });
       for (const value of ["0", "-3", "2.5"]) {
-        fireEvent.change(dims, { target: { value } });
+        fireEvent.input(dims, { target: { value } });
         await create();
         expect(dims).toHaveAccessibleDescription("Dimensions must be a whole number above 0. Leave empty to take it from the data.");
         expect(dims).toHaveFocus();
@@ -731,16 +742,14 @@ describe("VectorPanel", () => {
       expect(onCreateIndex).not.toHaveBeenCalled();
     });
 
-    it("refuses text the browser cannot read as a number, which a number field reports as empty", async () => {
+    it("refuses text that reads as no number, kept as typed", async () => {
       const { onCreateIndex } = show();
       await userEvent.type(screen.getByRole("textbox", { name: "Index label" }), "Doc");
       await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "emb");
-      const dims = screen.getByRole("spinbutton", { name: "Dimensions" }) as HTMLInputElement;
-      // "abc" typed into a number field: the value reads "" and validity.badInput is set (jsdom does not flag it itself)
-      fireEvent.change(dims, { target: { value: "abc" } });
-      expect(dims.value).toBe("");
-      Object.defineProperty(dims, "validity", { configurable: true, value: { ...dims.validity, badInput: true } });
+      const dims = screen.getByRole("spinbutton", { name: "Dimensions" });
+      await userEvent.type(dims, "abc");
       await create();
+      expect(dims).toHaveValue("abc");
       expect(dims).toHaveAttribute("aria-invalid", "true");
       expect(dims).toHaveAccessibleDescription("Dimensions must be a whole number above 0. Leave empty to take it from the data.");
       expect(dims).toHaveFocus();
@@ -757,7 +766,7 @@ describe("VectorPanel", () => {
       show({ onCreateIndex });
       await userEvent.type(screen.getByRole("textbox", { name: "Index label" }), "Doc");
       await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "body");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "text");
+      await chooseOption(userEvent, screen.getByRole("combobox", { name: "Kind" }), "text");
       await create();
       await waitFor(() => expect(screen.getByText("Already exists.")).toBeInTheDocument());
       await create();

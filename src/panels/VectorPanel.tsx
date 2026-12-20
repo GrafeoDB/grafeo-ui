@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { EditOutcome } from "../editing/types.js";
 import { parseInput } from "../editing/values.js";
-import { Button } from "kosmeo-view/parts";
+import { Button, Select } from "kosmeo-view/parts";
 import { DataTable, type DataColumn } from "../page/DataTable.js";
 import { StateNote } from "../StateNote.js";
 import { Field } from "../page/Field.js";
+import { NumberInput, TextInput } from "../page/Input.js";
 import { Choice } from "./Choice.js";
 
 export type SearchMode = "vector" | "text" | "hybrid";
@@ -62,18 +63,25 @@ const MODES: { id: SearchMode; name: string }[] = [
 ];
 
 const METRICS = [
-  { id: "cosine", name: "cosine" },
-  { id: "euclidean", name: "euclidean" },
-  { id: "dot_product", name: "dot product" },
-  { id: "manhattan", name: "manhattan" },
+  { value: "cosine", label: "cosine" },
+  { value: "euclidean", label: "euclidean" },
+  { value: "dot_product", label: "dot product" },
+  { value: "manhattan", label: "manhattan" },
 ];
 
 const QUANTIZATIONS = [
-  { id: "none", name: "none (full precision)" },
-  { id: "scalar", name: "scalar" },
-  { id: "binary", name: "binary" },
-  { id: "product", name: "product" },
+  { value: "none", label: "none (full precision)" },
+  { value: "scalar", label: "scalar" },
+  { value: "binary", label: "binary" },
+  { value: "product", label: "product" },
 ];
+
+const KINDS = [
+  { value: "vector", label: "vector" },
+  { value: "text", label: "text" },
+];
+
+const options = (names: string[]) => names.map((name) => ({ value: name, label: name }));
 
 const K_PROBLEM = "Pick 1 to 100 results.";
 const KEY_PROBLEM = "A label and a key are needed.";
@@ -186,10 +194,9 @@ export function VectorPanel({ indexes, onCreateIndex, onSearch, onViewInGraph }:
     if (creating) return;
     if (label.trim() === "") return wrongIndex("label", KEY_PROBLEM);
     if (key.trim() === "") return wrongIndex("key", KEY_PROBLEM);
-    // Empty dimensions come from the data; text a number field cannot read also reads "", but flags badInput
-    const unreadable = (document.getElementById(`${ids}-index-dims`) as HTMLInputElement | null)?.validity.badInput;
+    // Empty dimensions come from the data
     const size = dims.trim() === "" ? undefined : Number(dims);
-    if (kind === "vector" && (unreadable || (size !== undefined && (!Number.isInteger(size) || size < 1)))) {
+    if (kind === "vector" && size !== undefined && (!Number.isInteger(size) || size < 1)) {
       return wrongIndex("dims", DIMS_PROBLEM);
     }
     setIndexProblem(null);
@@ -222,66 +229,39 @@ export function VectorPanel({ indexes, onCreateIndex, onSearch, onViewInGraph }:
       <form className="gu-panel-form" noValidate onSubmit={(e) => void search(e)}>
         <Choice<SearchMode> label="Search mode" value={mode} options={MODES} onChange={changeMode} />
         <Field label="Label">
-          <select
-            className="gu-input"
+          <Select
             id={`${ids}-label`}
-            value={chosenLabel}
+            options={options(labels)}
+            value={chosenLabel || null}
             disabled={labels.length === 0}
-            onChange={(e) => setLabelPick(e.target.value)}
+            onChange={setLabelPick}
             {...invalid("label")}
-          >
-            {labels.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
         {mode !== "text" ? (
           <Field label="Vector property">
-            <select className="gu-input" value={vectorKey ?? ""} disabled={vectorKeys.length === 0} onChange={(e) => setVectorPick(e.target.value)}>
-              {vectorKeys.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+            <Select options={options(vectorKeys)} value={vectorKey ?? null} disabled={vectorKeys.length === 0} onChange={setVectorPick} />
           </Field>
         ) : null}
         {mode !== "vector" ? (
           <Field label="Text property">
-            <select className="gu-input" value={textKey ?? ""} disabled={textKeys.length === 0} onChange={(e) => setTextPick(e.target.value)}>
-              {textKeys.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+            <Select options={options(textKeys)} value={textKey ?? null} disabled={textKeys.length === 0} onChange={setTextPick} />
           </Field>
         ) : null}
         <Field label="Query">
-          <input
-            className="gu-input gu-panel-mono"
+          <TextInput
+            className="gu-panel-mono"
             id={`${ids}-query`}
             autoComplete="off"
             spellCheck={false}
             placeholder={mode === "vector" ? "[0.1, 0.2, 0.3]" : "Words to look for"}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
             {...invalid("query")}
           />
         </Field>
         <Field label="Results">
-          <input
-            className="gu-input gu-panel-number"
-            id={`${ids}-k`}
-            type="number"
-            min={1}
-            max={100}
-            value={k}
-            onChange={(e) => setK(e.target.value)}
-            {...invalid("k")}
-          />
+          <NumberInput className="gu-panel-number" id={`${ids}-k`} min={1} max={100} step={1} value={k} onChange={setK} {...invalid("k")} />
         </Field>
         {problem ? (
           <p className="gu-props-error" id={searchError}>
@@ -317,64 +297,24 @@ export function VectorPanel({ indexes, onCreateIndex, onSearch, onViewInGraph }:
       <form className="gu-panel-form" noValidate onSubmit={(e) => void create(e)}>
         {/* Not "Label" as in the search form: a list of the page's fields tells them apart */}
         <Field label="Index label">
-          <input
-            className="gu-input"
-            id={`${ids}-index-label`}
-            autoComplete="off"
-            spellCheck={false}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            {...indexInvalid("label")}
-          />
+          <TextInput id={`${ids}-index-label`} autoComplete="off" spellCheck={false} value={label} onChange={setLabel} {...indexInvalid("label")} />
         </Field>
         <Field label="Key">
-          <input
-            className="gu-input"
-            id={`${ids}-index-key`}
-            autoComplete="off"
-            spellCheck={false}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            {...indexInvalid("key")}
-          />
+          <TextInput id={`${ids}-index-key`} autoComplete="off" spellCheck={false} value={key} onChange={setKey} {...indexInvalid("key")} />
         </Field>
         <Field label="Kind">
-          <select className="gu-input" value={kind} onChange={(e) => setKind(e.target.value as IndexKind)}>
-            <option value="vector">vector</option>
-            <option value="text">text</option>
-          </select>
+          <Select options={KINDS} value={kind} onChange={(next) => setKind(next as IndexKind)} />
         </Field>
         {kind === "vector" ? (
           <>
             <Field label="Dimensions" hint="Leave empty to take it from the data.">
-              <input
-                className="gu-input gu-panel-number"
-                id={`${ids}-index-dims`}
-                type="number"
-                min={1}
-                step={1}
-                value={dims}
-                onChange={(e) => setDims(e.target.value)}
-                {...indexInvalid("dims")}
-              />
+              <NumberInput className="gu-panel-number" id={`${ids}-index-dims`} min={1} step={1} value={dims} onChange={setDims} {...indexInvalid("dims")} />
             </Field>
             <Field label="Metric">
-              <select className="gu-input" value={metric} onChange={(e) => setMetric(e.target.value)}>
-                {METRICS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+              <Select options={METRICS} value={metric} onChange={setMetric} />
             </Field>
             <Field label="Quantization">
-              <select className="gu-input" value={quantization} onChange={(e) => setQuantization(e.target.value)}>
-                {QUANTIZATIONS.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.name}
-                  </option>
-                ))}
-              </select>
+              <Select options={QUANTIZATIONS} value={quantization} onChange={setQuantization} />
             </Field>
           </>
         ) : null}
