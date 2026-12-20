@@ -116,7 +116,7 @@ describe("ModelCard editing", () => {
     expect(screen.getByRole("heading", { name: "Delete all 13 Person nodes?" })).toBeInTheDocument();
     fireEvent.click(button("Cancel"));
     expect(e.deleteAll).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("names relationships for an edge type and a single one in the singular", () => {
@@ -130,8 +130,8 @@ describe("ModelCard editing", () => {
     const opener = button("Delete all Person");
     opener.focus();
     fireEvent.click(opener);
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(opener).toHaveFocus();
   });
 
@@ -140,18 +140,18 @@ describe("ModelCard editing", () => {
     show({ editing: e });
     fireEvent.click(button("Remove property age"));
     expect(screen.getByRole("heading", { name: "Remove age from 9 Person nodes?" })).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove age" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove age" }));
     await waitFor(() => expect(e.removeProperty).toHaveBeenCalledWith("label", "Person", "age"));
     await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
     fireEvent.click(button("Delete all Person"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete all" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete all" }));
     await waitFor(() => expect(e.deleteAll).toHaveBeenCalledWith("label", "Person"));
   });
 
   it("a failed write shows the error and no statement", async () => {
     show({ editing: editing({ ok: false, message: "No access." }) });
     fireEvent.click(button("Remove property age"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove age" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove age" }));
     await waitFor(() => expect(screen.getByText("No access.")).toBeInTheDocument());
     expect(screen.queryByText(/^Ran: /)).toBeNull();
   });
@@ -183,7 +183,7 @@ describe("ModelCard indexes", () => {
     fireEvent.click(button("Cancel"));
     expect(e.dropIndex).not.toHaveBeenCalled();
     fireEvent.click(button("Drop index on property name"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Drop index" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Drop index" }));
     await waitFor(() => expect(e.dropIndex).toHaveBeenCalledWith("label", "Person", "person_name"));
   });
 
@@ -210,12 +210,12 @@ describe("ModelCard switching", () => {
     const e = editing();
     const { rerender } = show({ editing: e });
     fireEvent.click(button("Remove property age"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove age" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove age" }));
     await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
     fireEvent.click(button("Fill property age"));
     fireEvent.click(button("Delete all Person"));
     rerender(<ModelCard {...props} editing={e} name="Company" />);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Value for age" })).toBeNull();
     expect(screen.queryByText(/^Ran: /)).toBeNull();
     expect(screen.getByRole("region", { name: "Company model" })).toBeInTheDocument();
@@ -404,7 +404,7 @@ describe("ModelCard constraints", () => {
     expect(e.dropConstraint).not.toHaveBeenCalled();
     fireEvent.click(button("Drop unique constraint on property name"));
     expect(screen.getByRole("heading", { name: "Drop the unique constraint on name?" })).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Drop constraint" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Drop constraint" }));
     await waitFor(() => expect(e.dropConstraint).toHaveBeenCalledWith("label", "Person", "person_name_unique"));
     await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
   });
@@ -484,9 +484,12 @@ describe("ModelCard focus and counts", () => {
       const { unmount } = show({ editing: e });
       button(opener).focus();
       fireEvent.click(button(opener));
-      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: confirm }));
+      // Focus goes into the dialog as it opens, as before any press a person can make
+      await waitFor(() => expect(screen.getByRole("alertdialog")).toContainElement(document.activeElement as HTMLElement));
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: confirm }));
       await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
-      expect(heading()).toHaveFocus();
+      // UI SDK hands focus on once the dialog has gone, a microtask after it closes
+      await waitFor(() => expect(heading()).toHaveFocus());
       unmount();
     }
   });
@@ -517,7 +520,7 @@ describe("ModelCard focus and counts", () => {
     e.removeProperty = vi.fn(() => new Promise<EditOutcome>((resolve) => (finish = resolve)));
     const { rerender } = show({ editing: e });
     fireEvent.click(button("Remove property age"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove age" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove age" }));
     await waitFor(() => expect(button("Delete all Person")).toBeDisabled());
     rerender(<ModelCard {...props} editing={e} name="Company" />);
     expect(button("Delete all Company")).toBeEnabled();

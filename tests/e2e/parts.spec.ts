@@ -86,7 +86,7 @@ test.describe("model card", () => {
     await expect(page.getByText("Ran: CREATE CONSTRAINT FOR (n:Person) REQUIRE n.age IS UNIQUE")).toBeVisible();
     await page.getByRole("button", { name: "Drop unique constraint on property name" }).click();
     await expect(page.getByRole("heading", { name: "Drop the unique constraint on name?" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Drop constraint" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Drop constraint" }).click();
     await expect(page.getByText("Ran: DROP CONSTRAINT person_name_unique")).toBeVisible();
     await page.getByRole("button", { name: "Rename property age" }).click();
     await page.getByRole("textbox", { name: "New name for age" }).fill("years");
@@ -107,10 +107,14 @@ test.describe("model card", () => {
     await deleteAll.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Delete all 13 Person nodes?" })).toBeVisible();
+    // A confirmation opens on Cancel, and a press on the backdrop leaves it open: only an answer or Escape closes it
+    await expect(page.getByRole("alertdialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.mouse.click(4, 4);
+    await expect(page.getByRole("alertdialog", { name: "Delete all 13 Person nodes?" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(deleteAll).toBeFocused();
     await page.getByRole("button", { name: "Remove property age" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Remove age" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove age" }).click();
     await expect(page.getByText("Ran: MATCH (n:Person) REMOVE n.age")).toBeVisible();
   });
 });
@@ -257,7 +261,7 @@ test.describe("pages", () => {
     test(`pages dialog ${theme} screenshot`, async ({ page }, info) => {
       await page.goto(`/?part=pages&screen=details&theme=${theme}`);
       await page.getByRole("button", { name: "Delete database" }).click();
-      const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+      const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
       await dialog.getByRole("textbox", { name: "Type movies to confirm" }).fill("movi");
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`pages-dialog-${theme}-${info.project.name}.png`);
@@ -268,9 +272,9 @@ test.describe("pages", () => {
     await page.goto("/?part=pages&screen=details&theme=dark");
     const opener = page.getByRole("button", { name: "Delete database" });
     await opener.click();
-    const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
     const field = dialog.getByRole("textbox", { name: "Type movies to confirm" });
-    // The native modal dialog focuses the field and makes the page behind it inert
+    // The confirmation opens on its typed-name field and makes the page behind it inert
     await expect(field).toBeFocused();
     const confirm = dialog.getByRole("button", { name: "Delete database" });
     await expect(confirm).toBeDisabled();
@@ -287,7 +291,7 @@ test.describe("pages", () => {
   test("under StrictMode a dialog stays open until it is answered, as in an app in development", async ({ page }) => {
     await page.goto("/?part=pages&screen=details&theme=dark&strict=1");
     const opener = page.getByRole("button", { name: "Delete database" });
-    const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
     await opener.click();
     await expect(dialog).toBeVisible();
     await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
