@@ -1,9 +1,10 @@
-// ?part=forms: the form parts in one native form (each named, so a submit lists what it sends), and a dialog holding
-// a text field and the kit's Select. Demo only.
+// ?part=forms: the form parts in one native form (each named, so a submit lists what it sends), a dialog holding a text
+// field and the kit's Select, and the Studio's dialogs rebuilt from the parts. Demo only.
 import { useState } from "react";
 import {
   Button, Checkbox, CheckboxGroup, Dialog, Field, FieldSet, FileInput, NumberInput, Select, TextInput,
 } from "../src/index.js";
+import { StudioDialogs } from "./studio-dialogs.js";
 
 const TYPES = [
   { value: "lpg", label: "LPG", detail: "Nodes and relationships with properties." },
@@ -75,6 +76,7 @@ export function FormsPart() {
         </div>
         {sent !== null ? <output aria-label="Sent">{sent || "Nothing"}</output> : null}
       </form>
+      <StudioDialogs />
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

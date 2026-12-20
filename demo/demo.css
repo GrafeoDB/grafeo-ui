@@ -277,6 +277,45 @@ body {
   gap: 14px;
 }
 
+/* The Studio's dialogs under the form, after a hairline */
+.demo-studio {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gu-border);
+}
+
+.demo-studio .gu-eyebrow {
+  margin: 0;
+}
+
+.demo-studio-openers {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.demo-studio-more {
+  gap: 16px;
+  padding-top: 8px;
+}
+
+/* A section's name, then its tier, on one row per section */
+.demo-studio-tiers {
+  display: grid;
+  gap: 6px;
+}
+
+.demo-studio-tiers .gu-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+}
+
+.demo-studio-tiers .gu-select-trigger {
+  justify-content: space-between;
+}
+
 .demo-app-parts .gu-results {
   height: 120px;
 }

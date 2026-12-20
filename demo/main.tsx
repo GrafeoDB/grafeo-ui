@@ -40,8 +40,9 @@ import "./demo.css";
 //                          have descriptions, a sidebar group, a Field with a hint and an error, a results view and a
 //                          ModelCard with Close
 //   ?part=card             an AnchoredCard holding a small form, as a graph menu's New node opens it
-//   ?part=forms            the form parts in one native form whose submit lists what it sends, the shortcut help, and a
-//                          dialog holding a field and the kit's Select (&dialog=1 opens it)
+//   ?part=forms            the form parts in one native form whose submit lists what it sends, the shortcut help, a
+//                          dialog holding a field and the kit's Select (&dialog=1 opens it), and the Studio's dialogs and
+//                          restore-to-epoch row from package parts
 //   ?part=pages            the studio's four page screens one under the other, with the shortcut help;
 //                          &screen=databases|details|tokens|saved shows one, &refused=unauthenticated|forbidden
 //                          refuses the database list
