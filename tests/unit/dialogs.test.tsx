@@ -88,6 +88,45 @@ describe("Dialog", () => {
   });
 });
 
+describe("Dialog with onSubmit", () => {
+  function Backup({ onSubmit }: { onSubmit(label: string): void }) {
+    const [label, setLabel] = useState("");
+    return (
+      <Dialog
+        open
+        onClose={() => {}}
+        title="Back up movies"
+        onSubmit={() => onSubmit(label)}
+        footer={
+          <button type="submit" className="gu-button">
+            Back up now
+          </button>
+        }
+      >
+        <TextInput aria-label="Label" value={label} onChange={setLabel} />
+        <TextInput aria-label="Note" value="" onChange={() => {}} />
+      </Dialog>
+    );
+  }
+
+  it("holds body and footer in one form: Enter in a field and the footer's submit button both submit", async () => {
+    const onSubmit = vi.fn();
+    render(<Backup onSubmit={onSubmit} />);
+    const dialog = await screen.findByRole("dialog", { name: "Back up movies" });
+    expect(dialog.querySelector("form.gu-dialog-frame")).toContainElement(screen.getByRole("button", { name: "Back up now" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Label" }), "nightly{Enter}");
+    expect(onSubmit).toHaveBeenLastCalledWith("nightly");
+    await userEvent.click(screen.getByRole("button", { name: "Back up now" }));
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it("without onSubmit holds no form", async () => {
+    render(<Opener />);
+    const dialog = await open();
+    expect(dialog.querySelector("form")).toBeNull();
+  });
+});
+
 describe("ConfirmDialog", () => {
   function Ask({ typed, onConfirm = () => {}, onCancel = () => {} }: { typed?: string; onConfirm?: () => void; onCancel?: () => void }) {
     const [isOpen, setOpen] = useState(false);
