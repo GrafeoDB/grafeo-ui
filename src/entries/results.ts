@@ -13,6 +13,8 @@ export type { Refusal } from "../states.js";
 export { StateNote } from "../StateNote.js";
 export type { StateNoteProps } from "../StateNote.js";
 export { vectorCell } from "../result/cells.js";
+export { pointOf, pointText } from "../result/point.js";
+export type { GraphPoint } from "../result/point.js";
 export { toCsv } from "../result/csv.js";
 export { toJson } from "../result/json.js";
 export { ROW_LIMIT, ResultsTable } from "../results/ResultsTable.js";

@@ -1,4 +1,5 @@
 import { replace, toJson } from "../result/json.js";
+import { pointOf, readPoint } from "../result/point.js";
 import type { PropertyType } from "./types.js";
 
 /** A date the form writes back as a GQL DATE literal. */
@@ -65,7 +66,8 @@ function json(raw: string): { value: unknown; floatPaths: number[][] } | undefin
 
 /**
  * A form value read by its type; a vector comes back as a plain number array, for the app to convert. An integer
- * past a number's safe range comes back as a bigint, also inside a list.
+ * past a number's safe range comes back as a bigint, also inside a list. A point is its `$point` tag as JSON text,
+ * read as grafeo reads it and written in the strict shape grafeo writes.
  */
 export function parseInput(raw: string, type: PropertyType): ParsedInput {
   switch (type) {
@@ -89,6 +91,18 @@ export function parseInput(raw: string, type: PropertyType): ParsedInput {
     }
     case "null":
       return { ok: true, value: null };
+    case "point": {
+      let tag: unknown;
+      try {
+        // Plain JSON: grafeo reads an integer coordinate as a float, so a long one rounds there too
+        tag = JSON.parse(raw);
+      } catch {
+        return fail("Not a point.");
+      }
+      if (typeof tag !== "object" || tag === null || Object.keys(tag).length !== 1 || !("$point" in tag)) return fail("Not a point.");
+      const read = readPoint(tag.$point);
+      return read.ok ? { ok: true, value: read.value } : fail(read.message);
+    }
     case "list": {
       const read = json(raw);
       if (!read || !Array.isArray(read.value)) return fail("Not a list.");
@@ -109,9 +123,10 @@ function isVector(value: unknown): value is Float32Array | Float64Array {
   return value instanceof Float32Array || value instanceof Float64Array;
 }
 
-/** The form type for a stored value: a Float32Array or Float64Array is a vector, a plain array a list. */
+/** The form type for a stored value: a Float32Array or Float64Array is a vector, a plain array a list, a `$point` tag a point. */
 export function valueType(value: unknown): PropertyType {
   if (value === null || value === undefined) return "null";
+  if (pointOf(value)) return "point";
   if (typeof value === "number" || typeof value === "bigint" || (typeof value === "object" && "$decimal" in value)) return "number";
   if (typeof value === "boolean") return "boolean";
   if (isVector(value)) return "vector";
@@ -136,6 +151,8 @@ function listText(list: unknown[]): string {
 
 /** A stored value as text for an input. */
 export function valueText(value: unknown): string {
+  const point = pointOf(value);
+  if (point) return JSON.stringify({ $point: point });
   if (value !== null && typeof value === "object" && "$decimal" in value) return String((value as { $decimal: unknown }).$decimal);
   if (isFormDate(value)) return value.$date;
   // A bigint inside a list as bare digits (where JSON.stringify throws), so the list reads back as numbers

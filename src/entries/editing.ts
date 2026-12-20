@@ -3,6 +3,8 @@
 export type { FormDate, ParsedInput } from "../editing/values.js";
 export type { EdgePatch, EditOutcome, GraphEditing, ModelEditing, NodePatch, PropertyDraft, PropertyType } from "../editing/types.js";
 export { isFormDate, parseInput, valueText, valueType } from "../editing/values.js";
+export { readPoint } from "../result/point.js";
+export type { PointField, PointReading, PointTag } from "../result/point.js";
 export { deleteQuestion } from "../editing/delete-question.js";
 export { PropertiesForm } from "../inspector/PropertiesForm.js";
 export type { PropertiesFormProps } from "../inspector/PropertiesForm.js";
