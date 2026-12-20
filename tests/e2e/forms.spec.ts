@@ -101,7 +101,10 @@ test("the file's remove button hands focus back to the button that chooses one",
 
 test("an Escape in the dialog's select closes the list only; the next closes the dialog", async ({ page }) => {
   await page.goto("/?part=forms");
-  await page.getByRole("button", { name: "Open dialog" }).click();
+  // Opened from the keyboard: WebKit, as Safari, gives a clicked button no focus, so only a focused opener gets it back
+  const opener = page.getByRole("button", { name: "Open dialog" });
+  await opener.focus();
+  await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Vector index" });
   await expect(dialog).toBeVisible();
   // Focus starts on the first field
@@ -116,12 +119,16 @@ test("an Escape in the dialog's select closes the list only; the next closes the
   await expect(metric).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Open dialog" })).toBeFocused();
+  await expect(opener).toBeFocused();
 });
 
-test("a press that starts in a field and ends on the backdrop leaves the dialog open; a click on the backdrop closes it", async ({ page }) => {
+test("a click on the backdrop closes the dialog; a press that starts in a field and ends on the backdrop leaves it open", async ({ page }) => {
   await page.goto("/?part=forms&dialog=1");
   const dialog = page.getByRole("dialog", { name: "Vector index" });
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Open dialog" }).click();
   const field = dialog.getByRole("textbox", { name: "Index name" });
   const box = (await field.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -129,8 +136,6 @@ test("a press that starts in a field and ends on the backdrop leaves the dialog 
   await page.mouse.move(4, 4, { steps: 4 });
   await page.mouse.up();
   await expect(dialog).toBeVisible();
-  await page.mouse.click(4, 4);
-  await expect(dialog).toHaveCount(0);
 });
 
 test("? typed in a text field is text; elsewhere it opens the shortcut help, also with Shift", async ({ page }) => {

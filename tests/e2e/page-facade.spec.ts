@@ -29,10 +29,13 @@ test("the page's parts work without the shell's sheet: the fold folds, the dialo
   await expect(page.getByText("Every import from the root keeps working.")).toBeVisible();
   await fold.click();
   await expect(fold).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Open dialog" }).click();
+  // Opened from the keyboard: WebKit, as Safari, gives a clicked button no focus, so only a focused opener gets it back
+  const opener = page.getByRole("button", { name: "Open dialog" });
+  await opener.focus();
+  await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "A dialog on a page" });
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Open dialog" })).toBeFocused();
+  await expect(opener).toBeFocused();
 });

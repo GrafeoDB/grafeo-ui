@@ -271,7 +271,9 @@ test.describe("pages", () => {
   test("a typed confirmation, Escape and focus return in the browser", async ({ page }) => {
     await page.goto("/?part=pages&screen=details&theme=dark");
     const opener = page.getByRole("button", { name: "Delete database" });
-    await opener.click();
+    // Opened from the keyboard: WebKit, as Safari, gives a clicked button no focus, so only a focused opener gets it back
+    await opener.focus();
+    await page.keyboard.press("Enter");
     const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
     const field = dialog.getByRole("textbox", { name: "Type movies to confirm" });
     // The confirmation opens on its typed-name field and makes the page behind it inert
