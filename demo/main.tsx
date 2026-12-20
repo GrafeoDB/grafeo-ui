@@ -6,6 +6,7 @@ import {
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
+import { ExplorerDemo } from "./explorer.js";
 import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
 import { gnmResult, largeResult, locatedResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
@@ -34,6 +35,8 @@ import "./demo.css";
 //   ?part=results          the results panel; add &warnings=1 for two warnings (&warnings=20 for twenty), &collapsed=1
 //                          for a collapsed panel, &points=1 for places with a point in each system
 //   ?part=editor           the query editor with a three-line GQL query (&running shows it running)
+//   ?part=explorer         the selection bar, the selection table, the Inspector's summary and the stage's keys on the
+//                          sample in the workbench shell, with expand, remove, keep only and undo (see explorer.tsx)
 //   ?part=workbench        every part in the workbench shell (also simple, lesson and page; see workbench.tsx);
 //                          &page=databases opens the workbench on its Databases page
 //   ?part=toast            a button that shows "Link copied."; &show=1 shows it on load
@@ -102,6 +105,11 @@ declare global {
       firstPositions?: [string, Point3][];
       remount?(): void;
       workers?: { created: number; live: number };
+      /** ?part=explorer: the working set, each expansion's ids, each Query's selection, and the next held answer (&slow=1). */
+      ws?: import("../src/index.js").WorkingSet;
+      expands?: string[][];
+      queries?: import("../src/index.js").Selection[];
+      answer?(): void;
     };
   }
 }
@@ -897,6 +905,7 @@ const SHELLS: Record<string, () => React.JSX.Element> = {
   simple: SimpleDemo,
   lesson: LessonDemo,
   page: PageDemo,
+  explorer: ExplorerDemo,
 };
 
 const SHORTCUTS = [

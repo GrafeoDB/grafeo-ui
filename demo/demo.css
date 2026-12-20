@@ -330,3 +330,28 @@ body {
   min-height: 100%;
   overflow: auto;
 }
+
+/* ?part=explorer: the graph's stage fills the main area, and the table lies over it while shown */
+.demo-explorer-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-explorer-stage > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-explorer-stage:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.demo-explorer-over {
+  position: absolute;
+  inset: 0;
+  padding: 48px 12px 12px;
+  overflow: auto;
+  background: var(--gu-surface);
+}
