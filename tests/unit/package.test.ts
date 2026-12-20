@@ -13,6 +13,11 @@ const pkg = JSON.parse(read("package.json"));
 // A Windows drive path: a capital letter, a colon and a slash or backslash (case-sensitive, so "https://" is not one)
 const DRIVE_PATH = /(?<![A-Za-z])[A-Z]:[\\/]/;
 
+// The module specifiers of a chunk, in statement position: `import … from "x"`, `export … from "x"`, a bare
+// `import "x"`, or `import("x")`; text in a string that only looks like one is not
+const specifiers = (code: string) =>
+  [...code.matchAll(/(?:(?:^|[;{}]|\*\/)\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']|(?:^|[;{}]|\*\/)\s*import\s*["']|\bimport\s*\(\s*["'`])([^"'`]+)["'`]/gm)].map((m) => m[1]);
+
 /** An 8-bit RGBA PNG's size and pixels (enough of the format for the favicon). */
 function decodePng(png: Buffer) {
   const width = png.readUInt32BE(16);
@@ -206,10 +211,6 @@ describe("package contents", () => {
   }, 30_000);
 
   it("the headless entry loads in plain Node and imports no React, Sigma, three.js or CSS", () => {
-    // The module specifiers of a chunk, in statement position: `import … from "x"`, `export … from "x"`, a bare
-    // `import "x"`, or `import("x")`; text in a string that only looks like one is not
-    const specifiers = (code: string) =>
-      [...code.matchAll(/(?:(?:^|[;{}]|\*\/)\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']|(?:^|[;{}]|\*\/)\s*import\s*["']|\bimport\s*\(\s*["'`])([^"'`]+)["'`]/gm)].map((m) => m[1]);
     expect(specifiers('import "./a.js";\nexport { b } from "./c.js";\nimport * as r from "react/jsx-runtime";\nconst s = "import x from \'sigma\'";\nawait import("./d.js");')).toEqual([
       "./a.js", "./c.js", "react/jsx-runtime", "./d.js",
     ]);
@@ -244,6 +245,35 @@ describe("package contents", () => {
     expect(out.trim()).toBe("function 4 function");
     expect(pkg.exports["./headless"]).toEqual({ types: "./dist/types/headless/index.d.ts", import: "./dist/headless.js" });
     expect(files).toContain("dist/headless.js");
+  }, 30_000);
+
+  it("the light entries load no graph library: page, results, inspector, editing and editor reach the kit only by its parts entry", () => {
+    // A graph library by its name, its add-ons too (`graphology-types`, `@sigma/edge-curve`), never another that starts the same
+    const graphLibrary = /^(?:@?sigma|three|graphology)(?:[/-]|$)/;
+    expect(["graphology", "graphology-types", "@sigma/edge-curve", "three/addons/x.js", "threejs-lite", "sigmatic"].map((n) => graphLibrary.test(n))).toEqual([true, true, true, true, false, false]);
+    // Each entry and every chunk it reaches, lazy ones included, and the installed kit's parts entry and its chunks; the
+    // kit's root brings the graph views, so reaching it fails here as a graph library does
+    const kit = path.join(root, "node_modules", "kosmeo-view");
+    const kitExports = JSON.parse(readFileSync(path.join(kit, "package.json"), "utf8")).exports;
+    const kitEntries: Record<string, string> = {
+      "kosmeo-view/parts": path.join(kit, kitExports["./parts"].import),
+      "kosmeo-view/headless": path.join(kit, kitExports["./headless"].import),
+    };
+    const reached = new Map<string, string[]>();
+    const walk = (file: string) => {
+      if (reached.has(file)) return;
+      const found = specifiers(readFileSync(file, "utf8"));
+      reached.set(file, found);
+      for (const name of found) {
+        if (name.startsWith("./") || name.startsWith("../")) walk(path.resolve(path.dirname(file), name));
+        else if (kitEntries[name]) walk(kitEntries[name]);
+      }
+    };
+    for (const entry of ["page", "results", "inspector", "editing", "editor"]) walk(path.join(fresh, `${entry}.js`));
+    expect(reached.has(kitEntries["kosmeo-view/parts"])).toBe(true);
+    for (const [file, found] of reached) {
+      expect(found.filter((n) => graphLibrary.test(n) || n === "kosmeo-view"), path.relative(root, file)).toEqual([]);
+    }
   }, 30_000);
 
   it("the testing entry loads in plain Node, with the stubs and the shims", () => {
