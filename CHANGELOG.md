@@ -4,7 +4,7 @@ All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps
 
 ## [0.6.0] - Unreleased
 
-Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and a search that frames its matches. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
+Kit and points release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and place by location, and grafeo 0.6.4's points and timestamps show in the results and the inspector, and in the forms where an app adds `"point"` to their `types` (grafeo marks the `$point` tag experimental, so its reading may change in a later 0.6.x). Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. The package's selects are the kit's `Select` and its text fields listen to `input`, so tests pick an option with `chooseOption` or a click and fire `input`, not `change`; `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
 
 ### Added
 
@@ -12,6 +12,15 @@ Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the p
 - **Two facades by environment**: `/app` is the root under a full app's name, and `/page` exports the results, the parts and the theme for a static or docs page, styled by `page.css` (every part but the shell, 6.4 KB gzipped against `style.css`'s 8.3 KB).
 - **Form parts**: `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput` and `FieldSet` join `Field` in `/parts`, on UI SDK and in the package's look. `NumberInput` keeps its text as typed (`52.3676`, `1.000`), and Up, Down, Page Up and Page Down step it on its `step`'s grid.
 - **The kit's `Select` is exported**: from `/parts` and the root, a button with a listbox; inside a `Field` the field's label names it and its error marks it.
+- **Point values show as places**: a grafeo 0.6.4 `$point` shows as the kit writes it (`52.3676, 4.9041`, `x 3, y -0.5`) in `ResultsTable`, `DataTable` and the `Inspector`. A list of points, Copy CSV and the JSON keep the tag.
+- **Points are typed in the forms that offer them**: `PropertiesForm`, `ModelCard` and `Inspector` take `types`, and with `"point"` a point is a system and a text field per coordinate, checked as grafeo reads it and written as its `$point` tag. Without it nothing changes, and a stored point stays a read-only map row.
+- **`readPoint` checks a point as grafeo reads one**: in `/editing`, with a message and the coordinate at fault for each refusal; `parseInput`, `valueType` and `valueText` read and write the `"point"` type.
+- **Place by location**: the root and `/graph` export the kit's `locationOf`, `pointOf`, `pointText`, `GraphPoint` and `PositionOf`, and `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws nodes at their points, on a map in 2D and a globe in 3D. `/results` exports `pointOf` and `pointText`.
+- **Timestamps show as dates**: `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text, in the same three parts. `temporalText` in `/results` gives that text for an app's `formatCell`.
+- **`Dialog` takes `onSubmit`**: its body and footer are then one form, so Enter in a field and a footer button of `type="submit"` both submit.
+- **`Choice` takes `null` and an option `detail`**: `null` chooses none, for a field that holds a value no option has, and `detail` adds a second line, such as a backup's epoch and age.
+- **`QueryEditor` takes `onHistoryStep`**: Ctrl+Up or Cmd+Up calls it with `1` and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
+- **`chooseOption` in `@grafeo-db/ui/testing`**: opens one of the package's selects and clicks an option by its name, for Testing Library tests.
 - **Lasso select in 2D**: with `onSelectMany`, `GraphView` and `GraphStage` show a Lasso select toggle above Box select, and `selectionMode` takes `"lasso"`. Escape cancels a lasso under way.
 - **A multi-selection reports its relationships**: `onSelectMany` gets a third argument, the relationships drawn between the selected nodes, each as its `id` or `[source, target]`.
 - **Ctrl+click and Cmd+click add to a selection**: as Shift+click does, in 2D and 3D; Cmd+click on macOS, Ctrl+click elsewhere.
@@ -29,6 +38,10 @@ Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the p
 - **`hide` is dropped on layouts that refuse it**: `tree`, `radial` and the other structured layouts draw without layers instead of an error.
 - **Relationships through the hidden layer are solid and light**: in 2.5D and 3D, thinner than the rest and at half their alpha, instead of dashed.
 - **Graphs are laid out anew**: kosmeo 0.4 places a `classic` layout's nodes elsewhere than 0.3 did, and `hide: "auto"` picks the type that takes out the most nodes and relationships (Company in the demo's graph, where it was KNOWS).
+- **The package's selects are the kit's `Select`**: in `PropertiesForm`, `ModelCard`, `ImportPanel`, `VectorPanel` and `QueryEditor`'s language picker, a button with a listbox in place of a native select. Tests that call `selectOption` or `selectOptions` on them click the option instead, through `chooseOption` or the README's Playwright recipe.
+- **Text fields listen to `input`**: the forms', panels' and `ConfirmDialog`'s fields are `TextInput`, so a Testing Library test fires `input`, not `change`, to type into them.
+- **`ImportPanel`'s file is a `FileInput`**: it refuses a file the format's `accept` rules out, and its text is UI SDK's `Textarea`.
+- **`PropertyType` gains `"point"`**: an exhaustive switch over it needs a case.
 - **`ConfirmDialog` is an alert dialog**: tests find it by `role="alertdialog"`. It opens with focus on Cancel, or on its typed-name field, and a press on the backdrop no longer cancels it; `onCancel` runs on Cancel and Escape.
 - **`Dialog` runs on UI SDK**: same props and `.gu-dialog` classes, and a press that starts in a field and ends on the backdrop no longer closes it. Inside, it is a `div` with `role="dialog"` in the top layer, and the backdrop is `.gu-dialog-backdrop` in place of `::backdrop`.
 - **`Field` runs on UI SDK**: same props; a click on its label also focuses a `TextInput`, toggles a `Checkbox` or opens a `Select`, and the control keeps its place when an error appears, so typing goes on.
