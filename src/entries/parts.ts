@@ -21,16 +21,16 @@ export { Fold } from "../shell/Sidebar.js";
 export type { FoldProps } from "../shell/Sidebar.js";
 export { ToastProvider, useToast } from "../page/Toast.js";
 export type { ToastApi } from "../page/Toast.js";
-export { Button } from "kosmeo-view";
-export type { ButtonProps, ButtonVariant } from "kosmeo-view";
-export { Tooltip } from "kosmeo-view";
-export type { TooltipProps } from "kosmeo-view";
-export { Menu, MenuButton, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "kosmeo-view";
+export { Button } from "kosmeo-view/parts";
+export type { ButtonProps, ButtonVariant } from "kosmeo-view/parts";
+export { Tooltip } from "kosmeo-view/parts";
+export type { TooltipProps } from "kosmeo-view/parts";
+export { Menu, MenuButton, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "kosmeo-view/parts";
 export type {
   MenuButtonProps, MenuGroupLabelProps, MenuGroupProps, MenuItemProps, MenuPopupProps, MenuSeparatorProps,
-} from "kosmeo-view";
-export { Select } from "kosmeo-view";
-export type { SelectOption, SelectProps } from "kosmeo-view";
-export { AnchoredCard } from "kosmeo-view";
-export type { AnchoredCardProps, CardPlacement } from "kosmeo-view";
-export { isEditableTarget } from "kosmeo-view";
+} from "kosmeo-view/parts";
+export { Select } from "kosmeo-view/parts";
+export type { SelectOption, SelectProps } from "kosmeo-view/parts";
+export { AnchoredCard } from "kosmeo-view/parts";
+export type { AnchoredCardProps, CardPlacement } from "kosmeo-view/parts";
+export { isEditableTarget } from "kosmeo-view/parts";

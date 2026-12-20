@@ -1,7 +1,7 @@
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { LANGUAGES, type LanguageId } from "../editor/language-modes.js";
-import { Tooltip } from "kosmeo-view";
+import { Tooltip } from "kosmeo-view/parts";
 
 export interface QueryTab {
   id: string;

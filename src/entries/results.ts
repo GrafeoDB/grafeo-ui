@@ -3,11 +3,11 @@
 export type { QueryResult, QueryWarning, ResultEdge, ResultNode } from "../result/types.js";
 export { isResultEdge, isResultNode } from "../result/types.js";
 export { categoryOf, displayName, relationshipName, type CategoryOf } from "../result/display.js";
-export { CategoryRegistry, countBy, SLOTS } from "kosmeo-view";
-export type { SlotChoice } from "kosmeo-view";
-export { mixOver } from "kosmeo-view";
-export { CategoryProvider, useCategories } from "kosmeo-view";
-export type { CategoriesValue, CategoryProviderProps } from "kosmeo-view";
+export { CategoryRegistry, countBy, SLOTS } from "kosmeo-view/parts";
+export type { SlotChoice } from "kosmeo-view/parts";
+export { mixOver } from "kosmeo-view/parts";
+export { CategoryProvider, useCategories } from "kosmeo-view/parts";
+export type { CategoriesValue, CategoryProviderProps } from "kosmeo-view/parts";
 export { EMPTY_NOTE, ERROR_TITLE, FORBIDDEN_NOTE, NO_PLAN_NOTE, OTHER_LABEL, RUNNING_NOTE, UNAUTHENTICATED_NOTE } from "../states.js";
 export type { Refusal } from "../states.js";
 export { StateNote } from "../StateNote.js";

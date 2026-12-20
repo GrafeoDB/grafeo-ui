@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo } from "react";
-import { useCategories } from "kosmeo-view";
+import { useCategories } from "kosmeo-view/parts";
 import type { Refusal } from "../states.js";
 import { SCHEMA_EMPTY_NOTE } from "../states.js";
 import { StateNote } from "../StateNote.js";
-import { LabelSwatch } from "kosmeo-view";
+import { LabelSwatch } from "kosmeo-view/parts";
 
 export interface SchemaEntry {
   name: string;

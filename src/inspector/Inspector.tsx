@@ -1,9 +1,9 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useAssignFrom, useOptionalCategories } from "kosmeo-view";
+import { useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
 import { markCut } from "../page/cut.js";
 import type { EditOutcome, GraphEditing, NodePatch } from "../editing/types.js";
-import { Button } from "kosmeo-view";
+import { Button } from "kosmeo-view/parts";
 import { displayName } from "../result/display.js";
 import { toJson } from "../result/json.js";
 import type { QueryResult, ResultEdge, ResultNode } from "../result/types.js";

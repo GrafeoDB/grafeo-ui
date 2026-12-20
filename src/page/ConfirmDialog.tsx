@@ -3,7 +3,7 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CANCEL_LABEL, CONFIRM_TYPE_END, CONFIRM_TYPE_START } from "../states.js";
-import { Button } from "kosmeo-view";
+import { Button } from "kosmeo-view/parts";
 import type { FinalFocus } from "./Dialog.js";
 
 export interface ConfirmDialogProps {

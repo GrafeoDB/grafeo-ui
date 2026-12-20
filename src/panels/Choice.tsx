@@ -1,5 +1,5 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { Tooltip } from "kosmeo-view";
+import { Tooltip } from "kosmeo-view/parts";
 
 export interface ChoiceProps<T extends string> {
   /** The group's accessible name. */

@@ -2,7 +2,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react
 import { useId, type ComponentProps, type ReactNode } from "react";
 import type { Refusal } from "../states.js";
 import { StateNote } from "../StateNote.js";
-import { Tooltip } from "kosmeo-view";
+import { Tooltip } from "kosmeo-view/parts";
 import { useShell } from "./context.js";
 
 export interface SidebarProps {

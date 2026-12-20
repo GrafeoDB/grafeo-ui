@@ -3,8 +3,8 @@ import {
   storeTheme as store,
   ThemeProvider as ViewThemeProvider,
   type ThemeProviderProps as ViewThemeProviderProps,
-} from "kosmeo-view";
-import type { Theme } from "kosmeo-view";
+} from "kosmeo-view/parts";
+import type { Theme } from "kosmeo-view/parts";
 import { GRAFEO_PRESET } from "./palette.js";
 
 /** Where a Grafeo app keeps its theme, so a choice stored before the views moved still holds. */

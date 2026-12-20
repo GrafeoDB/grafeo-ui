@@ -1,5 +1,5 @@
 import { FileInput as SdkFileInput, FileInputItemRemove, FileInputTrigger } from "@ui-sdk/react/file-input";
-import { Button } from "kosmeo-view";
+import { Button } from "kosmeo-view/parts";
 import { useRef } from "react";
 
 export interface FileInputProps {

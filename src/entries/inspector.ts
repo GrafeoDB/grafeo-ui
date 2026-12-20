@@ -5,5 +5,5 @@ export type { InspectorProps, InspectorTab } from "../inspector/Inspector.js";
 export { LabelChip } from "../inspector/LabelChip.js";
 export type { LabelChipProps } from "../inspector/LabelChip.js";
 export { NO_SELECTION_NOTE } from "../states.js";
-export { PropertyList } from "kosmeo-view";
-export type { PropertyListProps } from "kosmeo-view";
+export { PropertyList } from "kosmeo-view/parts";
+export type { PropertyListProps } from "kosmeo-view/parts";

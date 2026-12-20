@@ -1,7 +1,7 @@
-import { VIEW_NOTES } from "kosmeo-view";
+import { VIEW_NOTES } from "kosmeo-view/parts";
 
 // The views' own texts that Grafeo keeps as they are, under their old names
-export { OTHER_LABEL } from "kosmeo-view";
+export { OTHER_LABEL } from "kosmeo-view/parts";
 export const LAYOUT_NOTE = VIEW_NOTES.layout;
 
 export const EMPTY_NOTE = "Nothing to show yet. Run a query.";

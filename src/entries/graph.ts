@@ -1,12 +1,12 @@
 // @grafeo-db/ui/graph: the 2D and 3D graph views, the stage and timeline around them, the kit's graph parts and the theme.
 
 export * from "./theme.js";
-export { applyStyles, propertyKeysOf, SIZE_PX } from "kosmeo-view";
-export type { LabelStyle, LabelStyles, NodeSize } from "kosmeo-view";
-export { LabelSwatch } from "kosmeo-view";
-export type { LabelSwatchProps } from "kosmeo-view";
-export { LabelStylePopover } from "kosmeo-view";
-export type { LabelStylePopoverProps } from "kosmeo-view";
+export { applyStyles, propertyKeysOf, SIZE_PX } from "kosmeo-view/parts";
+export type { LabelStyle, LabelStyles, NodeSize } from "kosmeo-view/parts";
+export { LabelSwatch } from "kosmeo-view/parts";
+export type { LabelSwatchProps } from "kosmeo-view/parts";
+export { LabelStylePopover } from "kosmeo-view/parts";
+export type { LabelStylePopoverProps } from "kosmeo-view/parts";
 export { buildGraph, legendEntries, nodeSize, paintGraph, seedPosition } from "kosmeo-view";
 export type { EdgeTone, GraphLook, LegendEntry } from "kosmeo-view";
 export type { DensityLook, Drawing } from "kosmeo-view";
