@@ -2,6 +2,7 @@ import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, type Keyboa
 import { useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
 import { LabelChip } from "../inspector/LabelChip.js";
 import { categoryOf, displayName, relationshipName } from "../result/display.js";
+import { tagText } from "../result/cells.js";
 import { toJson } from "../result/json.js";
 import { isResultEdge, isResultNode, type QueryResult, type ResultNode } from "../result/types.js";
 import { OTHER_LABEL } from "../states.js";
@@ -10,6 +11,8 @@ import { OTHER_LABEL } from "../states.js";
 export const ROW_LIMIT = 1000;
 
 function plain(value: unknown): string {
+  const tagged = tagText(value);
+  if (tagged !== undefined) return tagged;
   if (typeof value === "object") return toJson(value);
   return String(value);
 }

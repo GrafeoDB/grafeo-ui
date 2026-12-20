@@ -8,7 +8,7 @@ import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSampl
 import { ShellCoverContext } from "../src/shell/context.js";
 import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
-import { gnmResult, largeResult, oneResult, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
+import { gnmResult, largeResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
 import { LessonDemo, PageDemo, SimpleDemo, WorkbenchDemo } from "./workbench.js";
 import beforeSample from "./layout-034-sample.json";
 import "./demo.css";
@@ -30,7 +30,7 @@ import "./demo.css";
 //                          window.__gu.three is its API, window.__gu.remount() mounts it afresh, and
 //                          window.__gu.workers counts the web workers started and still running
 //   ?part=results          the results panel; add &warnings=1 for two warnings (&warnings=20 for twenty), &collapsed=1
-//                          for a collapsed panel
+//                          for a collapsed panel, &points=1 for places with a point in each system
 //   ?part=editor           the query editor with a three-line GQL query (&running shows it running)
 //   ?part=workbench        every part in the workbench shell (also simple, lesson and page; see workbench.tsx);
 //                          &page=databases opens the workbench on its Databases page
@@ -535,7 +535,10 @@ function GraphMenuPart() {
 function ResultsPart() {
   const result = useMemo(
     // &warnings=1 turns the two warnings on; a larger number asks for that many
-    () => (params.has("warnings") ? withWarnings(resultsSample(), Math.max(2, Number(params.get("warnings")) || 0)) : resultsSample()),
+    () =>
+      params.has("points") ? pointsSample()
+      : params.has("warnings") ? withWarnings(resultsSample(), Math.max(2, Number(params.get("warnings")) || 0))
+      : resultsSample(),
     [],
   );
   const { assignFrom } = useCategories();

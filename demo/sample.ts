@@ -220,6 +220,26 @@ export function resultsSample(): QueryResult {
   };
 }
 
+/** Places as grafeo 0.6.4 writes points, one per system, a list of two and none, for the results panel. */
+export function pointsSample(): QueryResult {
+  const office = { $point: { crs: "wgs-84", longitude: -122.143, latitude: 37.4419 } };
+  const campus = { $point: { crs: "wgs-84-3d", longitude: -122.0839, latitude: 37.3861, height: 32.5 } };
+  return {
+    columns: ["name", "location"],
+    rows: [
+      ["Pied Piper", office],
+      ["Hooli campus", campus],
+      ["Server room", { $point: { crs: "cartesian", x: 3.0, y: -0.5 } }],
+      ["Rack 4", { $point: { crs: "cartesian-3d", x: 0.1, y: 0.2, z: 0.3 } }],
+      ["Commute", [office, campus]],
+      ["Remote", null],
+    ],
+    nodes: [],
+    edges: [],
+    timeMs: 1.2,
+  };
+}
+
 /** Up to 100 warnings: a count from the URL (`?warnings=Infinity`) cannot exhaust the page. */
 const MAX_WARNINGS = 100;
 

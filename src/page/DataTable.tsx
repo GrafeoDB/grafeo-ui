@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Key, type ReactNode } from "react";
 import { isDev } from "../dev.js";
+import { tagText } from "../result/cells.js";
 import { toJson } from "../result/json.js";
 import { StateNote } from "../StateNote.js";
 import type { Refusal } from "../states.js";
@@ -43,8 +44,8 @@ const INTERACTIVE = "a[href], button, input, select, textarea, summary, label, [
 function cellText(row: unknown, key: string): ReactNode {
   const value = (row as Record<string, unknown>)[key];
   if (value === null || value === undefined) return "";
-  // A typed array (an engine vector) as a bracketed list; any other value as its own text, as before
-  const text = ArrayBuffer.isView(value) && !(value instanceof DataView) ? toJson(value) : String(value);
+  // A point as its text, a typed array (an engine vector) as a bracketed list; any other value as its own text, as before
+  const text = tagText(value) ?? (ArrayBuffer.isView(value) && !(value instanceof DataView) ? toJson(value) : String(value));
   return (
     <span className="gu-data-table-text" title={text}>
       {text}

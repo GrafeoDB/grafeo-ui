@@ -122,11 +122,12 @@ test.describe("model card", () => {
 
 test.describe("results", () => {
   for (const theme of ["dark", "light"] as const) {
-    for (const variant of ["", "-warnings"] as const) {
+    for (const variant of ["", "-warnings", "-points"] as const) {
       test(`results${variant} ${theme} screenshot`, async ({ page }, info) => {
-        const flag = variant ? "&warnings=1" : "";
+        const flag = variant ? `&${variant.slice(1)}=1` : "";
         await page.goto(`/?part=results&theme=${theme}${flag}`);
         await expect(page.getByRole("table", { name: "Results" })).toBeVisible();
+        if (variant === "-points") await expect(page.getByRole("cell", { name: "37.4419, -122.143", exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`results${variant}-${theme}-${info.project.name}.png`);
       });
