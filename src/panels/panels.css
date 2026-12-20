@@ -36,7 +36,8 @@
   font: 500 12px/1.4 var(--gu-font-ui);
 }
 
-.gu-panel-field > span {
+.gu-panel-field > span,
+.gu-panel-field > label {
   color: var(--gu-muted-foreground);
 }
 

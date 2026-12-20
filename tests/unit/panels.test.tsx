@@ -573,9 +573,8 @@ describe("VectorPanel", () => {
 
   it("the two label fields have names of their own: Label to search, Index label to create", () => {
     show();
-    expect(screen.getAllByLabelText(/label/i).map((el) => el.getAttribute("aria-label") ?? el.closest("label")?.querySelector("span")?.textContent)).toEqual([
-      "Label", "Index label",
-    ]);
+    // Found by their names, not by the markup inside Field, which UI SDK's field draws
+    expect(screen.getAllByLabelText(/label/i)).toEqual([screen.getByLabelText("Label"), screen.getByLabelText("Index label")]);
   });
 
   it("validates a vector query, links the message and focuses Query", async () => {
