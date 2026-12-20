@@ -155,29 +155,35 @@ test.describe("expand from each place", () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 900, "the menu and the card open on the desktop stage");
 
   test("the bar, the table, the Inspector, the menu and the card each call onExpand once with their ids", async ({ page }) => {
+    // The n-th expansion asked for and answered (the same status text can follow two expansions)
+    const answered = async (n: number) => {
+      await expect.poll(async () => (await expands(page)).length).toBe(n);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await expect.poll(() => page.evaluate(() => (window as any).__gu.ws.pending)).toBe(false);
+      await settled(page);
+    };
     await open(page);
     await settled(page);
     await select(page, ["richard", "jared"]);
     await strip(page).getByRole("button", { name: "Expand", exact: true }).click();
+    await answered(1);
     await expect(status(page)).toHaveText("6 added");
     await select(page, ["gilfoyle", "dinesh"]);
     await (await showTable(page)).getByRole("button", { name: "Expand 2" }).click();
-    await expect(status(page)).toHaveText("6 added");
+    await answered(2);
     await select(page, ["monica"]);
     await inspector(page).getByRole("tab", { name: "Inspector" }).click();
     await inspector(page).getByRole("button", { name: "Expand neighbours" }).click();
-    await expect(status(page)).toHaveText("3 added");
-    await settled(page);
+    await answered(3);
     const russ = await nodeAt(page, "russ");
     await page.mouse.click(russ.x, russ.y, { button: "right" });
     await page.getByRole("menuitem", { name: "Expand" }).click();
-    await expect(status(page)).toHaveText("3 added");
-    await settled(page);
+    await answered(4);
     const ron = await nodeAt(page, "ron");
     await page.mouse.dblclick(ron.x, ron.y);
     const card = page.getByRole("dialog", { name: /Ron/ });
     await card.getByRole("button", { name: "Expand neighbours" }).press("Enter");
-    await expect(status(page)).toHaveText("3 added");
+    await answered(5);
     expect(await expands(page)).toEqual([["richard", "jared"], ["gilfoyle", "dinesh"], ["monica"], ["russ"], ["ron"]]);
   });
 
@@ -347,7 +353,7 @@ test.describe("the stage's keys", () => {
     const narrow = await page.getByRole("button", { name: "Open sidebar" }).isVisible();
     if (narrow) await page.getByRole("button", { name: "Open sidebar" }).click();
     await page.getByRole("button", { name: "Databases" }).click();
-    if (narrow) await page.keyboard.press("Escape");
+    if (narrow) await page.getByRole("button", { name: "Close sidebar" }).click();
     await expect(page.getByRole("heading", { name: "Databases" })).toBeVisible();
     await page.keyboard.press("b");
     await page.getByRole("button", { name: "Back to the graph" }).click();
@@ -387,6 +393,7 @@ test.describe("the stage's keys", () => {
 
   test("the help lists every key with its action", async ({ page }) => {
     await open(page);
+    await settled(page);
     await page.keyboard.press("?");
     const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
     for (const action of ["Box select on or off (2D)", "Lasso select on or off (2D)", "Labels on or off", "Fit the graph to the view", "Clear the selection"]) {
