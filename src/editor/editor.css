@@ -51,3 +51,140 @@
   min-height: 72px;
   max-height: 240px;
 }
+
+/* Query parameters: $name, type, value and the row's buttons on one line, a point's fields and any message under them */
+.gu-params {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--gu-foreground);
+}
+
+.gu-params-head,
+.gu-params-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) 112px minmax(0, 2fr) 76px;
+  align-items: center;
+  gap: 6px;
+}
+
+.gu-params-head .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-params-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gu-params-row {
+  padding: 6px 0;
+  border-top: 1px solid var(--gu-border);
+}
+
+/* The $ the query writes, inside the name's field */
+.gu-params-name {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.gu-params-dollar {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.gu-params-name .gu-input {
+  padding-left: 20px;
+}
+
+.gu-params .gu-input:disabled {
+  color: var(--gu-muted-foreground);
+  background: var(--gu-surface);
+}
+
+/* A point's system and coordinates, and a message, take the line under the row */
+.gu-params-row > .gu-point-input,
+.gu-params-error {
+  grid-column: 1 / -1;
+}
+
+.gu-params-error {
+  margin: 0;
+  color: var(--gu-destructive);
+  font: 400 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-params-buttons {
+  display: flex;
+  grid-row: 1;
+  grid-column: -2;
+  gap: 2px;
+}
+
+.gu-params-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 15px/1 var(--gu-font-ui);
+  cursor: pointer;
+}
+
+.gu-params-button:hover:not([aria-disabled="true"]) {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.gu-params-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gu-params-button:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-params-empty {
+  margin: 0;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1.4 var(--gu-font-ui);
+}
+
+/* The ghost button's text lines up with the fields above it */
+.gu-params-add {
+  justify-self: start;
+  margin-left: -8px;
+}
+
+/* A narrow pane: the value under the name and type */
+@media (max-width: 480px) {
+  .gu-params-head {
+    display: none;
+  }
+
+  .gu-params-row {
+    grid-template-columns: minmax(0, 1fr) 112px 76px;
+  }
+
+  .gu-params-row > .gu-params-value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

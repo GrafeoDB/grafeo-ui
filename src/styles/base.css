@@ -109,7 +109,7 @@
   .gu-button, .gu-icon-button, .gu-theme-switch, .gu-topbar-sidebar-button, .gu-shell-close, .gu-view-switch button,
   .gu-zoom button, .gu-box-toggle, .gu-legend-hide, .gu-swatch-button, .gu-card-close, .gu-graph3d-fit, .gu-graph3d-fly,
   .gu-choice-item, .gu-results-tabs button, .gu-results-toggle, .gu-cell-node-button, .gu-cell-edge-button, .gu-inspector-tabs button,
-  .gu-inspector-other, .gu-props-remove, .gu-sidebar-item, .gu-fold-trigger, .gu-schema-open, .gu-query-tab-button,
+  .gu-inspector-other, .gu-props-remove, .gu-params-button, .gu-sidebar-item, .gu-fold-trigger, .gu-schema-open, .gu-query-tab-button,
   .gu-query-tab-close, .gu-query-tab-add, .gu-phone-list button, .gu-style-colour, .gu-style-caption,
   .gu-style-sizes button, .gu-data-table-open, .gu-menu [role="menuitem"]
 ):active:not(:disabled, [aria-disabled="true"]) {
