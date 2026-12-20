@@ -11,6 +11,7 @@ import "./shell/shell.css";
 import "./page/page.css";
 import "./style/style.css";
 import "./panels/panels.css";
+import "./explorer/explorer.css";
 
 // The root is every function entry together (0.6.0): the same bindings, so an app may import a name from here or from
 // its entry, or both

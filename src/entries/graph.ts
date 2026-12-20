@@ -65,3 +65,5 @@ export {
   addedText, keptText, NOTHING_NEW_NOTE, removedText, selectedText, SELECTION_CLEARED_NOTE, undoLabel, undoneText,
 } from "../states.js";
 export type { ShownChange } from "../states.js";
+export { EXPANDING_REASON, SelectionBar } from "../explorer/SelectionBar.js";
+export type { SelectionBarProps } from "../explorer/SelectionBar.js";
