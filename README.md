@@ -163,6 +163,49 @@ export function Workbench() {
 - Parts used outside `AppShell` need an ancestor with the `gu-root` class, which sets the fonts and the box model.
 - Map HTTP 401 to `refused="unauthenticated"` and 403 to `"forbidden"`: the part then says the server refused the request, never that there is nothing to show.
 
+## Choosing an entry
+
+The root, `@grafeo-db/ui`, exports every part and stays: every import from it keeps working. Beside it, entries by function hold the same parts cut by what they do, and two facades say what a kind of page imports. A name that two entries export is one binding, so an app can mix the root and the entries, and move to them at its own pace or never.
+
+| Entry | Holds | Heavy dependency |
+| --- | --- | --- |
+| `/editor` | `QueryEditor`, the query languages and the editor theme | CodeMirror |
+| `/results` | `ResultsPanel`, `ResultsTable`, `JsonView`, `PlanView`, `CompareView`, `CopyResults`, `DataTable`, `StateNote` and the notes, `QueryResult`, `toCsv`, `toJson`, the categories (`CategoryProvider`, `useCategories`) | graphology, through kosmeo-view's label chip and categories |
+| `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | graphology, as `/results` |
+| `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | graphology, as `/results` |
+| `/shell` | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar` and its parts, `PhoneTabs`, `StatusBar`, `ShortcutHelp`, `StatsPanel`, the theme | none |
+| `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the theme | sigma and graphology; three.js loads with the 3D view |
+| `/parts` | `Field`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, the `Menu` parts, `AnchoredCard` | none |
+
+| Facade | For | Exports | Stylesheet | Theme and page state |
+| --- | --- | --- | --- | --- |
+| `/app` | Full apps: the IDE, the Playground, the Studio | Everything: the same module as the root | `style.css` | `ThemeProvider` sets `data-theme` on `<html>` and stores it under `grafeo-theme`; `AppShell` sets `--gu-shell-bottom` on `<html>`; `ShortcutHelp` listens for `?` on the page |
+| `/page` | Static and docs pages | `/results`, `/parts` and the theme; no shell, editor or graph | `page.css`: every part but the shell | The page's own `data-theme`, or `ThemeProvider`; nothing stored unless it renders one |
+
+The entries carry no stylesheet, so plain Node imports each of them: import `style.css` or `page.css` once. A full app keeps the root, or names it `/app`:
+
+```tsx
+import "@grafeo-db/ui/style.css";
+import { AppShell, QueryEditor, ResultsPanel, ThemeProvider } from "@grafeo-db/ui/app";
+```
+
+A docs page takes the light parts; one that also shows the editor or a graph imports `/editor` or `/graph` beside them, which `page.css` already styles:
+
+```tsx
+import "@grafeo-db/ui/page.css";
+import { ResultsTable, type QueryResult } from "@grafeo-db/ui/page";
+
+export function ResultOnPage({ result }: { result: QueryResult }) {
+  return (
+    <div className="gu-root">
+      <ResultsTable result={result} />
+    </div>
+  );
+}
+```
+
+An `/embed` facade, for notebooks and embeds with scoped styles and no page-wide state, comes in a later 0.6.x release.
+
 ## Parts
 
 | Part | What it does |
