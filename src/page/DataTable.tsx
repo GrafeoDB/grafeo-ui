@@ -1,6 +1,6 @@
 import { useEffect, useRef, type Key, type ReactNode } from "react";
 import { isDev } from "../dev.js";
-import { tagText } from "../result/cells.js";
+import { tagText, tagTitle } from "../result/cells.js";
 import { toJson } from "../result/json.js";
 import { StateNote } from "../StateNote.js";
 import type { Refusal } from "../states.js";
@@ -47,7 +47,7 @@ function cellText(row: unknown, key: string): ReactNode {
   // A point as its text, a typed array (an engine vector) as a bracketed list; any other value as its own text, as before
   const text = tagText(value) ?? (ArrayBuffer.isView(value) && !(value instanceof DataView) ? toJson(value) : String(value));
   return (
-    <span className="gu-data-table-text" title={text}>
+    <span className="gu-data-table-text" title={tagTitle(value, text)}>
       {text}
     </span>
   );

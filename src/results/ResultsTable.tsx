@@ -2,7 +2,7 @@ import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, type Keyboa
 import { useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
 import { LabelChip } from "../inspector/LabelChip.js";
 import { categoryOf, displayName, relationshipName } from "../result/display.js";
-import { tagText } from "../result/cells.js";
+import { tagText, tagTitle } from "../result/cells.js";
 import { toJson } from "../result/json.js";
 import { isResultEdge, isResultNode, type QueryResult, type ResultNode } from "../result/types.js";
 import { OTHER_LABEL } from "../states.js";
@@ -126,7 +126,7 @@ function Cell({
   const text = plain(value);
   return (
     <td className={cellClass(value)}>
-      <span className="gu-cell-text" title={text}>
+      <span className="gu-cell-text" title={tagTitle(value, text)}>
         {text}
       </span>
     </td>

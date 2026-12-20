@@ -8,7 +8,7 @@ const TAGGED_TEXT = ["$date", "$datetime", "$zoned_datetime"];
 const SHOWN_TEXT = [...TAGGED_TEXT, "$time", "$duration"];
 
 /** The one key and its value of an object Grafeo tags; undefined for anything else. */
-function tagOf(value: unknown): [string, unknown] | undefined {
+export function tagOf(value: unknown): [string, unknown] | undefined {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
   const keys = Object.keys(value);
   return keys.length === 1 ? [keys[0], (value as Record<string, unknown>)[keys[0]]] : undefined;

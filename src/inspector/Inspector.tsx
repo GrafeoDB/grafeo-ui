@@ -5,7 +5,7 @@ import { markCut } from "../page/cut.js";
 import type { EditOutcome, GraphEditing, NodePatch, PropertyType } from "../editing/types.js";
 import { Button } from "kosmeo-view/parts";
 import { displayName } from "../result/display.js";
-import { tagText } from "../result/cells.js";
+import { tagText, tagTitle } from "../result/cells.js";
 import { toJson } from "../result/json.js";
 import type { QueryResult, ResultEdge, ResultNode } from "../result/types.js";
 import { StateNote } from "../StateNote.js";
@@ -194,7 +194,7 @@ function Item({
           {Object.entries(properties).map(([key, value]) => (
             <div className="gu-inspector-row" key={key}>
               <dt className="gu-inspector-key">{key}</dt>
-              <dd className="gu-inspector-value" title={text(value)}>
+              <dd className="gu-inspector-value" title={tagTitle(value, text(value))}>
                 {text(value)}
               </dd>
             </div>
