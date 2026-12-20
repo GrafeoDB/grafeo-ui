@@ -1,0 +1,12 @@
+/* page.css (`@grafeo-db/ui/page.css`), for a static or docs page: every part's styles but the shell's, in style.css's
+   order. The build puts the kit's stylesheet first, as it does in style.css. */
+@import "./layers.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "../state-note.css";
+@import "../editor/editor.css";
+@import "../inspector/inspector.css";
+@import "../results/results.css";
+@import "../page/page.css";
+@import "../style/style.css";
+@import "../panels/panels.css";
