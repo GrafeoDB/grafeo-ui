@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import { useState } from "react";
 import { CLOSE_LABEL, SHORTCUTS_LABEL } from "../states.js";
 import { Button } from "kosmeo-view";
 import { Dialog } from "./Dialog.js";
@@ -14,38 +15,17 @@ export interface ShortcutHelpProps {
   shortcuts: Shortcut[];
 }
 
-/** True when a key press there types text: a text field, a select or the query editor (contenteditable). */
-function typingIn(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable || target.closest("[contenteditable='true'], .cm-editor")) return true;
-  const tag = target.tagName;
-  if (tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (tag === "INPUT") {
-    const type = (target as HTMLInputElement).type;
-    return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file", "image"].includes(type);
-  }
-  return false;
-}
-
 /**
- * The help button (an icon button named "Keyboard shortcuts") and the list it opens. `?` opens the
- * list too, except while typing in a field or the editor.
+ * The help button (an icon button named "Keyboard shortcuts") and the list it opens. `?` opens the list too, except
+ * while typing in a field or the editor, and never over an open dialog (UI SDK's shortcuts pause under a modal).
  */
 export function ShortcutHelp({ shortcuts }: ShortcutHelpProps) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-      if (typingIn(e.target)) return;
-      // Another dialog is open (a confirmation, or this one): help never stacks on top
-      if (document.querySelector("dialog[open]")) return;
-      e.preventDefault();
-      setOpen(true);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  const show = () => setOpen(true);
+  // UI SDK matches Shift exactly, and `?` takes Shift on most layouts: both forms open the list
+  useShortcut("shift+?", show, { description: SHORTCUTS_LABEL });
+  useShortcut("?", show, { description: SHORTCUTS_LABEL });
+  const hint = useShortcutHint("?");
 
   return (
     <>
@@ -54,8 +34,8 @@ export function ShortcutHelp({ shortcuts }: ShortcutHelpProps) {
           type="button"
           className="gu-icon-button"
           aria-label={SHORTCUTS_LABEL}
-          aria-keyshortcuts="?"
-          onClick={() => setOpen(true)}
+          aria-keyshortcuts={hint.ariaKeyshortcuts}
+          onClick={show}
         >
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="8" cy="8" r="6.2" />
