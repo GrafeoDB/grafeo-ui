@@ -209,8 +209,9 @@ export function useWorkingSet(result: QueryResult | null, options: WorkingSetOpt
             return merged;
           },
           (before, after) => addedText(after.nodes.length - before.nodes.length, after.edges.length - before.edges.length),
-          // One node: the new nodes ring it; several: kosmeo's warm start grows the graph from where it is
-          ids.length === 1 ? { anchorId: ids[0], relayout: "auto" } : { anchorId: null, relayout: "warm" },
+          // One node: the new nodes ring it, the shown ones pinned. Several: an edit, each new node beside its first
+          // shown neighbour; kosmeo's warm start would move shown nodes (11 px on the median, 55 px at most on the sample)
+          ids.length === 1 ? { anchorId: ids[0], relayout: "auto" } : { anchorId: null, relayout: "none" },
         );
         if (!added) update((s) => ({ ...s, status: NOTHING_NEW_NOTE, error: null }));
       } catch (error) {
@@ -237,9 +238,20 @@ export function useWorkingSet(result: QueryResult | null, options: WorkingSetOpt
     });
   }, [update]);
 
+  /** Focus on the graph: the 2D view's canvas, else the stage (3D). */
+  const focusGraph = useCallback(() => {
+    const el = api2d.current?.focusTarget() ?? opts.current.stage?.current;
+    (el?.matches("[tabindex]") ? el : el?.querySelector<HTMLElement>("[tabindex]"))?.focus();
+  }, []);
   const clear = useCallback(() => {
     update((s) => (s.selectedId === null && s.many.length === 0 && s.inspected === null ? s : { ...s, ...NONE, status: SELECTION_CLEARED_NOTE }));
-  }, [update]);
+    // Focus on a part that went with the selection (a drawer the app closes on it) goes to the graph, never to body
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        if (document.activeElement === null || document.activeElement === document.body) focusGraph();
+      });
+    }
+  }, [update, focusGraph]);
 
   // The kit hands a single selected node over to a multi-selection with onSelect(null) in the same call as
   // onSelectMany: that onSelect(null) keeps the set
@@ -290,11 +302,7 @@ export function useWorkingSet(result: QueryResult | null, options: WorkingSetOpt
     claimed.current = request.n;
     return request;
   }, []);
-  /** Focus on the graph: the 2D view's canvas, else the stage (3D). */
-  const focusGraph = useCallback(() => {
-    const el = api2d.current?.focusTarget() ?? opts.current.stage?.current;
-    (el?.matches("[tabindex]") ? el : el?.querySelector<HTMLElement>("[tabindex]"))?.focus();
-  }, []);
+
   const onReady = useCallback((api: GraphViewApi | null) => {
     api2d.current = api;
   }, []);

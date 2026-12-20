@@ -105,7 +105,7 @@ describe("useWorkingSet", () => {
     expect(result.current.canUndo).toBe(false);
   });
 
-  it("expands one node with anchorId and several with a warm relayout, and undo takes it back", async () => {
+  it("expands one node with anchorId and several without a layout, and undo takes it back", async () => {
     const onExpand = vi.fn((asked: string[]) =>
       Promise.resolve<QueryResult>({ columns: [], rows: [], nodes: [node(`${asked[0]}-new`)], edges: [edge(`${asked[0]}-e`, asked[0], `${asked[0]}-new`)] }),
     );
@@ -120,7 +120,7 @@ describe("useWorkingSet", () => {
     expect(result.current.result?.columns).toBe(RESULT.columns);
     await act(() => result.current.expand(["a", "c"]));
     expect(result.current.view.anchorId).toBeNull();
-    expect(result.current.view.relayout).toBe("warm");
+    expect(result.current.view.relayout).toBe("none");
     act(() => result.current.undo());
     expect(ids(result.current.result)).toEqual(["a", "b", "c", "d", "d-new"]);
   });
