@@ -2,7 +2,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAssignFrom, useOptionalCategories } from "kosmeo-view/parts";
 import { markCut } from "../page/cut.js";
-import type { EditOutcome, GraphEditing, NodePatch } from "../editing/types.js";
+import type { EditOutcome, GraphEditing, NodePatch, PropertyType } from "../editing/types.js";
 import { Button } from "kosmeo-view/parts";
 import { displayName } from "../result/display.js";
 import { tagText } from "../result/cells.js";
@@ -45,6 +45,8 @@ export interface InspectorProps {
   editing?: GraphEditing;
   /** Every outcome of a Save from the form, also a failed one. */
   onEdited?(outcome: EditOutcome): void;
+  /** The types the edit form offers (`PropertiesForm`'s `types`): add `"point"` to edit points. */
+  types?: PropertyType[];
   /**
    * A counter: each new value opens the edit form of the selected node or edge, on its first field, and brings the
    * Inspector tab forward (such as a graph menu's Edit). The value it mounts with opens nothing; without `editing` it
@@ -59,6 +61,7 @@ type EditRequest = { id: string; n: number; used: boolean };
 interface Editable {
   editing?: GraphEditing;
   onEdited?(outcome: EditOutcome): void;
+  types?: PropertyType[];
   /** An edit request for this item (its number): open the form, or focus it when open, then call `onOpened`. */
   openRequest?: number;
   onOpened?(): void;
@@ -83,7 +86,7 @@ function text(value: unknown): string {
 
 /** Labels (nodes only), name and properties, with Edit and the form when `save` is given; children follow. */
 function Item({
-  labels, name, properties, save, onEdited, openRequest, onOpened, level, children,
+  labels, name, properties, save, onEdited, openRequest, onOpened, level, types, children,
 }: {
   labels?: string[];
   name: string;
@@ -167,6 +170,7 @@ function Item({
           heading={Section}
           labels={labels}
           properties={properties}
+          types={types}
           autoFocus={focusOnOpen}
           onCancel={() => setOpen(false)}
           onSave={async (patch) => {
@@ -282,7 +286,7 @@ function NodeDetails({
  */
 export function Inspector({
   result, selectedId, onSelect, tabs = [], propertiesName = "Inspector", tab, onTabChange, refused, headingLevel = 2,
-  editing, onEdited, editRequest, content,
+  editing, onEdited, editRequest, content, types,
 }: InspectorProps) {
   const [own, setOwn] = useState(INSPECTOR_TAB);
   const active = tab ?? own;
@@ -321,7 +325,7 @@ export function Inspector({
   // shortcut: a node wins when a node and an edge share an id; give the selection its kind once a host has both
   const edge = !node && result && selectedId !== null ? result.edges.find((e) => e.id === selectedId) : undefined;
   const openRequest = request !== null && request.id === selectedId && !request.used ? request.n : undefined;
-  const edits = { editing, onEdited, openRequest, onOpened };
+  const edits = { editing, onEdited, openRequest, onOpened, types };
   const strip = useRef<HTMLDivElement>(null);
   const tabIds = all.map((t) => `${t.id}:${t.name}`).join(" ");
   // The strip scrolls on its own: the chosen tab comes into view there with a peek of its neighbour, so a pointer can

@@ -4,6 +4,8 @@ import { parseInput } from "../editing/values.js";
 import { Button, Select } from "kosmeo-view/parts";
 import { ConfirmDialog } from "../page/ConfirmDialog.js";
 import { TextInput } from "../page/Input.js";
+import { PointInput } from "../editing/PointInput.js";
+import { EMPTY_POINT, readPointDraft, type PointDraft, type PointField } from "../result/point.js";
 import { StateNote } from "../StateNote.js";
 
 export interface ModelCardProperty {
@@ -39,10 +41,14 @@ export interface ModelCardProps {
   existingNames?: string[];
   /** Adds Close to the card's header. */
   onClose?(): void;
+  /**
+   * The types Fill and Add property offer, in the type list's order. Default: string, number, boolean, null, list,
+   * vector and date. With `"point"`, a point is typed as a system and its coordinates and written as its tag.
+   */
+  types?: PropertyType[];
 }
 
 const TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date"];
-const TYPE_OPTIONS = TYPES.map((t) => ({ value: t, label: t }));
 const BOOLEAN_OPTIONS = [
   { value: "true", label: "true" },
   { value: "false", label: "false" },
@@ -65,7 +71,10 @@ const KEY_USED = "That key is already used.";
  * `editing` is given. Each optional `ModelEditing` method (rename or add a property, indexes and constraints on a
  * label) adds its controls only when present.
  */
-export function ModelCard({ kind, name, count, properties, indexes, constraints, editing, onEdited, existingNames, onClose }: ModelCardProps) {
+export function ModelCard({
+  kind, name, count, properties, indexes, constraints, editing, onEdited, existingNames, onClose, types = TYPES,
+}: ModelCardProps) {
+  const typeOptions = types.map((t) => ({ value: t, label: t }));
   const ids = useId();
   const [open, setOpen] = useState<Open>(null);
   const [ask, setAsk] = useState<Ask>(null);
@@ -73,7 +82,11 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
   // The key of the Add property form; its value and type are `value` and `type`
   const [newKey, setNewKey] = useState("");
   const [type, setType] = useState<PropertyType>("string");
+  // A point's system and coordinates as typed, while the type is point
+  const [point, setPoint] = useState<PointDraft>(EMPTY_POINT);
   const [problem, setProblem] = useState<string | null>(null);
+  // The coordinate the problem is about, for a point
+  const [problemField, setProblemField] = useState<PointField | undefined>(undefined);
   const [ran, setRan] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   // The label or type a write runs for: the card is busy only while it shows that one
@@ -116,6 +129,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
   function close() {
     setOpen(null);
     setProblem(null);
+    setProblemField(undefined);
   }
 
   function show(form: Open, opener: HTMLElement, text = "", as: PropertyType = "string") {
@@ -125,12 +139,14 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
     setNewKey("");
     chooseType(as, text);
     setProblem(null);
+    setProblemField(undefined);
   }
 
-  /** A boolean is picked from true and false, so its value starts as one of them, never empty. */
+  /** A boolean is picked from true and false, so its value starts as one of them, never empty; a point starts empty. */
   function chooseType(as: PropertyType, current = value) {
     setType(as);
     if (as === "boolean" && current !== "true") setValue("false");
+    if (as === "point") setPoint(EMPTY_POINT);
   }
 
   async function run(write: () => Promise<EditOutcome>): Promise<boolean> {
@@ -180,9 +196,21 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
       if (key === "") return setProblem(KEY_NEEDED);
       if (taken(key)) return setProblem(KEY_USED);
     }
-    const parsed = parseInput(value, type);
-    if (!parsed.ok) return setProblem(parsed.message);
-    const raw = type === "null" ? "" : value;
+    let raw = type === "null" ? "" : value;
+    if (type === "point") {
+      const read = readPointDraft(point);
+      if (!read.ok) {
+        setProblem(read.message);
+        setProblemField(read.field);
+        // The coordinate at fault, already on screen, takes focus as the form marks it
+        event.currentTarget.querySelector<HTMLElement>(`[data-coordinate="${read.field}"]`)?.focus();
+        return;
+      }
+      raw = JSON.stringify(read.value);
+    } else {
+      const parsed = parseInput(value, type);
+      if (!parsed.ok) return setProblem(parsed.message);
+    }
     const write = open.form === "add" ? editing.addProperty! : editing.fillProperty;
     // A filled key has nothing left to fill, so its Fill button is disabled next
     if (!(await run(() => write(kind, name, key, raw, type)))) return;
@@ -235,9 +263,17 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
     spellCheck: false,
   });
   // The value and its type, for Fill (`<key>`) and Add property ("new property")
-  const valueFields = (valueLabel: string, typeLabel: string, focus: boolean, placeholder?: string) => (
+  const valueFields = (valueLabel: string, typeLabel: string, pointLabel: (part: string) => string, focus: boolean, placeholder?: string) => (
     <div className="gu-model-fill">
-      {type === "boolean" ? (
+      {type === "point" ? (
+        <PointInput
+          label={pointLabel}
+          value={point}
+          onChange={setPoint}
+          invalid={problem !== null && !keyProblem ? { field: problemField, errorId: error } : undefined}
+          autoFocus={focus}
+        />
+      ) : type === "boolean" ? (
         <Select
           className="gu-select-fill"
           aria-label={valueLabel}
@@ -261,9 +297,13 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
         className="gu-select-fill"
         aria-label={typeLabel}
         autoFocus={focus && type === "null"}
-        options={TYPE_OPTIONS}
+        options={types.includes(type) ? typeOptions : [...typeOptions, { value: type, label: type }]}
         value={type}
-        onChange={(next) => chooseType(next as PropertyType)}
+        onChange={(next) => {
+          // Nothing typed for a point carries into another type
+          if (type === "point") setValue("");
+          chooseType(next as PropertyType, type === "point" ? "" : value);
+        }}
       />
     </div>
   );
@@ -349,7 +389,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
                     variant="ghost"
                     aria-label={`Fill property ${p.key}`}
                     disabled={busy || p.filled >= count}
-                    onClick={(e) => show({ form: "fill", key: p.key }, e.currentTarget, "", p.types[0] ?? "string")}
+                    onClick={(e) => show({ form: "fill", key: p.key }, e.currentTarget, "", p.types.find((t) => types.includes(t)) ?? "string")}
                   >
                     Fill
                   </Button>
@@ -433,7 +473,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
                 </span>
               ) : null}
               {open?.form === "fill" && open.key === p.key
-                ? form(valueFields(`Value for ${p.key}`, `Type for ${p.key}`, true), "Fill")
+                ? form(valueFields(`Value for ${p.key}`, `Type for ${p.key}`, (part) => `${part} for ${p.key}`, true), "Fill")
                 : null}
               {open?.form === "renameKey" && open.key === p.key
                 ? form(
@@ -457,7 +497,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
         ? form(
             <>
               <TextInput {...field("New property key", true, keyProblem)} placeholder="Key" value={newKey} onChange={setNewKey} />
-              {valueFields("New property value", "New property type", false, "Value")}
+              {valueFields("New property value", "New property type", (part) => `New property ${part.toLowerCase()}`, false, "Value")}
             </>,
             "Add",
           )

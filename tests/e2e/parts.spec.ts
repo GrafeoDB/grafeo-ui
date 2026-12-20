@@ -37,6 +37,53 @@ test.describe("inspector editing", () => {
     });
   }
 
+  for (const theme of ["dark", "light"] as const) {
+    test(`edit form with a point in each system ${theme} screenshot`, async ({ page }, info) => {
+      await page.goto(`/?part=inspector&edit=1&points=1&theme=${theme}`);
+      await page.getByRole("button", { name: "Edit" }).click();
+      await expect(page.getByRole("textbox", { name: "Latitude of office" })).toHaveValue("37.4419");
+      await expect(page.getByRole("textbox", { name: "z of rack" })).toHaveValue("0.3");
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("form.gu-props-form")).toHaveScreenshot(`inspector-edit-points-${theme}-${info.project.name}.png`);
+    });
+  }
+
+  test("a point row: Tab walks key, type, remove, system and coordinates; Enter checks and saves it", async ({ page }) => {
+    await page.goto("/?part=inspector&edit=1&points=1");
+    await page.getByRole("button", { name: "Edit" }).click();
+    const type = page.getByRole("combobox", { name: "Type of office" });
+    await type.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(":focus")).toHaveValue("office");
+    for (const next of [
+      type,
+      page.getByRole("button", { name: "Remove office" }),
+      page.getByRole("combobox", { name: "System of office" }),
+      page.getByRole("textbox", { name: "Latitude of office" }),
+      page.getByRole("textbox", { name: "Longitude of office" }),
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(next).toBeFocused();
+    }
+    const latitude = page.getByRole("textbox", { name: "Latitude of office" });
+    await latitude.fill("95");
+    await page.keyboard.press("Enter");
+    await expect(latitude).toBeFocused();
+    await expect(latitude).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Latitude is outside -90 to 90.")).toBeVisible();
+    // The system by keyboard: Cartesian 3D adds the z field
+    await page.getByRole("combobox", { name: "System of desk" }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("combobox", { name: "System of desk" })).toHaveText("Cartesian 3D");
+    await page.getByRole("textbox", { name: "z of desk" }).fill("1.25");
+    await latitude.fill("37.44191234");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Ran: MATCH \(n\)/)).toContainText('"latitude":37.44191234');
+    await expect(page.getByText(/^Ran: MATCH \(n\)/)).toContainText('{"$point":{"crs":"cartesian-3d","x":3,"y":-0.5,"z":1.25}}');
+  });
+
   test("Save runs the write and shows the statement; Cancel returns focus to Edit", async ({ page }) => {
     await page.goto("/?part=inspector&edit=1");
     await page.getByRole("button", { name: "Edit" }).click();
@@ -72,6 +119,36 @@ test.describe("model card", () => {
       await expect(page).toHaveScreenshot(`model-add-${theme}-${info.project.name}.png`);
     });
   }
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`model card fill a point ${theme} screenshot`, async ({ page }, info) => {
+      await page.goto(`/?part=model&edit=1&points=1&theme=${theme}`);
+      await page.getByRole("button", { name: "Fill property office" }).click();
+      await expect(page.getByRole("combobox", { name: "System for office" })).toBeFocused();
+      await page.getByRole("textbox", { name: "Latitude for office" }).fill("95");
+      await page.getByRole("textbox", { name: "Longitude for office" }).fill("-122.143");
+      await page.getByRole("button", { name: "Fill", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Latitude for office" })).toBeFocused();
+      await expect(page.getByText("Latitude is outside -90 to 90.")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`model-fill-point-${theme}-${info.project.name}.png`);
+    });
+  }
+
+  test("Fill a point by keyboard: the system, then each coordinate, and Enter writes it", async ({ page }) => {
+    await page.goto("/?part=model&edit=1&points=1");
+    await page.getByRole("button", { name: "Fill property office" }).click();
+    await expect(page.getByRole("combobox", { name: "System for office" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("37.4419");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "Longitude for office" })).toBeFocused();
+    await page.keyboard.type("-122.143");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Ran: MATCH \(n:Person\) WHERE n.office IS NULL/)).toContainText(
+      '{"$point":{"crs":"wgs-84","longitude":-122.143,"latitude":37.4419}}',
+    );
+  });
 
   test("the open rename form leaves one visible Rename button", async ({ page }) => {
     await page.goto("/?part=model&edit=1");

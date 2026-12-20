@@ -83,3 +83,46 @@ export function coordinateOf(text: string): number | string | undefined {
   if (typed === "") return undefined;
   return DECIMAL.test(typed) || /^[+-]?(Infinity|NaN)$/.test(typed) ? Number(typed) : typed;
 }
+
+type System = GraphPoint["crs"];
+type Coordinate = "x" | "y" | "z" | "longitude" | "latitude" | "height";
+
+/** The systems a point input offers, each with its coordinates as the fields label them, latitude first as the text. */
+export const POINT_SYSTEMS: readonly { crs: System; label: string; coordinates: readonly { key: Coordinate; label: string }[] }[] = [
+  { crs: "wgs-84", label: "WGS 84", coordinates: [{ key: "latitude", label: "Latitude" }, { key: "longitude", label: "Longitude" }] },
+  {
+    crs: "wgs-84-3d",
+    label: "WGS 84 with height",
+    coordinates: [{ key: "latitude", label: "Latitude" }, { key: "longitude", label: "Longitude" }, { key: "height", label: "Height (m)" }],
+  },
+  { crs: "cartesian", label: "Cartesian", coordinates: [{ key: "x", label: "x" }, { key: "y", label: "y" }] },
+  { crs: "cartesian-3d", label: "Cartesian 3D", coordinates: [{ key: "x", label: "x" }, { key: "y", label: "y" }, { key: "z", label: "z" }] },
+];
+
+/** A point as a form holds it: the chosen system and each coordinate's text as typed. */
+export interface PointDraft {
+  crs: System;
+  text: Partial<Record<Coordinate, string>>;
+}
+
+/** A new point's draft: WGS 84, nothing typed. */
+export const EMPTY_POINT: PointDraft = { crs: "wgs-84", text: {} };
+
+const systemOf = (crs: System) => POINT_SYSTEMS.find((s) => s.crs === crs)!;
+
+/** A stored point's draft: its system, and each coordinate as `String` writes it, which reads back to the same number. */
+export function pointDraft(value: unknown): PointDraft | undefined {
+  const point = pointOf(value);
+  if (!point) return undefined;
+  const coordinates = point as unknown as Record<Coordinate, number>;
+  return { crs: point.crs, text: Object.fromEntries(systemOf(point.crs).coordinates.map(({ key }) => [key, String(coordinates[key])])) };
+}
+
+/** A draft read as grafeo reads a point: the system's coordinates only, each field's text by `coordinateOf`. */
+export function readPointDraft(draft: PointDraft): PointReading {
+  const system = systemOf(draft.crs);
+  const coordinates = system.coordinates.map(({ key }) => [key, coordinateOf(draft.text[key] ?? "")]);
+  // Nothing typed yet: the first field is the one to fill
+  if (coordinates.every(([, value]) => value === undefined)) return refuse(`${LABELS[system.coordinates[0].key]} is missing.`, system.coordinates[0].key);
+  return readPoint({ crs: draft.crs, ...Object.fromEntries(coordinates.filter(([, value]) => value !== undefined)) });
+}

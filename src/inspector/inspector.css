@@ -263,6 +263,43 @@
   grid-column: 1 / -1;
 }
 
+/* A point: its system, then a field per coordinate side by side under its label, as a Field labels a control */
+.gu-point-input {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* In a property row it takes the value's line, under the key and type */
+.gu-props-row > .gu-point-input {
+  grid-column: 1 / -1;
+}
+
+/* Side by side while each field holds a longitude's digits (-122.0839); a narrow form puts the third under them */
+.gu-point-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.gu-point-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font: 500 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-point-label {
+  color: var(--gu-muted-foreground);
+}
+
+/* Coordinates in figures that line up, the digits as typed */
+.gu-point-field .gu-input {
+  font-family: var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
 .gu-props-form .gu-input[aria-invalid="true"] {
   border-color: var(--gu-destructive);
 }

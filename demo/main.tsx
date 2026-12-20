@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AnchoredCard, Button, CategoryProvider, NodeDetailsCard, RelationshipCard, displayName, Choice, CompareView, Field, Menu, MenuButton, MenuItem, MenuPopup, SidebarGroup, Fold, ResultsHeader, Sidebar, SidebarItem, SidebarList, SidebarSection, GraphView3D, pca3, type GraphView3DApi, type Point3, GraphMenu, ImportPanel, StatsPanel, TransactionPanel, VectorPanel, type CompareRow, GraphView, Inspector, JsonView, ModelCard, PlanView, NodePopover, QueryEditor, ResultsPanel, ResultsTable, ShortcutHelp,
-  ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type QueryResult, type Refusal, type Theme,
+  ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type PropertyType, type QueryResult, type Refusal, type Theme,
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
@@ -16,8 +16,10 @@ import "./demo.css";
 // The demo page routes by query string, so the end-to-end tests can open one part at a time (&strict=1, any part:
 // under StrictMode, as an app in development runs it):
 //   ?part=graph            the graph view with the sample (34 nodes, 67 edges)
-//   ?part=inspector        the inspector with the sample and one node selected; &edit=1 adds Edit and its form
-//   ?part=model            a label's model card (properties, indexes, constraints); &edit=1 adds every write (rename, fill, add, index, constraint, remove, delete all)
+//   ?part=inspector        the inspector with the sample and one node selected; &edit=1 adds Edit and its form;
+//                          &points=1 gives the node a point in each system and the form the point type
+//   ?part=model            a label's model card (properties, indexes, constraints); &edit=1 adds every write (rename, fill, add, index, constraint, remove, delete all);
+//                          &points=1 adds a point property and the point type
 //   ?part=panels           the inspector with the transaction (&open), memory, import and vector tabs
 //   &layers=City           (graph, with a kosmeo &layout=) the 2.5D view: kosmeo hides that label (or &layers=auto its
 //                          choice) on a lower layer, faint, with the paths through it as dashed derived relationships
@@ -398,14 +400,29 @@ function EditorPart() {
   );
 }
 
+// &points=1: the forms offer points too
+const POINT_TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date", "point"];
+const types = params.has("points") ? POINT_TYPES : undefined;
+
+/** Richard with a point in each system, as grafeo 0.6.4 writes them. */
+function withPoints(result: QueryResult): QueryResult {
+  const places = {
+    office: { $point: { crs: "wgs-84", longitude: -122.143, latitude: 37.4419 } },
+    campus: { $point: { crs: "wgs-84-3d", longitude: -122.0839, latitude: 37.3861, height: 32.5 } },
+    desk: { $point: { crs: "cartesian", x: 3, y: -0.5 } },
+    rack: { $point: { crs: "cartesian-3d", x: 0.1, y: 0.2, z: 0.3 } },
+  };
+  return { ...result, nodes: result.nodes.map((n) => (n.id === "richard" ? { ...n, properties: { ...n.properties, ...places } } : n)) };
+}
+
 function InspectorPart() {
-  const result = useMemo(() => sampleResult(), []);
+  const result = useMemo(() => (params.has("points") ? withPoints(sampleResult()) : sampleResult()), []);
   const { assignFrom } = useCategories();
   const [selected, setSelected] = useState<string | null>("richard");
   useEffect(() => assignFrom(result), [assignFrom, result]);
   return (
     <div className="demo-inspector">
-      <Inspector result={result} selectedId={selected} onSelect={setSelected} editing={params.has("edit") ? demoEditing : undefined} />
+      <Inspector result={result} selectedId={selected} onSelect={setSelected} editing={params.has("edit") ? demoEditing : undefined} types={types} />
     </div>
   );
 }
@@ -448,7 +465,9 @@ function ModelPart() {
           { key: "name", types: ["string"], filled: 13 },
           { key: "age", types: ["number"], filled: 9 },
           { key: "founded", types: ["date"], filled: 2 },
+          ...(params.has("points") ? [{ key: "office", types: ["point" as const], filled: 4 }] : []),
         ]}
+        types={types}
         indexes={[{ name: "person_name", property: "name" }]}
         constraints={[{ name: "person_name_unique", property: "name", kind: "unique" }]}
         existingNames={["Person", "Company"]}
