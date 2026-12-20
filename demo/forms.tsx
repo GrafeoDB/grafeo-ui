@@ -1,5 +1,5 @@
 // ?part=forms: the form parts in one native form (each named, so a submit lists what it sends), and a dialog holding
-// the kit's Select. Demo only.
+// a text field and the kit's Select. Demo only.
 import { useState } from "react";
 import {
   Button, Checkbox, CheckboxGroup, Dialog, Field, FieldSet, FileInput, NumberInput, Select, TextInput,
@@ -31,6 +31,7 @@ export function FormsPart() {
   const [sent, setSent] = useState<string | null>(null);
   const [open, setOpen] = useState(new URLSearchParams(location.search).get("dialog") === "1");
   const [metric, setMetric] = useState<string | null>("cosine");
+  const [index, setIndex] = useState("embedding_idx");
   const n = Number(memory);
   const memoryError = memory.trim() === "" || !Number.isInteger(n) || n < 256 ? "A whole number of MB, from 256." : undefined;
 
@@ -84,9 +85,14 @@ export function FormsPart() {
           </Button>
         }
       >
-        <Field label="Metric" hint="How distances are measured.">
-          <Select options={METRICS} value={metric} onChange={setMetric} />
-        </Field>
+        <div className="gu-panel-form">
+          <Field label="Index name">
+            <TextInput value={index} onChange={setIndex} autoComplete="off" spellCheck={false} />
+          </Field>
+          <Field label="Metric" hint="How distances are measured.">
+            <Select options={METRICS} value={metric} onChange={setMetric} />
+          </Field>
+        </div>
       </Dialog>
     </div>
   );
