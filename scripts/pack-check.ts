@@ -200,8 +200,12 @@ try {
   console.log("\n| Entry | Imports | From the entry, gzipped JS | The same from the root |\n| --- | --- | --- | --- |");
   console.log(rows.join("\n"));
 
-  // 4. What installing the package takes, its dependencies and the peers included
+  // 4. Each facade's stylesheet, gzipped, and the kit's, which both import first
   const modules = path.join(out, "node_modules");
+  const gzipped = (file: string) => (existsSync(file) ? kb(gzipSync(readFileSync(file)).length) : "none");
+  console.log(`\nstylesheets, gzipped: style.css ${gzipped(path.join(modules, pkg.name, "dist/style.css"))}, page.css ${gzipped(path.join(modules, pkg.name, "dist/page.css"))}, the kit's style.css ${gzipped(path.join(modules, "kosmeo-view/dist/style.css"))}`);
+
+  // 5. What installing the package takes, its dependencies and the peers included
   console.log(`\ninstall size: ${kb(folderSize(modules))} in node_modules (${pkg.name} ${kb(folderSize(path.join(modules, pkg.name)))}, kosmeo-view ${kb(folderSize(path.join(modules, "kosmeo-view")))}; react, react-dom and their types included)`);
 } finally {
   if (keep) console.log(`\nkept: ${out}`);
