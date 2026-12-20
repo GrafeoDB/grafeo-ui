@@ -170,6 +170,36 @@
   text-align: right;
 }
 
+/* A sortable column: the header's text is its button, the arrow after it says the order */
+.gu-data-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-ligatures: inherit;
+  cursor: pointer;
+}
+
+.gu-data-table-sort:hover,
+.gu-data-table th[aria-sort] .gu-data-table-sort {
+  color: var(--gu-foreground);
+}
+
+.gu-data-table-sort:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* Holds its width while empty, so a header does not shift when its column becomes the sorted one */
+.gu-data-table-arrow {
+  min-width: 1ch;
+}
+
 /* Rows that open something, and marked rows: a selected band with a primary edge */
 .gu-data-table-links tbody tr {
   cursor: pointer;
