@@ -379,7 +379,7 @@ describe("Inspector", () => {
   it("a nested bigint shows as its digits instead of crashing", () => {
     const r: QueryResult = { ...result, nodes: [{ id: "a", labels: [], properties: { ids: [1n, 2n] } }], edges: [] };
     show({ result: r });
-    expect(screen.getByText('["1","2"]')).toHaveAttribute("title", '["1","2"]');
+    expect(screen.getByText("[1,2]")).toHaveAttribute("title", "[1,2]");
   });
 
   it("a circular value shows as text instead of crashing", () => {

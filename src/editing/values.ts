@@ -1,4 +1,4 @@
-import { replace, toJson } from "../result/json.js";
+import { toJson } from "../result/json.js";
 import { pointOf, readPoint } from "../result/point.js";
 import type { PropertyType } from "./types.js";
 
@@ -135,29 +135,14 @@ export function valueType(value: unknown): PropertyType {
   return "string";
 }
 
-const rawJson = (JSON as { rawJSON?: (text: string) => unknown }).rawJSON;
-
-/** A list as JSON text, a bigint as its bare digits where the browser can write them (`JSON.rawJSON`). */
-function listText(list: unknown[]): string {
-  if (!rawJson) return toJson(list);
-  try {
-    // A typed array (a vector in the list) as its numbers, as toJson writes it
-    return JSON.stringify(list, (key, v: unknown) => (typeof v === "bigint" ? rawJson(v.toString()) : replace(key, v)));
-  } catch {
-    // A value JSON cannot write (a circular one): toJson never throws
-    return toJson(list);
-  }
-}
-
 /** A stored value as text for an input. */
 export function valueText(value: unknown): string {
   const point = pointOf(value);
   if (point) return JSON.stringify({ $point: point });
   if (value !== null && typeof value === "object" && "$decimal" in value) return String((value as { $decimal: unknown }).$decimal);
   if (isFormDate(value)) return value.$date;
-  // A bigint inside a list as bare digits (where JSON.stringify throws), so the list reads back as numbers
-  if (Array.isArray(value)) return listText(value);
-  if (isVector(value)) return toJson(value);
+  // A list as JSON: a bigint in it as bare digits (where JSON.stringify throws), so the list reads back as numbers
+  if (Array.isArray(value) || isVector(value)) return toJson(value);
   if (value === null || value === undefined) return "";
   return String(value);
 }

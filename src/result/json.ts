@@ -1,5 +1,5 @@
-// The JSON writer for results: a bigint as its digits, an engine vector as an array of numbers. The views keep their own copy
-// inside kosmeo-view, which does not export it.
+// The JSON writer for results: a bigint as a number with every digit, an engine vector as an array of numbers. The views
+// keep their own copy inside kosmeo-view, which does not export it.
 /** `String(value)`, or the `[object Type]` tag when the value has no working `toString` (a null-prototype object). */
 function fallback(value: unknown): string {
   try {
@@ -28,9 +28,14 @@ function shortest32(x: number): number {
   return Number(x.toPrecision(lo));
 }
 
-/** toJson's replacer: a bigint as its digits (a string), a typed array as an array of its numbers. */
-export function replace(_key: string, v: unknown): unknown {
-  if (typeof v === "bigint") return v.toString();
+// A bigint goes through JSON.stringify as this marked string, and toJson then drops its quotes: a JSON number, every digit
+// kept. shortcut: a string value that is itself the mark and digits would lose its quotes too; none does in graph data
+const BIGINT_MARK = "\u0000bigint:";
+const MARKED = /"\\u0000bigint:(-?\d+)"/g;
+
+/** toJson's replacer: a bigint as its marked digits, a typed array as an array of its numbers. */
+function replace(_key: string, v: unknown): unknown {
+  if (typeof v === "bigint") return BIGINT_MARK + v.toString();
   // An engine vector: a JSON array of its numbers, not an object keyed by index
   if (v instanceof Float32Array) return Array.from(v, shortest32);
   if (ArrayBuffer.isView(v) && !(v instanceof DataView)) return Array.from(v as unknown as ArrayLike<unknown>);
@@ -38,13 +43,15 @@ export function replace(_key: string, v: unknown): unknown {
 }
 
 /**
- * `JSON.stringify` that writes a bigint as its decimal digits instead of throwing, and a typed array (an engine
- * vector) as an array of its numbers. It never throws: a value JSON cannot write (a circular one) comes back as
- * `String(value)`, or as its `[object Type]` tag.
+ * `JSON.stringify` that writes a bigint as a number with every digit (`9007199254740993`, where `JSON.stringify` throws),
+ * and a typed array (an engine vector) as an array of its numbers. It never throws: a value JSON cannot write (a
+ * circular one) comes back as `String(value)`, or as its `[object Type]` tag.
  */
 export function toJson(value: unknown, indent?: number): string {
   try {
-    return JSON.stringify(value, replace, indent) ?? fallback(value);
+    const text = JSON.stringify(value, replace, indent);
+    if (text === undefined) return fallback(value);
+    return text.includes('"\\u0000bigint:') ? text.replace(MARKED, "$1") : text;
   } catch {
     return fallback(value);
   }

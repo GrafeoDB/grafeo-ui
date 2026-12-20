@@ -495,11 +495,11 @@ describe("fix round", () => {
   it("a bigint in a row renders in the table, in JSON and in CSV", () => {
     const result: QueryResult = { columns: ["v"], rows: [[{ big: 10n }]], nodes: [], edges: [] };
     wrap(<ResultsTable result={result} />);
-    expect(screen.getByTitle('{"big":"10"}')).toBeInTheDocument();
+    expect(screen.getByTitle('{"big":10}')).toBeInTheDocument();
     cleanup();
     const { container } = wrap(<ResultsPanel result={result} tabs={["json"]} />);
-    expect(container.querySelector("pre")!.textContent).toContain('"big": "10"');
-    expect(toCsv(result.columns, result.rows)).toBe('v\r\n"{""big"":""10""}"');
+    expect(container.querySelector("pre")!.textContent).toContain('"big": 10');
+    expect(toCsv(result.columns, result.rows)).toBe('v\r\n"{""big"":10}"');
   });
 
   it("boolean and object cells use the mono cell class, strings do not", () => {

@@ -62,7 +62,8 @@ export function taggedText(value: unknown): string | undefined {
   switch (key) {
     case "$float":
       if (typeof inner === "string") return FLOAT_NAMES.includes(inner) ? inner : undefined;
-      return typeof inner === "number" ? String(inner) : undefined;
+      // A whole float JSON writes as an integer (`{"$float": 2}`), past 2^53 read as a bigint
+      return typeof inner === "number" || typeof inner === "bigint" ? String(inner) : undefined;
     case "$decimal":
       return typeof inner === "string" && DECIMAL.test(inner) ? inner : undefined;
     case "$bytes": {
