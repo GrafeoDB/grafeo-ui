@@ -67,3 +67,5 @@ export {
 export type { ShownChange } from "../states.js";
 export { EXPANDING_REASON, SelectionBar } from "../explorer/SelectionBar.js";
 export type { SelectionBarProps } from "../explorer/SelectionBar.js";
+export { SelectionTable } from "../explorer/SelectionTable.js";
+export type { SelectionTableProps } from "../explorer/SelectionTable.js";

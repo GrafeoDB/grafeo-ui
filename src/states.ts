@@ -71,3 +71,6 @@ export const EXPAND_NEIGHBOURS_LABEL = "Expand neighbours";
 export const REMOVE_FROM_VIEW_LABEL = "Remove from view";
 /** The selection table's note while nothing is selected. */
 export const NO_SELECTION_TABLE_NOTE = "Select nodes on the graph to list them here.";
+export const NO_NODES_NOTE = "No nodes in the selection.";
+export const NO_EDGES_NOTE = "No relationships between the selected nodes.";
+export const NO_MATCH_NOTE = "No rows match the filter.";
