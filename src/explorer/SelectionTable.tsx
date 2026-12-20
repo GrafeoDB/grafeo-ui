@@ -168,37 +168,47 @@ export function SelectionTable({ workingSet: ws, onQuerySelection, hideUnderscor
   };
   return (
     <div ref={root} className="gu-selection-table" onKeyDown={onKeyDown}>
-      <div className="gu-selection-actions" role="group" aria-label="Selection actions">
-        <Button size="sm" variant="ghost" onClick={csv}>
-          Download CSV
-        </Button>
-        {count > 0 ? (
-          <>
-            <Button size="sm" variant="ghost" onClick={() => ws.keepOnly(nodeIds)}>
-              Keep only {count.toLocaleString("en")}
+      <Tabs className="gu-selection-tabbed" value={tab} onValueChange={(next) => next !== null && setTab(next as Tab)}>
+        {/* The tabs, the actions and the filter share one line where they fit, so the rows get the height */}
+        <div className="gu-selection-head">
+          <TabsList className="gu-selection-tabs" aria-label="Selection">
+            <TabsTab value="nodes">Nodes ({tables.nodes.rows.length.toLocaleString("en")})</TabsTab>
+            <TabsTab value="edges">Relationships ({tables.edges.rows.length.toLocaleString("en")})</TabsTab>
+          </TabsList>
+          <div className="gu-selection-actions" role="group" aria-label="Selection actions">
+            <Button size="sm" variant="ghost" onClick={csv}>
+              Download CSV
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => ws.remove(nodeIds)}>
-              Remove {count.toLocaleString("en")}
-            </Button>
-            {ws.canExpand ? (
-              <Button size="sm" variant="ghost" disabled={ws.pending} disabledReason={EXPANDING_REASON} onClick={() => void ws.expand(nodeIds)}>
-                Expand {count.toLocaleString("en")}
+            {count > 0 ? (
+              <>
+                <Button size="sm" variant="ghost" onClick={() => ws.keepOnly(nodeIds)}>
+                  Keep only {count.toLocaleString("en")}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => ws.remove(nodeIds)}>
+                  Remove {count.toLocaleString("en")}
+                </Button>
+                {ws.canExpand ? (
+                  <Button size="sm" variant="ghost" disabled={ws.pending} disabledReason={EXPANDING_REASON} onClick={() => void ws.expand(nodeIds)}>
+                    Expand {count.toLocaleString("en")}
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+            {onQuerySelection ? (
+              <Button size="sm" variant="ghost" onClick={() => onQuerySelection({ nodes: nodeIds, edges: edgeIds })}>
+                Query
               </Button>
             ) : null}
-          </>
-        ) : null}
-        {onQuerySelection ? (
-          <Button size="sm" variant="ghost" onClick={() => onQuerySelection({ nodes: nodeIds, edges: edgeIds })}>
-            Query
-          </Button>
-        ) : null}
-      </div>
-      <TextInput className="gu-selection-filter" type="search" aria-label="Filter rows" placeholder="Filter rows" value={filter} onChange={setFilter} />
-      <Tabs className="gu-selection-tabbed" value={tab} onValueChange={(next) => next !== null && setTab(next as Tab)}>
-        <TabsList className="gu-selection-tabs" aria-label="Selection">
-          <TabsTab value="nodes">Nodes ({tables.nodes.rows.length.toLocaleString("en")})</TabsTab>
-          <TabsTab value="edges">Relationships ({tables.edges.rows.length.toLocaleString("en")})</TabsTab>
-        </TabsList>
+          </div>
+          <TextInput
+            className="gu-selection-filter gu-input-sm"
+            type="search"
+            aria-label="Filter rows"
+            placeholder="Filter rows"
+            value={filter}
+            onChange={setFilter}
+          />
+        </div>
         <TabsPanel value="nodes">{panel("nodes")}</TabsPanel>
         <TabsPanel value="edges">{panel("edges")}</TabsPanel>
       </Tabs>

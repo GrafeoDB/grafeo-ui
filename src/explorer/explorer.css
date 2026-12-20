@@ -51,29 +51,67 @@
   font: 400 12px/1.4 var(--gu-font-ui);
 }
 
-/* The table: the actions, the filter, then the tabs with their rows */
+/* The table: a head line (the tabs, the actions and the filter), then the rows. Laid out by its own width: narrow, the
+   tabs take the first line and the actions and the filter the next */
 .gu-selection-table {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   min-width: 0;
+  container: gu-selection / inline-size;
 }
 
-/* The ghost buttons' text lines up with the filter under them */
+.gu-selection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-bottom: 4px;
+}
+
+/* The ghost buttons' text lines up with the tabs' text above them */
 .gu-selection-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-left: -8px;
+}
+
+.gu-selection-filter {
+  flex: 1 1 10rem;
 }
 
 .gu-selection-tabs {
   display: flex;
+  flex: 1 0 100%;
   gap: 2px;
   border-bottom: 1px solid var(--gu-border);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+}
+
+/* Wide: one line, the tabs first and the filter last, on one hairline */
+@container gu-selection (min-width: 760px) {
+  .gu-selection-head {
+    padding-bottom: 0;
+    border-bottom: 1px solid var(--gu-border);
+  }
+
+  .gu-selection-tabs {
+    flex: none;
+    align-self: stretch;
+    border-bottom: 0;
+  }
+
+  /* A hairline keeps the actions apart from the tabs */
+  .gu-selection-actions {
+    flex-wrap: nowrap;
+    padding-left: 8px;
+    border-left: 1px solid var(--gu-border);
+  }
+
+  .gu-selection-filter {
+    flex: 0 1 14rem;
+    min-width: 8rem;
+    margin-left: auto;
+  }
 }
 
 /* Drawn as the Inspector's tabs */
