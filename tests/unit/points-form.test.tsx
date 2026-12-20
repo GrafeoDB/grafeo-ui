@@ -63,10 +63,16 @@ describe("PropertiesForm with points", () => {
     expect(screen.getByRole("combobox", { name: "System of location" })).toHaveTextContent("WGS 84");
     expect(field("Latitude of location")).toHaveValue("52.3676");
     expect(field("Longitude of location")).toHaveValue("4.9041");
-    expect(field("Latitude of location")).toHaveAttribute("inputmode", "decimal");
     save();
     await waitFor(() => expect(onCancel).toHaveBeenCalled());
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("asks for a keyboard with a minus in every coordinate and number field", async () => {
+    form({ name: "Amsterdam", height: 2, location: { $point: { crs: "wgs-84-3d", longitude: -4.9, latitude: -52.3, height: -3 } } }, POINTS);
+    // iOS's decimal and numeric keypads have no minus: a western longitude, a southern latitude or a depth can't be typed
+    const fields = [field("Latitude of location"), field("Longitude of location"), field("Height (m) of location"), field("Value of height")];
+    for (const input of fields) expect(input.getAttribute("inputmode") ?? "text").toBe("text");
   });
 
   it("offers point after the others", async () => {

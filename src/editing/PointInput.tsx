@@ -17,7 +17,7 @@ export interface PointInputProps {
 
 /**
  * A point typed into a form: its system, then a text field per coordinate (decimal text read as typed, never by the
- * page's locale, so `52.36761234` keeps every digit).
+ * page's locale, so `52.36761234` keeps every digit), on the full keyboard, which has a minus.
  */
 export function PointInput({ label, value, onChange, invalid, autoFocus }: PointInputProps) {
   const system = POINT_SYSTEMS.find((s) => s.crs === value.crs) ?? POINT_SYSTEMS[0];
@@ -42,7 +42,8 @@ export function PointInput({ label, value, onChange, invalid, autoFocus }: Point
               aria-label={label(text)}
               aria-invalid={marked === key ? true : undefined}
               aria-describedby={marked === key ? invalid?.errorId : undefined}
-              inputMode="decimal"
+              // iOS's decimal keypad has no minus, and every coordinate can be negative
+              inputMode="text"
               autoComplete="off"
               spellCheck={false}
               value={value.text[key] ?? ""}

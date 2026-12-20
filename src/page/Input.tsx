@@ -38,7 +38,8 @@ const write = (n: number) => formatNumber(n, "en", { useGrouping: false, maximum
 /**
  * A number field that keeps the text as typed: nothing is clamped, snapped or read with the page's locale. Up, Down,
  * Page Up and Page Down step from the number the text reads as (a dot as the decimal sign); Left, Right, Home and End
- * stay the caret's.
+ * stay the caret's. A field without a `min` of 0 or more opens the full keyboard on phones, since their number pads
+ * have no minus.
  */
 export function NumberInput({ value, onChange, min, max, step, className, onKeyDown, ...rest }: NumberInputProps) {
   const now = value.trim() === "" ? NaN : Number(value);
@@ -47,7 +48,8 @@ export function NumberInput({ value, onChange, min, max, step, className, onKeyD
       {...rest}
       type="text"
       role="spinbutton"
-      inputMode={step !== undefined && Number.isInteger(step) ? "numeric" : "decimal"}
+      // iOS's numeric and decimal keypads have no minus, so a field that can go below 0 asks for the full keyboard
+      inputMode={min === undefined || min < 0 ? "text" : step !== undefined && Number.isInteger(step) ? "numeric" : "decimal"}
       aria-valuenow={Number.isFinite(now) ? now : undefined}
       aria-valuemin={min}
       aria-valuemax={max}

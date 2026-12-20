@@ -375,7 +375,6 @@ export function PropertiesForm(props: PropertiesFormProps) {
                   readOnly={row.map}
                   disabled={row.type === "null"}
                   placeholder={row.type === "null" ? "null" : PLACEHOLDERS[row.type]}
-                  inputMode={row.type === "number" ? "decimal" : undefined}
                   value={row.type === "null" ? "" : row.raw}
                   onChange={(raw) => change(row.id, { raw })}
                 />

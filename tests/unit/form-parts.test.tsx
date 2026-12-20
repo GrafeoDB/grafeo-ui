@@ -82,12 +82,14 @@ function Num({ initial = "", onSeen, ...props }: Partial<NumberInputProps> & { i
 }
 
 describe("NumberInput", () => {
-  it("is a spin button with its bounds, numeric for a whole step and decimal otherwise", () => {
+  it("is a spin button with its bounds, numeric for a whole step, decimal otherwise, and text when it can go below 0", () => {
     render(
       <>
         <Num aria-label="Whole" initial="300" min={256} max={4096} step={64} />
-        <Num aria-label="Any" initial="0.5" />
-        <Num aria-label="Tenths" step={0.1} />
+        <Num aria-label="Any" initial="0.5" min={0} />
+        <Num aria-label="Tenths" min={0} step={0.1} />
+        <Num aria-label="Unbounded" step={1} />
+        <Num aria-label="Below zero" min={-90} max={90} />
       </>,
     );
     const whole = screen.getByRole("spinbutton", { name: "Whole" });
@@ -101,6 +103,9 @@ describe("NumberInput", () => {
     const tenths = screen.getByRole("spinbutton", { name: "Tenths" });
     expect(tenths).toHaveAttribute("inputmode", "decimal");
     expect(tenths).not.toHaveAttribute("aria-valuenow");
+    // iOS's numeric and decimal keypads have no minus key
+    expect(screen.getByRole("spinbutton", { name: "Unbounded" })).toHaveAttribute("inputmode", "text");
+    expect(screen.getByRole("spinbutton", { name: "Below zero" })).toHaveAttribute("inputmode", "text");
   });
 
   it("keeps every digit typed after Enter and blur", async () => {
