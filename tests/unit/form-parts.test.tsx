@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  Checkbox, CheckboxGroup, Field, FieldSet, FileInput, NumberInput, TextInput, type NumberInputProps,
+  Checkbox, CheckboxGroup, Choice, Field, FieldSet, FileInput, NumberInput, TextInput, type NumberInputProps,
 } from "../../src/index.js";
 
 afterEach(cleanup);
@@ -363,5 +363,45 @@ describe("FileInput", () => {
     );
     const trigger = screen.getByRole("button", { name: /^Schema/ });
     expect(trigger).toHaveAccessibleDescription("A JSON file.");
+  });
+});
+
+describe("Choice", () => {
+  const BACKUPS = [
+    { id: "1240", name: "pre-import", detail: "full · e1,240" },
+    { id: "1198", name: "#3", detail: "incremental · e1,198" },
+  ];
+
+  it("presses none for a null value, and a press chooses one", async () => {
+    const onChange = vi.fn();
+    function Picks() {
+      const [value, setValue] = useState<string | null>(null);
+      return (
+        <Choice
+          label="Backups"
+          value={value}
+          options={BACKUPS}
+          onChange={(next) => {
+            setValue(next);
+            onChange(next);
+          }}
+        />
+      );
+    }
+    render(<Picks />);
+    const group = screen.getByRole("group", { name: "Backups" });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
+    await userEvent.click(screen.getByRole("button", { name: "#3 incremental · e1,198" }));
+    expect(onChange).toHaveBeenCalledWith("1198");
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+  });
+
+  it("shows each option's detail under its name, read as part of it", () => {
+    render(<Choice label="Backups" value="1240" options={BACKUPS} onChange={() => {}} />);
+    const first = screen.getByRole("button", { name: "pre-import full · e1,240" });
+    expect(first).toHaveClass("gu-choice-detailed");
+    expect(first.querySelector(".gu-choice-name")).toHaveTextContent("pre-import");
+    expect(first.querySelector(".gu-choice-detail")).toHaveTextContent("full · e1,240");
   });
 });

@@ -109,6 +109,29 @@
   flex: 1;
 }
 
+/* An option with a detail line: its name over the detail, in mono for the numbers a detail holds */
+.gu-choice-item.gu-choice-detailed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: var(--gu-density-compact-control);
+  padding: 6px 10px;
+  text-align: start;
+}
+
+.gu-choice-name {
+  font-weight: 500;
+}
+
+.gu-choice-detail {
+  font: 400 11px/1.2 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Transaction log ---------- */
 .gu-tx-log {
   margin: 0;
