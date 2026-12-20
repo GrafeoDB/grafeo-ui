@@ -169,7 +169,7 @@ The root, `@grafeo-db/ui`, exports every part and stays: every import from it ke
 
 | Entry | Holds | Heavy dependency |
 | --- | --- | --- |
-| `/editor` | `QueryEditor`, the query languages and the editor theme | CodeMirror |
+| `/editor` | `QueryEditor`, `QueryParameters` with `paramsJson` and `parseParamsJson`, the query languages and the editor theme | CodeMirror |
 | `/results` | `ResultsPanel`, `ResultsTable`, `JsonView`, `PlanView`, `CompareView`, `CopyResults`, `DataTable`, `StateNote` and the notes, `QueryResult`, `toCsv`, `toJson`, the categories (`CategoryProvider`, `useCategories`) | none |
 | `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | none |
 | `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | none |
@@ -212,6 +212,7 @@ An `/embed` facade, for notebooks and embeds with scoped styles and no page-wide
 | --- | --- |
 | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar`, `StatusBar`, `Fold` | The shell in three shapes, with resizable areas, drawers on narrow screens and one view at a time on a phone. |
 | `QueryEditor` | CodeMirror 6 for GQL, Cypher, Gremlin, GraphQL, SPARQL and SQL/PGQ; Ctrl+Enter or Cmd+Enter runs. |
+| `QueryParameters` | A query's parameters as rows of name, type and value, given as grafeo's JSON `params`. |
 | `GraphView`, `Legend`, `ZoomControls`, `ViewSwitch` | The result as a graph (Sigma, WebGL), laid out by kosmeo in a worker. |
 | `GraphView3D` | The result in 3D (three.js, loaded only with this view), laid out by kosmeo. |
 | `NodePopover`, `GraphMenu`, `RelationshipCard`, `NodeDetailsCard`, `PropertyList`, `AnchoredCard` | Cards for nodes and relationships, and the graph's context menu. |
@@ -340,6 +341,28 @@ grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041
 - `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws each node at its first point property: on a map in 2D, a globe in 3D, the others laid out around them; without it the layout places every node.
 - `pointOf(value)` is a value's point or null, exactly where grafeo reads one; a map with other keys beside `$point` stays a map.
 - `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
+
+</details>
+
+<details>
+<summary><strong>Query parameters</strong></summary>
+
+`QueryParameters` lists a query's parameters as rows of `$name`, type and value, and gives them as grafeo 0.6.4's JSON `params` object, the one grafeo-server's HTTP API reads.
+
+- The types: string, integer, float, boolean, null, point (a system and a text field per coordinate), timestamp (ISO 8601, in UTC unless the text names an offset) and JSON for lists, maps and grafeo's other tags.
+- Each value goes out as grafeo reads it: an integer as a number, past 2^53 as a bigint and past 64 bits as `{"$decimal": "..."}`; a float that JSON would write as an integer as `{"$float": 2}`, and `NaN`, `Infinity` and `-Infinity` as `{"$float": "NaN"}`; a point as its `$point` tag; a timestamp as `{"$timestamp_us": n}`.
+- `onChange` gets the object on every change, in the rows' order, or `null` while a name is empty, taken or no parameter name, or a value does not read; the message shows on the field. A row left empty is left out.
+- `defaultValue` loads a saved query's parameters when the part mounts: give it a `key` per query. Each row has Move up, Move down and Remove buttons, and Add parameter puts the focus in the new row's name.
+- `paramsJson(params)` writes the object as JSON with a bigint as its digits (`JSON.stringify` throws on one), and `parseParamsJson(text)` reads it back with an integer past 2^53 kept exact.
+
+```tsx
+import { paramsJson, QueryParameters } from "@grafeo-db/ui/editor";
+
+/** A saved query's parameters under its editor; `onParams` gets the JSON to send, or null while a row does not read. */
+export function Parameters({ id, saved, onParams }: { id: string; saved: Record<string, unknown>; onParams(json: string | null): void }) {
+  return <QueryParameters key={id} defaultValue={saved} onChange={(params) => onParams(params && paramsJson(params))} />;
+}
+```
 
 </details>
 
