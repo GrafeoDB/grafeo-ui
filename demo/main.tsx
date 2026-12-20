@@ -7,6 +7,7 @@ import {
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
 import { ExplorerDemo } from "./explorer.js";
+import { ParamsPart } from "./params.js";
 import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
 import { gnmResult, largeResult, locatedResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
@@ -37,6 +38,8 @@ import "./demo.css";
 //   ?part=editor           the query editor with a three-line GQL query (&running shows it running)
 //   ?part=explorer         the selection bar, the selection table, the Inspector's summary and the stage's keys on the
 //                          sample in the workbench shell, with expand, remove, keep only and undo (see explorer.tsx)
+//   ?part=params           the query parameters: a saved query's, one of each type, and the JSON an app sends
+//                          (&empty=1 starts with none; see params.tsx)
 //   ?part=workbench        every part in the workbench shell (also simple, lesson and page; see workbench.tsx);
 //                          &page=databases opens the workbench on its Databases page
 //   ?part=toast            a button that shows "Link copied."; &show=1 shows it on load
@@ -110,6 +113,8 @@ declare global {
       expands?: string[][];
       queries?: import("../src/index.js").Selection[];
       answer?(): void;
+      /** ?part=params: the last params object the part gave, null while a row does not read. */
+      params?: Record<string, unknown> | null;
     };
   }
 }
@@ -944,6 +949,7 @@ function Demo() {
         : part === "fold" ? <FoldPart />
         : part === "results" ? <ResultsPart />
         : part === "editor" ? <EditorPart />
+        : part === "params" ? <ParamsPart />
         : part === "toast" ? <ToastPart />
         : part === "tooltip" ? <TooltipPart />
         : part === "app-parts" ? <AppPartsPart />
