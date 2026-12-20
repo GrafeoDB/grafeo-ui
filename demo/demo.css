@@ -274,3 +274,9 @@ body {
 .demo-find {
   width: 160px;
 }
+
+/* page.html: a static page on the /page facade, scrolling as a document does */
+.demo-page-facade {
+  min-height: 100%;
+  overflow: auto;
+}
