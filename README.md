@@ -170,9 +170,9 @@ The root, `@grafeo-db/ui`, exports every part and stays: every import from it ke
 | Entry | Holds | Heavy dependency |
 | --- | --- | --- |
 | `/editor` | `QueryEditor`, the query languages and the editor theme | CodeMirror |
-| `/results` | `ResultsPanel`, `ResultsTable`, `JsonView`, `PlanView`, `CompareView`, `CopyResults`, `DataTable`, `StateNote` and the notes, `QueryResult`, `toCsv`, `toJson`, the categories (`CategoryProvider`, `useCategories`) | graphology, through kosmeo-view's label chip and categories |
-| `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | graphology, as `/results` |
-| `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | graphology, as `/results` |
+| `/results` | `ResultsPanel`, `ResultsTable`, `JsonView`, `PlanView`, `CompareView`, `CopyResults`, `DataTable`, `StateNote` and the notes, `QueryResult`, `toCsv`, `toJson`, the categories (`CategoryProvider`, `useCategories`) | none |
+| `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | none |
+| `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | none |
 | `/shell` | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar` and its parts, `PhoneTabs`, `StatusBar`, `ShortcutHelp`, `StatsPanel`, the theme | none |
 | `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the theme | sigma and graphology; three.js loads with the 3D view |
 | `/parts` | `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, `Select`, the `Menu` parts, `AnchoredCard` | none |
@@ -182,7 +182,7 @@ The root, `@grafeo-db/ui`, exports every part and stays: every import from it ke
 | `/app` | Full apps: the IDE, the Playground, the Studio | Everything: the same module as the root | `style.css` | `ThemeProvider` sets `data-theme` on `<html>` and stores it under `grafeo-theme`; `AppShell` sets `--gu-shell-bottom` on `<html>`; `ShortcutHelp` listens for `?` on the page |
 | `/page` | Static and docs pages | `/results`, `/parts` and the theme; no shell, editor or graph | `page.css`: every part but the shell | The page's own `data-theme`, or `ThemeProvider`; nothing stored unless it renders one |
 
-The entries carry no stylesheet, so plain Node imports each of them: import `style.css` or `page.css` once. A full app keeps the root, or names it `/app`:
+Every entry but `/graph` takes the kit's parts from `kosmeo-view/parts`, so no graph library reaches it. The entries carry no stylesheet, so plain Node imports each of them: import `style.css` or `page.css` once. A full app keeps the root, or names it `/app`:
 
 ```tsx
 import "@grafeo-db/ui/style.css";
