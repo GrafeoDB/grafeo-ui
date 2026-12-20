@@ -266,6 +266,17 @@ body {
   }
 }
 
+/* ?part=forms: the form at a dialog's width */
+.demo-forms {
+  padding: 16px;
+  overflow: auto;
+}
+
+.demo-forms-form {
+  max-width: 420px;
+  gap: 14px;
+}
+
 .demo-app-parts .gu-results {
   height: 120px;
 }

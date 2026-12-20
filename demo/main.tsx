@@ -6,6 +6,7 @@ import {
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
+import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
 import { gnmResult, largeResult, oneResult, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
 import { LessonDemo, PageDemo, SimpleDemo, WorkbenchDemo } from "./workbench.js";
@@ -39,6 +40,8 @@ import "./demo.css";
 //                          have descriptions, a sidebar group, a Field with a hint and an error, a results view and a
 //                          ModelCard with Close
 //   ?part=card             an AnchoredCard holding a small form, as a graph menu's New node opens it
+//   ?part=forms            the form parts in one native form whose submit lists what it sends, and a dialog holding the
+//                          kit's Select (&dialog=1 opens it)
 //   ?part=pages            the studio's four page screens one under the other, with the shortcut help;
 //                          &screen=databases|details|tokens|saved shows one, &refused=unauthenticated|forbidden
 //                          refuses the database list
@@ -900,6 +903,7 @@ function Demo() {
         : part === "tooltip" ? <TooltipPart />
         : part === "app-parts" ? <AppPartsPart />
         : part === "card" ? <CardPart />
+        : part === "forms" ? <FormsPart />
         : part === "details" ? <DetailsPart />
         : part === "pages" ? <PagesPart screen={screen} refused={refused} />
         : <p className="demo-missing">No part named {part}.</p>}
