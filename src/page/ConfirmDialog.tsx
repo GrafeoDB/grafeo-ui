@@ -5,6 +5,7 @@ import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CANCEL_LABEL, CONFIRM_TYPE_END, CONFIRM_TYPE_START } from "../states.js";
 import { Button } from "kosmeo-view/parts";
 import type { FinalFocus } from "./Dialog.js";
+import { TextInput } from "./Input.js";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -70,16 +71,7 @@ function Question({
             <label htmlFor={fieldId}>
               {CONFIRM_TYPE_START} <span className="gu-mono">{confirmText}</span> {CONFIRM_TYPE_END}
             </label>
-            <input
-              ref={field}
-              id={fieldId}
-              className="gu-input"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder={confirmText}
-              autoComplete="off"
-              spellCheck={false}
-            />
+            <TextInput ref={field} id={fieldId} value={typed} onChange={setTyped} placeholder={confirmText} autoComplete="off" spellCheck={false} />
           </div>
         ) : null}
       </div>
