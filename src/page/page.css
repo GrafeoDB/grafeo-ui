@@ -412,6 +412,11 @@
   font-variant-ligatures: none;
 }
 
+/* The switch for single-key shortcuts, under the list */
+.gu-shortcuts-switch {
+  margin-top: 16px;
+}
+
 /* The toast: a floating layer at the bottom right (above the phone tab bar on a phone); a new message fades in over
    the one it replaces */
 .gu-toast-region {

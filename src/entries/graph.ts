@@ -69,3 +69,5 @@ export { EXPANDING_REASON, SelectionBar } from "../explorer/SelectionBar.js";
 export type { SelectionBarProps } from "../explorer/SelectionBar.js";
 export { SelectionTable } from "../explorer/SelectionTable.js";
 export type { SelectionTableProps } from "../explorer/SelectionTable.js";
+export { STAGE_2D_NOTE, STAGE_KEYSHORTCUTS, STAGE_SHORTCUTS, useStageShortcuts } from "../explorer/useStageShortcuts.js";
+export type { StageShortcutsOptions } from "../explorer/useStageShortcuts.js";

@@ -41,6 +41,9 @@ export const DATABASE_PREFIX = "database:";
 export const CANCEL_LABEL = "Cancel";
 export const CLOSE_LABEL = "Close";
 export const SHORTCUTS_LABEL = "Keyboard shortcuts";
+/** ShortcutHelp's switch for the shortcuts of one key (WCAG 2.1.4). */
+export const CHARACTER_KEYS_LABEL = "Single-key shortcuts";
+export const CHARACTER_KEYS_HINT = "Keys pressed without Ctrl, Alt or Cmd, such as ?. Turn them off when they get in the way of speech input.";
 export const BREADCRUMB_LABEL = "Breadcrumb";
 /** The field label of a typed confirmation reads "Type <text> to confirm". */
 export const CONFIRM_TYPE_START = "Type";
