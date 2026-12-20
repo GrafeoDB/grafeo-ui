@@ -55,7 +55,7 @@ Kit, points and selection release: the graph views move to kosmeo-view 0.4.1, wi
 - **`Dialog` runs on UI SDK**: same props and `.gu-dialog` classes, and a press that starts in a field and ends on the backdrop no longer closes it. Inside, it is a `div` with `role="dialog"` in the top layer, and the backdrop is `.gu-dialog-backdrop` in place of `::backdrop`.
 - **`Field` runs on UI SDK**: same props; a click on its label also focuses a `TextInput`, toggles a `Checkbox` or opens a `Select`, and the control keeps its place when an error appears, so typing goes on.
 - **A `Dialog` in jsdom needs `installDomShims`**: a `Dialog` or `ConfirmDialog` opens through the popover API, which jsdom lacks, so a unit test that finds one calls `installDomShims()` from `/testing` before it renders. The shims now also cover `CSS.supports`, which UI SDK's modal dialogs call.
-- **A results table brings neither CodeMirror nor graphology**: an app that imports `ResultsTable` without `QueryEditor` bundles 44 KB of gzipped JavaScript, down from 138 KB. The query languages are made when the editor first uses them, and the kit's parts come from `kosmeo-view/parts`.
+- **A results table brings neither CodeMirror nor graphology**: an app that imports `ResultsTable` without `QueryEditor` bundles 45 KB of gzipped JavaScript, down from 138 KB. The query languages are made when the editor first uses them, and the kit's parts come from `kosmeo-view/parts`.
 
 ### Removed
 
