@@ -217,10 +217,10 @@ Layout and drawing:
 
 Selection and highlight:
 
-- Selection or hover lights a node's relationships and dims the rest. `match` (node and edge ids) keeps those lit in `litTone` and fades the rest; `highlight` is a text search.
+- Selection or hover lights a node's relationships and dims the rest. `match` (node and edge ids) keeps those lit in `litTone` and fades the rest; `highlight` is a text search, and the view frames its matches each time they change. `highlightIndex` centres one match and `onHighlightMatches` gives their ids.
 - With `onSelect`, a click on a relationship selects it, with the edge's id (keep node and edge ids apart, as with an `e:` prefix). A relationship picks 13px on each side of its line.
 - Above `EDGE_PICKING_MAX` (3,000) relationships, a view with only `onSelect` stops picking relationships by pointer, to keep pans fast in software rendering; the keyboard cursor still reaches them all.
-- `onSelectMany` adds Shift+click and box select; `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
+- `onSelectMany` adds Shift+click (Ctrl+click, Cmd+click on macOS), box select and lasso select, and gets the ids, `by` (`"box"`, `"lasso"` or `"click"`) and the relationships between them; `selectionMode` sets the mode. `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
 - With classic in 2D and 2.5D, the graph follows a dragged node: the nodes up to 3 hops away move with it. A dropped node stays pinned until `unpin(id)`.
 
 Paths and time:
@@ -248,11 +248,12 @@ Floats and the api:
 <summary><strong>The 3D view</strong></summary>
 
 - `GraphView3D` draws the result in the 2D view's colours, laid out by kosmeo (classic by default) or at given positions, such as `pca3` of vectors. It starts WebGL once its box has a size, so a hidden tab costs nothing.
-- Orbit, zoom and Fit by pointer and keyboard; a tap picks the nearest node.
+- Orbit, zoom and Fit by pointer; a tap picks the nearest node, and the node under the mouse says its name. On the canvas the arrow keys step between nodes, Home, End, Enter and Escape work as in 2D, Shift with an arrow turns the view, + and - zoom and 0 fits.
+- `selectedIds`, `onSelectMany`, `directed` and `onFindPath` work as in 2D: Shift+click (Ctrl+click, Cmd+click on macOS) or Shift+Enter adds a node, and the path through nodes picked one by one is lit, with P and Shift+P to walk it. Box and lasso select are 2D only.
 - Fly, beside Fit, switches to first-person: the arrow keys move (Shift faster), the wheel moves forward and back, a click takes pointer lock so the mouse looks, Esc frees the pointer and then leaves fly mode.
 - `layout` takes a kosmeo preset or a 3D name: `"ball"`, `"orbit"`, `"stack"`, `"cone"`, `"onion"`, `"bubble"`, `"islands"`. A refused one goes to `onLayoutFallback`.
 - `tools` and `note` work as in 2D; `onShowEdgesChange` and `onShowLabelsChange` add Edges and Labels switches.
-- `hide` and `onHideResult` work as in 2.5D: the hidden type lies behind the rest, drawn faint, with the paths through it dashed.
+- `hide` and `onHideResult` work as in 2.5D: the hidden types lie behind the rest, drawn faint, with the paths through them thin and light.
 
 </details>
 
@@ -311,7 +312,7 @@ Tests can find the parts by role and name. These names are a public contract: a 
 - A legend toggle: `button` named `Hide <name>`, `aria-pressed="true"` while hidden.
 - A relationship's card: `dialog` named by its type and described by its ends; a node's details card by the node's name.
 - The top bar's home link: `link` named by the app. An empty or refused note: `status`. An error: `alert`. A tooltip: `tooltip`.
-- The icon buttons: `Zoom in`, `Zoom out`, `Fit to view`, `Box select`, `New query tab`, `Keyboard shortcuts`, `Switch to light theme` or `Switch to dark theme`, and `Change style of <label>`.
+- The icon buttons: `Zoom in`, `Zoom out`, `Fit to view`, `Box select`, `Lasso select`, `New query tab`, `Keyboard shortcuts`, `Switch to light theme` or `Switch to dark theme`, and `Change style of <label>`.
 - A label's colour dot (`.gu-swatch`) carries its drawn colour in `data-colour` as a hex value, under a `ThemeProvider`.
 
 What a selection, hover or highlight dims is faint on purpose (about 1.6:1 in dark, 1.5:1 in light, 1.3:1 for the rest of a `match`): the dimmed nodes stay in the keyboard cursor's reach and in the results table.
