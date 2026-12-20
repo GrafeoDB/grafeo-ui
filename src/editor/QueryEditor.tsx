@@ -9,7 +9,7 @@ import { selectAllInput } from "./select-all-input.js";
 import {
   DATABASE_PREFIX, EXPLAIN_LABEL, LANGUAGE_LABEL, QUERY_EDITOR_NAME, RUN_LABEL, RUNNING_LABEL, SAVE_LABEL,
 } from "../states.js";
-import { Button } from "kosmeo-view/parts";
+import { Button, Select } from "kosmeo-view/parts";
 import { grafeoEditorTheme } from "./grafeo-theme.js";
 import { getLanguageExtension, LANGUAGES, type LanguageId } from "./language-modes.js";
 import { isApple, type PlatformHints } from "./platform.js";
@@ -117,17 +117,13 @@ export function QueryEditor({
   return (
     <section className="gu-editor">
       <div className="gu-editor-toolbar">
-        <select
-          className="gu-editor-select"
+        <Select
           aria-label={LANGUAGE_LABEL}
+          options={offered.map((l) => ({ value: l.id, label: l.name }))}
           value={language}
           disabled={!onLanguageChange}
-          onChange={(e) => onLanguageChange?.(e.target.value as LanguageId)}
-        >
-          {offered.map((l) => (
-            <option key={l.id} value={l.id}>{l.name}</option>
-          ))}
-        </select>
+          onChange={(next) => onLanguageChange?.(next as LanguageId)}
+        />
         {/* aria-disabled, not disabled, while running: a disabled button drops keyboard focus */}
         <Button
           variant="primary"
