@@ -1,8 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { EditOutcome, ModelEditing, PropertyType } from "../editing/types.js";
 import { parseInput } from "../editing/values.js";
-import { Button } from "kosmeo-view/parts";
+import { Button, Select } from "kosmeo-view/parts";
 import { ConfirmDialog } from "../page/ConfirmDialog.js";
+import { TextInput } from "../page/Input.js";
 import { StateNote } from "../StateNote.js";
 
 export interface ModelCardProperty {
@@ -41,6 +42,11 @@ export interface ModelCardProps {
 }
 
 const TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date"];
+const TYPE_OPTIONS = TYPES.map((t) => ({ value: t, label: t }));
+const BOOLEAN_OPTIONS = [
+  { value: "true", label: "true" },
+  { value: "false", label: "false" },
+];
 
 type Open = { form: "rename" } | { form: "fill"; key: string } | { form: "renameKey"; key: string } | { form: "add" } | null;
 type Ask =
@@ -190,7 +196,8 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
+    // An Escape an open select took (marked handled) closes only its list
+    if (event.key !== "Escape" || event.defaultPrevented) return;
     event.preventDefault();
     event.stopPropagation();
     close();
@@ -231,41 +238,33 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
   const valueFields = (valueLabel: string, typeLabel: string, focus: boolean, placeholder?: string) => (
     <div className="gu-model-fill">
       {type === "boolean" ? (
-        <select
-          className="gu-input"
+        <Select
+          className="gu-select-fill"
           aria-label={valueLabel}
           autoFocus={focus}
+          options={BOOLEAN_OPTIONS}
           value={value === "true" ? "true" : "false"}
-          onChange={(e) => setValue(e.target.value)}
-        >
-          <option value="true">true</option>
-          <option value="false">false</option>
-        </select>
+          onChange={setValue}
+        />
       ) : (
-        <input
-          className="gu-input"
+        <TextInput
           {...field(valueLabel, focus && type !== "null", problem !== null && !keyProblem)}
           spellCheck={undefined}
           placeholder={type === "null" ? undefined : placeholder}
           disabled={type === "null"}
           value={type === "null" ? "" : value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={setValue}
         />
       )}
       {/* A null value has no text to type: focus starts on its type */}
-      <select
-        className="gu-input"
+      <Select
+        className="gu-select-fill"
         aria-label={typeLabel}
         autoFocus={focus && type === "null"}
+        options={TYPE_OPTIONS}
         value={type}
-        onChange={(e) => chooseType(e.target.value as PropertyType)}
-      >
-        {TYPES.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => chooseType(next as PropertyType)}
+      />
     </div>
   );
   const error = `${ids}-error`;
@@ -314,7 +313,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
       </header>
       {open?.form === "rename"
         ? form(
-            <input className="gu-input" {...field(`New name for ${name}`)} value={value} onChange={(e) => setValue(e.target.value)} />,
+            <TextInput {...field(`New name for ${name}`)} value={value} onChange={setValue} />,
             "Rename",
           )
         : null}
@@ -438,12 +437,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
                 : null}
               {open?.form === "renameKey" && open.key === p.key
                 ? form(
-                    <input
-                      className="gu-input"
-                      {...field(`New name for ${p.key}`)}
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                    />,
+                    <TextInput {...field(`New name for ${p.key}`)} value={value} onChange={setValue} />,
                     "Rename key",
                   )
                 : null}
@@ -462,13 +456,7 @@ export function ModelCard({ kind, name, count, properties, indexes, constraints,
       {open?.form === "add"
         ? form(
             <>
-              <input
-                className="gu-input"
-                {...field("New property key", true, keyProblem)}
-                placeholder="Key"
-                value={newKey}
-                onChange={(e) => setNewKey(e.target.value)}
-              />
+              <TextInput {...field("New property key", true, keyProblem)} placeholder="Key" value={newKey} onChange={setNewKey} />
               {valueFields("New property value", "New property type", false, "Value")}
             </>,
             "Add",

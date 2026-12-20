@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ModelCard, type EditOutcome, type ModelCardProps, type ModelEditing } from "../../src/index.js";
+import { chooseOption } from "../../src/testing/index.js";
 
 afterEach(cleanup);
 
@@ -64,7 +66,7 @@ describe("ModelCard editing", () => {
     const e = editing();
     show({ editing: e });
     fireEvent.click(button("Rename"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Company" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Company" } });
     fireEvent.click(button("Rename"));
     expect(screen.getByText("That name is already used.")).toBeInTheDocument();
     expect(e.rename).not.toHaveBeenCalled();
@@ -76,7 +78,7 @@ describe("ModelCard editing", () => {
     show({ editing: e, onEdited });
     button("Rename").focus();
     fireEvent.click(button("Rename"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Human" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Human" } });
     fireEvent.click(button("Rename"));
     await waitFor(() => expect(screen.getByText(/^Ran: MATCH \(n:Person\) SET/)).toBeInTheDocument());
     expect(e.rename).toHaveBeenCalledWith("label", "Person", "Human");
@@ -98,12 +100,12 @@ describe("ModelCard editing", () => {
     const e = editing({ ok: true, statement: "MATCH (n:Person) WHERE n.age IS NULL SET n.age = 0" });
     show({ editing: e });
     fireEvent.click(button("Fill property age"));
-    fireEvent.change(screen.getByRole("combobox", { name: "Type for age" }), { target: { value: "number" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "abc" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Type for age" }), "number");
+    fireEvent.input(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "abc" } });
     fireEvent.click(button("Fill"));
     expect(screen.getByText("Not a number.")).toBeInTheDocument();
     expect(e.fillProperty).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "0" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "0" } });
     fireEvent.click(button("Fill"));
     await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
     expect(e.fillProperty).toHaveBeenCalledWith("label", "Person", "age", "0", "number");
@@ -229,7 +231,7 @@ describe("ModelCard switching", () => {
       const onEdited = vi.fn();
       const { rerender, unmount } = show({ editing: e, onEdited });
       fireEvent.click(button("Rename"));
-      fireEvent.change(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Human" } });
+      fireEvent.input(screen.getByRole("textbox", { name: "New name for Person" }), { target: { value: "Human" } });
       fireEvent.click(button("Rename"));
       rerender(<ModelCard {...props} editing={e} onEdited={onEdited} name="Company" />);
       await act(async () => finish(outcome));
@@ -246,8 +248,8 @@ describe("ModelCard switching", () => {
     const e = editing();
     show({ editing: e });
     fireEvent.click(button("Fill property age"));
-    fireEvent.change(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "7" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Type for age" }), { target: { value: "null" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "7" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Type for age" }), "null");
     fireEvent.click(button("Fill"));
     await waitFor(() => expect(e.fillProperty).toHaveBeenCalledWith("label", "Person", "age", "", "null"));
   });
@@ -262,15 +264,15 @@ describe("ModelCard property rename and add", () => {
     fireEvent.click(opener);
     const field = screen.getByRole("textbox", { name: "New name for age" });
     expect(field).toHaveValue("age");
-    fireEvent.change(field, { target: { value: "name" } });
+    fireEvent.input(field, { target: { value: "name" } });
     fireEvent.click(button("Rename key"));
     expect(screen.getByText("That key is already used.")).toBeInTheDocument();
     expect(field).toHaveAttribute("aria-invalid", "true");
-    fireEvent.change(field, { target: { value: " " } });
+    fireEvent.input(field, { target: { value: " " } });
     fireEvent.click(button("Rename key"));
     expect(screen.getByText("A key is needed.")).toBeInTheDocument();
     expect(e.renameProperty).not.toHaveBeenCalled();
-    fireEvent.change(field, { target: { value: " years " } });
+    fireEvent.input(field, { target: { value: " years " } });
     fireEvent.click(button("Rename key"));
     await waitFor(() => expect(screen.getByText(/^Ran: MATCH \(n:Person\) SET n.years/)).toBeInTheDocument());
     expect(e.renameProperty).toHaveBeenCalledWith("label", "Person", "age", "years");
@@ -298,16 +300,16 @@ describe("ModelCard property rename and add", () => {
     expect(key).toHaveFocus();
     fireEvent.click(button("Add"));
     expect(screen.getByText("A key is needed.")).toBeInTheDocument();
-    fireEvent.change(key, { target: { value: "name" } });
+    fireEvent.input(key, { target: { value: "name" } });
     fireEvent.click(button("Add"));
     expect(screen.getByText("That key is already used.")).toBeInTheDocument();
-    fireEvent.change(key, { target: { value: "city" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "New property type" }), { target: { value: "number" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "x" } });
+    fireEvent.input(key, { target: { value: "city" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "New property type" }), "number");
+    fireEvent.input(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "x" } });
     fireEvent.click(button("Add"));
     expect(screen.getByText("Not a number.")).toBeInTheDocument();
     expect(e.addProperty).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "3" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "3" } });
     fireEvent.click(button("Add"));
     await waitFor(() => expect(screen.getByText(/^Ran: MATCH \(n:Person\) SET n.city = 3/)).toBeInTheDocument());
     expect(e.addProperty).toHaveBeenCalledWith("label", "Person", "city", "3", "number");
@@ -319,9 +321,9 @@ describe("ModelCard property rename and add", () => {
     const e = editing({ ok: false, message: "No access." });
     show({ editing: e, kind: "type", name: "KNOWS" });
     fireEvent.click(button("Add property"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "since" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "7" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "New property type" }), { target: { value: "null" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "since" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New property value" }), { target: { value: "7" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "New property type" }), "null");
     fireEvent.click(button("Add"));
     await waitFor(() => expect(screen.getByText("No access.")).toBeInTheDocument());
     expect(e.addProperty).toHaveBeenCalledWith("type", "KNOWS", "since", "", "null");
@@ -339,17 +341,29 @@ describe("ModelCard property rename and add", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Type for gone" })).toHaveFocus());
   });
 
+  it("Escape in an open type list closes the list only, and the next Escape closes the form", async () => {
+    show({ editing: editing() });
+    fireEvent.click(button("Fill property age"));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: "Type for age" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(button("Fill")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Fill" })).toBeNull();
+  });
+
   it("a boolean value starts as false, in Fill and in Add property, so it is never sent empty", async () => {
     const e = editing();
     show({ editing: e, properties: [...props.properties, { key: "active", types: ["boolean"], filled: 3 }] });
     fireEvent.click(button("Fill property active"));
-    expect(screen.getByRole("combobox", { name: "Value for active" })).toHaveValue("false");
+    expect(screen.getByRole("combobox", { name: "Value for active" })).toHaveTextContent("false");
     fireEvent.click(button("Fill"));
     await waitFor(() => expect(e.fillProperty).toHaveBeenCalledWith("label", "Person", "active", "false", "boolean"));
     await waitFor(() => expect(button("Add property")).toBeEnabled());
     fireEvent.click(button("Add property"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "vip" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "New property type" }), { target: { value: "boolean" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "vip" } });
+    await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "New property type" }), "boolean");
     fireEvent.click(button("Add"));
     await waitFor(() => expect(e.addProperty).toHaveBeenCalledWith("label", "Person", "vip", "false", "boolean"));
   });
@@ -358,7 +372,7 @@ describe("ModelCard property rename and add", () => {
     const e = editing();
     const { rerender } = show({ editing: e });
     fireEvent.click(button("Add property"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "city" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New property key" }), { target: { value: "city" } });
     rerender(<ModelCard {...props} editing={e} name="Company" />);
     expect(screen.queryByRole("textbox", { name: "New property key" })).toBeNull();
     fireEvent.click(button("Add property"));
@@ -459,7 +473,7 @@ describe("ModelCard row names", () => {
     show({ ...keyed, editing: e });
     fireEvent.click(button("Rename property key"));
     expect(screen.getAllByRole("button", { name: "Rename key" })).toHaveLength(1);
-    fireEvent.change(screen.getByRole("textbox", { name: "New name for key" }), { target: { value: "code" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "New name for key" }), { target: { value: "code" } });
     await act(async () => fireEvent.click(button("Rename key")));
     expect(e.renameProperty).toHaveBeenCalledWith("label", "Person", "key", "code");
   });
@@ -497,7 +511,7 @@ describe("ModelCard focus and counts", () => {
   it("after a successful Fill, whose button is then disabled, focus is on the card's heading", async () => {
     const { rerender } = show({ editing: editing() });
     fireEvent.click(button("Fill property age"));
-    fireEvent.change(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "0" } });
+    fireEvent.input(screen.getByRole("textbox", { name: "Value for age" }), { target: { value: "0" } });
     fireEvent.click(button("Fill"));
     await waitFor(() => expect(screen.getByText(/^Ran: /)).toBeInTheDocument());
     rerender(<ModelCard {...props} editing={editing()} properties={[props.properties[0], { ...props.properties[1], filled: 13 }]} />);
