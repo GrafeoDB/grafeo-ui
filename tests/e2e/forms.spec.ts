@@ -66,7 +66,7 @@ test("every named part submits under its name, the file too", async ({ page }) =
   await page.getByRole("textbox", { name: "Name" }).fill("movies");
   await page.locator('input[type="file"]').setInputFiles({ name: "schema.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByText("schema.json")).toBeVisible();
-  await page.getByRole("spinbutton", { name: "Memory limit (MB)" }).focus();
+  await page.getByRole("form", { name: "New database" }).getByRole("spinbutton", { name: "Memory limit (MB)" }).focus();
   await page.keyboard.press("ArrowUp");
   await page.getByText("Backward edges").click();
   await page.getByRole("checkbox", { name: "papers" }).click();
@@ -161,4 +161,142 @@ test("? typed in the query editor is text", async ({ page }) => {
   await page.keyboard.type(" ?");
   await expect(editor).toContainText("?");
   await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toHaveCount(0);
+});
+
+// The Studio's dialogs, rebuilt from the package's parts under the form
+const STUDIO = [
+  { opener: "New database", dialog: "New database" },
+  { opener: "New token", dialog: "New token" },
+  { opener: "Back up", dialog: "Back up movies" },
+  { opener: "Restore", dialog: "Restore from pre-import" },
+] as const;
+
+for (const theme of ["dark", "light"] as const) {
+  for (const { opener, dialog } of STUDIO) {
+    test(`studio ${opener.toLowerCase()} ${theme} screenshot`, async ({ page }, info) => {
+      await page.goto(`/?part=forms&theme=${theme}`);
+      await page.getByRole("button", { name: opener, exact: true }).click();
+      if (opener === "New database") await page.getByRole("button", { name: "More options" }).click();
+      await expect(page.getByRole("dialog", { name: dialog })).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot(`forms-studio-${opener.toLowerCase().replace(" ", "-")}-${theme}-${info.project.name}.png`);
+    });
+  }
+}
+
+test("Enter in a text field submits its Studio dialog", async ({ page }) => {
+  await page.goto("/?part=forms");
+  const submitted = page.getByRole("status", { name: "Submitted" });
+  for (const [opener, field, text, sent] of [
+    ["New database", "Name", "movies", "New database: movies"],
+    ["New token", "Name", "ci", "New token: ci, read-only"],
+    ["Back up", "Label (optional)", "nightly", "Back up: nightly"],
+  ] as const) {
+    await page.getByRole("button", { name: opener, exact: true }).click();
+    await page.getByRole("dialog").getByRole("textbox", { name: field }).fill(text);
+    await page.keyboard.press("Enter");
+    await expect(submitted).toHaveText(sent);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  // The memory field is a text field too
+  await page.getByRole("button", { name: "New database" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("papers");
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("dialog").getByRole("spinbutton", { name: "Memory limit (MB)" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(submitted).toHaveText("New database: papers");
+});
+
+test("every control of the New database dialog is reached by Tab, named, and works from the keyboard", async ({ page }) => {
+  await page.goto("/?part=forms");
+  const opener = page.getByRole("button", { name: "New database" });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "New database" });
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await expect(name).toBeFocused();
+  await page.keyboard.type("movies");
+  await page.keyboard.press("Tab");
+  const more = dialog.getByRole("button", { name: "More options" });
+  await expect(more).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  const order = [
+    dialog.getByRole("combobox", { name: "Type" }),
+    dialog.getByRole("combobox", { name: "Mode" }),
+    dialog.getByRole("spinbutton", { name: "Memory limit (MB)" }),
+    dialog.getByRole("combobox", { name: "LpgStore" }),
+    dialog.getByRole("combobox", { name: "VectorStore" }),
+    dialog.getByRole("combobox", { name: "TextIndex" }),
+    dialog.getByRole("combobox", { name: "Catalog" }),
+    dialog.getByRole("checkbox", { name: "Write-ahead log" }),
+    dialog.getByRole("combobox", { name: "Commit durability" }),
+    dialog.getByRole("checkbox", { name: "Backward edges" }),
+    dialog.getByRole("button", { name: "Cancel" }),
+    dialog.getByRole("button", { name: "Create database" }),
+  ];
+  for (const next of order) {
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+  }
+  // A type that needs its schema adds the file field, after the type
+  const type = dialog.getByRole("combobox", { name: "Type" });
+  await type.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(type).toHaveText(/JSON Schema/);
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: /^Schema file/ })).toBeFocused();
+  // Space toggles a box; the tiers' list leaves "Keep on disk" out for a section that cannot spill
+  const wal = dialog.getByRole("checkbox", { name: "Write-ahead log" });
+  await wal.focus();
+  await page.keyboard.press("Space");
+  await expect(wal).not.toBeChecked();
+  await expect(dialog.getByRole("combobox", { name: "Commit durability" })).toHaveCount(0);
+  await dialog.getByRole("combobox", { name: "Catalog" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option")).toHaveText(["Automatic", "Keep in RAM"]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+});
+
+test("the token, backup and restore dialogs' controls are reached by Tab and named", async ({ page }) => {
+  await page.goto("/?part=forms");
+  for (const [opener, controls] of [
+    ["New token", [["combobox", "Role"], ["checkbox", "movies"], ["checkbox", "papers"], ["checkbox", "silicon-valley"], ["button", "Cancel"]]],
+    ["Back up", [["button", "Cancel"], ["button", "Back up now"]]],
+    ["Restore", [["button", "Cancel"], ["button", "Restore"]]],
+  ] as const) {
+    await page.getByRole("button", { name: opener, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    for (const [role, name] of controls) {
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByRole(role, { name, exact: true })).toBeFocused();
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  // Role picks by keyboard; its gloss is the option's second line
+  await page.getByRole("button", { name: "New token" }).click();
+  const role = page.getByRole("combobox", { name: "Role" });
+  await role.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(role).toHaveText("read-write");
+});
+
+test("the restore-to-epoch row: a backup's pick sets the epoch, and an epoch no backup has picks none", async ({ page }) => {
+  await page.goto("/?part=forms");
+  const epoch = page.getByRole("spinbutton", { name: "Epoch" });
+  const picks = page.getByRole("group", { name: "Backups" });
+  await expect(picks.getByRole("button", { name: /^pre-import/ })).toHaveAttribute("aria-pressed", "true");
+  await picks.getByRole("button", { name: /^#3/ }).click();
+  await expect(epoch).toHaveValue("1198");
+  await expect(page.getByRole("button", { name: "Restore to epoch 1,198" })).toBeVisible();
+  await epoch.fill("1200");
+  await expect(picks.getByRole("button", { pressed: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore to epoch 1,200" }).click();
+  await expect(page.getByRole("status", { name: "Submitted" })).toHaveText("Restore to epoch 1,200");
 });
