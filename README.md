@@ -353,7 +353,7 @@ grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041
 - Each value goes out as grafeo reads it: an integer as a number, past 2^53 as a bigint and past 64 bits as `{"$decimal": "..."}`; a float that JSON would write as an integer as `{"$float": 2}`, and `NaN`, `Infinity` and `-Infinity` as `{"$float": "NaN"}`; a point as its `$point` tag; a timestamp as `{"$timestamp_us": n}`.
 - `onChange` gets the object on every change, in the rows' order, or `null` while a name is empty, taken or no parameter name, or a value does not read; the message shows on the field. A row left empty is left out.
 - `defaultValue` loads a saved query's parameters when the part mounts: give it a `key` per query. Each row has Move up, Move down and Remove buttons, and Add parameter puts the focus in the new row's name.
-- `paramsJson(params)` writes the object as JSON with a bigint as its digits (`JSON.stringify` throws on one), and `parseParamsJson(text)` reads it back with an integer past 2^53 kept exact.
+- `paramsJson(params)` writes the object as JSON with a bigint as its digits (`JSON.stringify` throws on one), and `parseParamsJson(text)` reads it back with an integer past 2^53 kept exact. It reads a server's answer the same way (`parseParamsJson(await response.text())`): only the integers past 2^53 become bigints, and the results, `JsonView`, Copy CSV and Copy JSON show and copy every digit.
 
 ```tsx
 import { paramsJson, QueryParameters } from "@grafeo-db/ui/editor";
@@ -599,24 +599,7 @@ The graph views come from [kosmeo-view](https://www.npmjs.com/package/kosmeo-vie
 <details>
 <summary><strong>Vite's dev server</strong></summary>
 
-Leave this package and kosmeo-view out of pre-bundling and pre-bundle the CommonJS packages kosmeo-view uses; without this, a layout on the dev server runs on the main thread:
-
-```ts
-// vite.config.ts
-export default defineConfig({
-  optimizeDeps: {
-    exclude: ["@grafeo-db/ui", "kosmeo-view"],
-    include: [
-      "@grafeo-db/ui > kosmeo-view > graphology",
-      "@grafeo-db/ui > kosmeo-view > sigma",
-      "@grafeo-db/ui > kosmeo-view > sigma/rendering",
-      "@grafeo-db/ui > kosmeo-view > @sigma/node-border",
-      "@grafeo-db/ui > kosmeo-view > graphology-layout/circular.js",
-      "@grafeo-db/ui > kosmeo-view > graphology-layout/random.js",
-    ],
-  },
-});
-```
+No `optimizeDeps` setting is needed: with kosmeo-view 0.4.1 the dev server pre-bundles this package and kosmeo-view as it does any dependency, starts the layout workers and serves `kosmeo_bg.wasm` as `application/wasm`. An app that copied the `exclude` and `include` lists from an earlier version of this README can drop them.
 
 </details>
 
