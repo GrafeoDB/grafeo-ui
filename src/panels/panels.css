@@ -109,38 +109,9 @@
   border-radius: var(--gu-radius-control);
 }
 
-.gu-choice-item {
+/* The kit styles the items; in a panel they share the row */
+.gu-choice > .gu-choice-item {
   flex: 1;
-  height: var(--gu-density-compact-control);
-  padding: 0 10px;
-  border: 0;
-  border-radius: calc(var(--gu-radius-control) - 2px);
-  background: none;
-  color: var(--gu-muted-foreground);
-  font: 400 12px/1 var(--gu-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.gu-choice-item:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--gu-foreground);
-}
-
-/* As a disabled button; aria-disabled keeps focus, for an option that says why */
-.gu-choice-item:disabled,
-.gu-choice-item[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.gu-choice-item[data-pressed] {
-  background: var(--gu-selected);
-  color: var(--gu-foreground);
-}
-
-.gu-choice-item:focus-visible {
-  outline: var(--gu-focus-width) solid var(--gu-ring);
-  outline-offset: var(--gu-focus-offset);
 }
 
 /* ---------- Transaction log ---------- */
