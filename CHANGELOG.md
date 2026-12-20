@@ -4,12 +4,14 @@ All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps
 
 ## [0.6.0] - Unreleased
 
-Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and a search that frames its matches. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines.
+Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and a search that frames its matches. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
 
 ### Added
 
 - **Entry points by function**: `@grafeo-db/ui/editor`, `/results`, `/inspector`, `/editing`, `/shell`, `/graph` and `/parts` export the parts by what they do. A name two entries export is one binding, and every import from the root keeps working.
 - **Two facades by environment**: `/app` is the root under a full app's name, and `/page` exports the results, the parts and the theme for a static or docs page, styled by `page.css` (every part but the shell, 6.2 KB gzipped against `style.css`'s 8.0 KB).
+- **Form parts**: `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput` and `FieldSet` join `Field` in `/parts`, on UI SDK and in the package's look. `NumberInput` keeps its text as typed (`52.3676`, `1.000`), and Up, Down, Page Up and Page Down step it on its `step`'s grid.
+- **The kit's `Select` is exported**: from `/parts` and the root, a button with a listbox; inside a `Field` the field's label names it and its error marks it.
 - **Lasso select in 2D**: with `onSelectMany`, `GraphView` and `GraphStage` show a Lasso select toggle above Box select, and `selectionMode` takes `"lasso"`. Escape cancels a lasso under way.
 - **A multi-selection reports its relationships**: `onSelectMany` gets a third argument, the relationships drawn between the selected nodes, each as its `id` or `[source, target]`.
 - **Ctrl+click and Cmd+click add to a selection**: as Shift+click does, in 2D and 3D; Cmd+click on macOS, Ctrl+click elsewhere.
@@ -27,6 +29,10 @@ Kit release: the graph views move to kosmeo-view 0.4.1, with lasso select, the p
 - **`hide` is dropped on layouts that refuse it**: `tree`, `radial` and the other structured layouts draw without layers instead of an error.
 - **Relationships through the hidden layer are solid and light**: in 2.5D and 3D, thinner than the rest and at half their alpha, instead of dashed.
 - **Graphs are laid out anew**: kosmeo 0.4 places a `classic` layout's nodes elsewhere than 0.3 did, and `hide: "auto"` picks the type that takes out the most nodes and relationships (Company in the demo's graph, where it was KNOWS).
+- **`ConfirmDialog` is an alert dialog**: tests find it by `role="alertdialog"`. It opens with focus on Cancel, or on its typed-name field, and a press on the backdrop no longer cancels it; `onCancel` runs on Cancel and Escape.
+- **`Dialog` runs on UI SDK**: same props and `.gu-dialog` classes, and a press that starts in a field and ends on the backdrop no longer closes it. Inside, it is a `div` with `role="dialog"` in the top layer, and the backdrop is `.gu-dialog-backdrop` in place of `::backdrop`.
+- **`Field` runs on UI SDK**: same props; a click on its label also focuses a `TextInput`, toggles a `Checkbox` or opens a `Select`, and the control keeps its place when an error appears, so typing goes on.
+- **`installDomShims` covers `CSS.supports`**: jsdom lacks it, and UI SDK's modal dialogs call it.
 - **A results table no longer brings CodeMirror**: an app that imports `ResultsTable` without `QueryEditor` bundles 56 KB of gzipped JavaScript, down from 138 KB; the query languages are made when the editor first uses them.
 
 ### Removed
