@@ -69,6 +69,19 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+// &located=1: the cities and companies at their points (positionOf={locationOf}), north up and west left
+for (const theme of ["dark", "light"] as const) {
+  test(`graph located ${theme} screenshot`, async ({ page }, info) => {
+    await page.goto(page_(`located=1&theme=${theme}`));
+    await settled(page);
+    const at = (id: string) => page.evaluate((node) => (window as any).__gu.screenOf(node), id); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const [sf, cupertino] = [await at("san-francisco"), await at("cupertino")];
+    expect(sf.y).toBeLessThan(cupertino.y);
+    expect(sf.x).toBeLessThan(cupertino.x);
+    await expect(page).toHaveScreenshot(`graph-located-${theme}-${info.project.name}.png`);
+  });
+}
+
 test.describe("interaction", () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 900, "desktop only");
 

@@ -29,6 +29,25 @@ export function sampleResult(): QueryResult {
   };
 }
 
+// Where the cities and companies are (longitude, latitude), for place by location; the people stay unlocated
+const PLACES: Record<string, [number, number]> = {
+  "palo-alto": [-122.143, 37.4419], "mountain-view": [-122.0839, 37.3861], "menlo-park": [-122.1817, 37.453],
+  cupertino: [-122.0322, 37.323], "san-francisco": [-122.4194, 37.7749], "los-altos": [-122.1141, 37.3852],
+  "pied-piper": [-122.1598, 37.4443], hooli: [-122.0841, 37.422], raviga: [-122.2116, 37.4204],
+  aviato: [-122.1697, 37.4275], bachmanity: [-122.3972, 37.7897], endframe: [-122.009, 37.3349],
+};
+
+/** The sample with a WGS 84 point on each city and company, as grafeo 0.6.4 writes it. */
+export function locatedResult(): QueryResult {
+  const base = sampleResult();
+  const nodes = base.nodes.map((n) => {
+    const at = PLACES[n.id];
+    return at ? { ...n, properties: { ...n.properties, location: { $point: { crs: "wgs-84", longitude: at[0], latitude: at[1] } } } } : n;
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return { ...base, nodes, rows: base.edges.map((e) => [byId.get(e.source), e, byId.get(e.target)]) };
+}
+
 /** A small deterministic generator (mulberry32), so a large result is the same on every run. */
 function random(seed: number): () => number {
   let a = seed >>> 0;

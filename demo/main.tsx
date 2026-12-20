@@ -2,13 +2,13 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AnchoredCard, Button, CategoryProvider, NodeDetailsCard, RelationshipCard, displayName, Choice, CompareView, Field, Menu, MenuButton, MenuItem, MenuPopup, SidebarGroup, Fold, ResultsHeader, Sidebar, SidebarItem, SidebarList, SidebarSection, GraphView3D, pca3, type GraphView3DApi, type Point3, GraphMenu, ImportPanel, StatsPanel, TransactionPanel, VectorPanel, type CompareRow, GraphView, Inspector, JsonView, ModelCard, PlanView, NodePopover, QueryEditor, ResultsPanel, ResultsTable, ShortcutHelp,
-  ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type PropertyType, type QueryResult, type Refusal, type Theme,
+  locationOf, ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type PropertyType, type QueryResult, type Refusal, type Theme,
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
 import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
-import { gnmResult, largeResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
+import { gnmResult, largeResult, locatedResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
 import { LessonDemo, PageDemo, SimpleDemo, WorkbenchDemo } from "./workbench.js";
 import beforeSample from "./layout-034-sample.json";
 import "./demo.css";
@@ -48,6 +48,8 @@ import "./demo.css";
 //   ?part=pages            the studio's four page screens one under the other, with the shortcut help;
 //                          &screen=databases|details|tokens|saved shows one, &refused=unauthenticated|forbidden
 //                          refuses the database list
+//   &located=1             (graph, graph3d) the sample's cities and companies at their places, drawn there by
+//                          positionOf={locationOf} (on a map in 2D, a globe in 3D), the people laid out around them
 //   &theme=dark|light      the theme on first load (when none is stored)
 //   &before=1              the sample at 0.3.4's layout's positions (300 iterations; with &layout=given), a frozen
 //                          fixture for the phone caption test
@@ -119,6 +121,9 @@ const interact = params.has("interact");
 const layout = (params.get("layout") ?? undefined) as LayoutName | undefined;
 // &gen=gnm: kosmeo's uniform random test family instead of the clustered one
 const generated = (n: number, m: number) => (params.get("gen") === "gnm" ? gnmResult(n, m) : largeResult(n, m));
+// &located=1: place by location
+const located = params.has("located");
+const placed = located ? { positionOf: locationOf } : {};
 
 window.__gu = {};
 
@@ -204,7 +209,12 @@ function beforePositions(result: QueryResult): QueryResult {
 function GraphPart() {
   // &sample=star: the Playground's first Pied Piper view; &home=1: the Playground's look (surface, sans, no arrows)
   const make = (): Shown => ({
-    result: nodes > 0 ? generated(nodes, edges) : params.get("sample") === "star" ? starResult() : params.has("before") ? beforePositions(sampleResult()) : sampleResult(),
+    result:
+      nodes > 0 ? generated(nodes, edges)
+      : params.get("sample") === "star" ? starResult()
+      : params.has("before") ? beforePositions(sampleResult())
+      : located ? locatedResult()
+      : sampleResult(),
     anchorId: null,
     relayout: "auto",
   });
@@ -284,6 +294,7 @@ function GraphPart() {
             dimension={dimension}
             onDimensionChange={pickDimension}
             layout={layout}
+            {...placed}
             view={shared}
             view3d={{ ...floats, onReady: (api) => void (window.__gu = { ...window.__gu, three: api }) }}
           />
@@ -292,6 +303,7 @@ function GraphPart() {
             result={result}
             {...(params.has("layers") ? { hide: params.get("layers") === "auto" ? ("auto" as const) : { node: params.get("layers")! } } : {})}
             layout={layout}
+            {...placed}
             {...shared}
           />
         )}
@@ -329,7 +341,7 @@ function givenPositions(result: QueryResult): Map<string, Point3> {
 }
 
 function Graph3DPart() {
-  const result = useMemo(() => (nodes > 0 ? generated(nodes, edges) : sampleResult()), []);
+  const result = useMemo(() => (nodes > 0 ? generated(nodes, edges) : located ? locatedResult() : sampleResult()), []);
   const given = useMemo(() => (params.has("given") ? givenPositions(result) : undefined), [result]);
   const [view, setView] = useState<MainView>("3d");
   const [mount, setMount] = useState(0);
@@ -345,11 +357,12 @@ function Graph3DPart() {
       {view === "table" ? (
         <ResultsTable result={result} />
       ) : view === "graph" ? (
-        <GraphView result={result} />
+        <GraphView result={result} {...placed} />
       ) : (
         <GraphView3D
           key={mount}
           result={result}
+          {...placed}
           positions={given}
           showEdges={showEdges}
           showLabels={showLabels}

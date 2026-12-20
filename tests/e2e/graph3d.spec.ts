@@ -125,3 +125,14 @@ test("without WebGL the view says so", async () => {
     await browser.close();
   }
 });
+
+// &located=1: the cities and companies at their points on the globe (positionOf={locationOf})
+for (const theme of ["dark", "light"] as const) {
+  test(`located ${theme} screenshot`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url(`located=1&theme=${theme}`));
+    await settled(page);
+    await drawingStill(page);
+    await expect(page).toHaveScreenshot(`graph3d-located-${theme}-${info.project.name}.png`);
+  });
+}

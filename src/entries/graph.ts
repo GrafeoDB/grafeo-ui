@@ -43,6 +43,10 @@ export type { Dimension, DimensionSwitchProps } from "kosmeo-view";
 export { threeDName, twoDName } from "kosmeo-view";
 export { GraphView3D } from "../views/GraphView3D.js";
 export type { GraphView3DProps } from "../views/GraphView3D.js";
+// Place by location: `positionOf={locationOf}` draws nodes with a point on a map, a globe or the plane of their system
+export { locationOf, pointOf, pointText } from "kosmeo-view/parts";
+export type { GraphPoint } from "kosmeo-view/parts";
+export type { PositionOf } from "kosmeo-view";
 export { grafeoTimeValue, Timeline } from "../views/Timeline.js";
 export type { TimelineProps } from "../views/Timeline.js";
 export type { GraphShown } from "kosmeo-view";
