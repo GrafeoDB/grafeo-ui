@@ -1,8 +1,8 @@
 <picture>
-  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-narrow-dark.svg">
-  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-dark.svg">
-  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-light.svg" width="100%">
+  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-narrow-dark.svg">
+  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-dark.svg">
+  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-light.svg" width="100%">
 </picture>
 
 [![CI](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
@@ -12,8 +12,8 @@
 React parts for the Grafeo apps: the workbench shell, the query editor, the graph view in 2D and 3D, results, the inspector, label styling, the IDE panels and full-page screens. Every part follows the Grafeo design in dark and light from one set of tokens, and its text passes WCAG AA contrast (4.5:1) in both themes.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/workbench-light.png">
-  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/workbench-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/workbench-light.png">
+  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/workbench-dark.png">
 </picture>
 
 ## Install
@@ -237,12 +237,12 @@ The interactive parts run on [UI SDK](https://ui-sdk.dev), which npm installs wi
 - `page` shows in place of the work areas, which stay mounted: a visit keeps the graph, the editor and the panel sizes.
 - With `phoneTabs`, a phone (`PHONE_QUERY`, `usePhone()`) shows one view at a time in `PhoneTabs`. A tab's `count` shows after its name, and `countLabel` gives its unit to screen readers ("Table, 13 rows").
 - The shell sets `--gu-shell-top-height`, `--gu-shell-status-height` and, on a phone, `--gu-shell-tabs-height` and `--gu-shell-bottom`, for parts that sit above the bars, such as a toast.
-- `QueryTabs` with `onRename`: F2 or a double-click renames a tab.
+- `QueryTabs` with `onRename`: F2 or a double-click renames a tab. In an `AppShell`, a new tab from + puts focus in the query editor.
 - `TopBar`'s `href` makes the Grafeo mark and the app name one link, named by the app.
-- `StatusBar` never cuts its `end` items (counts); a cut `start` item carries its full text as its title.
+- `StatusBar` never cuts its `end` items (counts). Of the `start` items only the first is cut, so a long state (an error) leaves the language and model after it whole; it carries its full text as its title.
 - `Fold` folds a group under its eyebrow, such as the procedures in a sidebar section.
 - `SidebarItem` takes `disabled` with `disabledReason`; `SidebarList` is a section's item list, and `SidebarGroup` a group under its own eyebrow.
-- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar. With `onHistoryStep`, Ctrl+Up or Cmd+Up calls it with `1` (an older query) and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
+- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar. With `onHistoryStep`, Ctrl+Up or Cmd+Up calls it with `1` (an older query) and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys. In an `AppShell`, Ctrl+Enter or Cmd+Enter runs the query from anywhere in the shell, not only from the editor.
 
 </details>
 
@@ -260,6 +260,7 @@ Layout and drawing:
 - `stage` (`"background"` or `"surface"`), `labelFont` (`"mono"` or `"sans"`), `edgeTone(type)` (`"input"`, 3:1, or `"edge-strong"`, 4.5:1) and `arrows` set the look.
 - A small graph is drawn at no more than 3 px per layout unit, centred; `fitNatural={false}` stretches it.
 - The fit and the captions keep clear of the floats (tools, legend, note, view switch) and of a drawer at the stage's bottom.
+- A result with neither nodes nor rows says what its write changed, from `counters` (grafeo-server's write counters, such as `nodes_created`), or that the query returned no rows; one with rows only points at the table. A failed query's note shows a syntax error's source line and marker in a mono block.
 
 Selection and highlight:
 
@@ -271,7 +272,7 @@ Selection and highlight:
 
 Paths and time:
 
-- Nodes selected one by one (a click, then Shift+click; `onSelectMany` is needed) light the shortest path through them in the loaded graph, leg by leg, with the hops in the note. `directed` follows relationships from source to target only.
+- Nodes selected one by one (a click, then Shift+click; `onSelectMany` is needed) light the shortest path through them in the loaded graph, leg by leg, with the hops in the note, at most three lines under the tools (the badges on the graph show each leg). `directed` follows relationships from source to target only.
 - `onFindPath(request)` adds "Find in the database" to the path's note. The app queries each leg (`request.ids` in order, `request.directed`, aborted through `request.signal`), merges what it found into its result with `mergeGraph(result, found)`, and resolves with `{ legs }`: a leg's nodes and edges, or null where the database has no path. The view sends no query itself.
 - `Timeline` over the same `result` draws a histogram of a date property with a range and play; Grafeo's DATE and DATETIME values count as dates from every transport. Pass its `onShownChange` value to `shown`, which fades the rest (`outside: "hide"` hides it), in 2D and 2.5D.
 
@@ -340,7 +341,7 @@ grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041
 - A form edits points where the app offers them: `types={[...the others, "point"]}` on `PropertiesForm`, `ModelCard` or `Inspector` gives a system and a text field per coordinate, checked as grafeo reads a point (`readPoint`) and saved as a `PropertyDraft` of type `"point"` whose `raw` is the tag. Without `"point"`, a stored point stays a read-only map row.
 - `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws each node at its first point property: on a map in 2D, a globe in 3D, the others laid out around them; without it the layout places every node.
 - `pointOf(value)` is a value's point or null, exactly where grafeo reads one; a map with other keys beside `$point` stays a map.
-- `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
+- `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, a whole second without a fraction, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
 
 </details>
 
@@ -424,7 +425,7 @@ export function Explorer({ result, expand, query, covered }: {
 - Its actions: `expand(ids)`, `remove(ids)`, `keepOnly(ids)`, `focus(id)` ("Show neighbours only"), `pin(id)`, `unpin(id)`, `undo()` (the last change to what is shown, one step), `clear()`, `open(id)` and `back()`. In 2D no shown node moves: the new nodes of one node's expansion ring it, those of several go beside their neighbours, and undo puts a removed node back where it was. In 3D the graph is laid out again, and undo restores what is shown but not where.
 - `onExpand(ids)` is the app's query, against the database the result came from: it resolves with the answer, merged by id, or null. One expansion at a time: Expand and Undo wait while one is under way, an answer for an older result is dropped, and an answer that adds nothing says so. The package sends no query; `onQuerySelection` gets the ids, nodes and relationships apart, in the selection's order, for the app to write in its language.
 - `SelectionBar` goes in the views' `tools`: from two selected nodes "12 selected" with Expand, Query and Clear, Undo named for the last change ("Undo remove"), and one polite status for every outcome. Keep it mounted with the view. Focus goes to Undo after Remove or Keep only, and back to the count after Undo.
-- `SelectionTable` is a part the app places: an `InspectorTab` as above, a sidebar section or a phone tab. Nodes and Relationships tabs, sortable, with a filter and at most 1,000 rows; Download CSV writes the shown tab's filtered rows; Keep only, Remove and Expand act on the whole selection. A row's button opens its item through `open(id)`, and "Back to 12 selected" in the Inspector returns focus to it.
+- `SelectionTable` is a part the app places: an `InspectorTab` as above, a sidebar section or a phone tab. Nodes and Relationships tabs, sortable, with a filter and at most 1,000 rows; Download CSV writes the shown tab's filtered rows, each value as the table shows it (a point, a timestamp or a decimal as its text); Keep only, Remove and Expand act on the whole selection. A row's button opens its item through `open(id)`, and "Back to 12 selected" in the Inspector returns focus to it.
 - `Inspector` with `selection` sums up two or more items: the nodes by label, the relationships by type within, out of and into the selection, and each numeric property's count, sum (bigints exactly), minimum and maximum. A node's details offer the working set's actions as plain handlers (`onFocusNode`, `onExpand`, `onPin`, `onUnpin`, `onRemove`), each shown only when given, as on `NodePopover`.
 - `useStageShortcuts` gives B (box select), S (lasso select), L (labels), F (fit) and Escape (clear the selection), page-wide while the graph shows: never while typing in a field or the editor, in a popover, menu or dialog, while the stage is hidden or inert (a page or drawer over the work area), or with `enabled` false. B and S work in 2D. `ShortcutHelp`'s `characterKeys` names where its switch for single-key shortcuts is stored (WCAG 2.1.4); pass the same key to both.
 - `DataTable` takes the table's `sortable`, `oneTabStop` (the row buttons as one Tab stop, Up and Down between them) and `rowLimit` for an app's own lists.
@@ -466,7 +467,7 @@ export function Explorer({ result, expand, query, covered }: {
 Tests can find the parts by role and name. These names are a public contract: a change to one is a breaking change.
 
 - The query editor: `textbox` named `Query editor`. Run: `button` named `Run` (`Running…` while running, then `aria-disabled`), with `aria-keyshortcuts="Control+Enter"`.
-- The results table: `table` named `Results`. A relationship button is named by its type and ends: `WORKS_AT, Richard Hendricks to Pied Piper`.
+- The results table: `table` named `Results`. A node button is named as it reads, label then name: `Person Richard`. A relationship button is named by its type and ends: `WORKS_AT, Richard Hendricks to Pied Piper`.
 - The inspector's tab list: `tablist` named `Inspector panels`. The phone tab list: `tablist` named `Views`; a tab with a count is named `Table, 13 rows`.
 - A sidebar section's list: `list` named by the section title, its items `button`s named by their label.
 - The graph canvas: `group` named `Graph canvas`. Its status `Graph cursor` reads `Richard, Person, 1 of 34` or `KNOWS, Richard to Big Head, relationship 1 of 5`.
