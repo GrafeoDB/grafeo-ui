@@ -22,6 +22,15 @@
   box-shadow: none;
 }
 
+/* A path's note, its legs one after another, at most three lines under the tools, so a long path never covers the
+   graph: the badges on the graph show each leg, and the live region reads the whole note */
+.gu-graph-note > .gu-graph-path-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .gu-selection-strip {
   display: flex;
   flex-wrap: wrap;
