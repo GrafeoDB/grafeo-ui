@@ -54,4 +54,17 @@ describe("StateNote", () => {
     expect(alert).toHaveTextContent(ERROR_TITLE);
     expect(alert).toHaveTextContent("Syntax error at 1:5");
   });
+
+  it("a syntax error's source line and marker keep their columns: the lines after the first are one mono block", () => {
+    const message = "Syntax error: expected RETURN\n  --> query:1:10\n   |\n 1 | MATCH (n) RETRN n\n   |           ^^^^^";
+    const { container } = render(<StateNote kind="error" message={message} />);
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector(".gu-state-note-text")).toHaveTextContent("Syntax error: expected RETURN");
+    const code = container.querySelector("pre.gu-state-note-code")!;
+    // As written, spaces included: the marker stands under RETRN
+    expect(code.textContent).toBe("  --> query:1:10\n   |\n 1 | MATCH (n) RETRN n\n   |           ^^^^^");
+    expect(code).toHaveAttribute("tabindex", "0");
+    // Once, not again in a paragraph
+    expect(alert.textContent!.split("^^^^^")).toHaveLength(2);
+  });
 });

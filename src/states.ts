@@ -7,6 +7,33 @@ export const LAYOUT_NOTE = VIEW_NOTES.layout;
 export const EMPTY_NOTE = "Nothing to show yet. Run a query.";
 export const RUNNING_NOTE = "Running query…";
 export const NO_GRAPH_NOTE = "This result has no nodes or relationships. The table shows it.";
+/** The views' note for a result with no rows, when it wrote nothing. */
+export const EMPTY_RESULT_NOTE = "The query returned no rows.";
+
+const counted = (n: number, one: string, many: string) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+
+/**
+ * What a write changed, from its counters: "Created 2 nodes and 1 relationship; deleted 1 node.". Properties and
+ * labels count only when no node or relationship was created or deleted, since those carry their own. Null when it
+ * changed nothing.
+ */
+export function writtenText(counters: Record<string, number> | undefined): string | null {
+  const clause = (verb: string, items: [string, string, string][]) => {
+    const parts = items.filter(([key]) => (counters?.[key] ?? 0) > 0).map(([key, one, many]) => counted(counters![key], one, many));
+    return parts.length > 0 ? `${verb} ${parts.join(" and ")}` : null;
+  };
+  const graph = [
+    clause("created", [["nodes_created", "node", "nodes"], ["edges_created", "relationship", "relationships"]]),
+    clause("deleted", [["nodes_deleted", "node", "nodes"], ["edges_deleted", "relationship", "relationships"]]),
+  ];
+  const rest = [
+    clause("set", [["properties_set", "property", "properties"]]),
+    clause("added", [["labels_added", "label", "labels"]]),
+    clause("removed", [["labels_removed", "label", "labels"]]),
+  ];
+  const text = (graph.some(Boolean) ? graph : rest).filter(Boolean).join("; ");
+  return text ? `${text[0].toUpperCase()}${text.slice(1)}.` : null;
+}
 export const NO_WEBGL_NOTE =
   "The graph view needs WebGL, which this browser has turned off. The table still shows the result.";
 /** Shown with the error's message after it, in parentheses. */

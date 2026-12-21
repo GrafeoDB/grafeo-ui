@@ -1,3 +1,15 @@
 .gu-state-note-icon {
   flex: none;
 }
+
+/* An error's lines after the first, as written: left-aligned in mono, so a syntax error's ^^^ stands under the
+   characters it marks. A line wider than the note scrolls rather than wraps, which would move the marker */
+.gu-state-note-code {
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  font: 400 12px/1.5 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-align: left;
+  white-space: pre;
+}

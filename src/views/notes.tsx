@@ -3,7 +3,8 @@ import type { GraphEdge, GraphNode } from "kosmeo-view/parts";
 import { VIEW_NOTES, type ViewNotes } from "kosmeo-view/parts";
 import type { QueryResult } from "../result/types.js";
 import {
-  EMPTY_NOTE, ERROR_TITLE, GRAPH3D_LOAD_NOTE, GRAPH_LOAD_NOTE, layout3dFailedNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE, type Refusal,
+  EMPTY_NOTE, EMPTY_RESULT_NOTE, ERROR_TITLE, GRAPH3D_LOAD_NOTE, GRAPH_LOAD_NOTE, layout3dFailedNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE,
+  type Refusal, writtenText,
 } from "../states.js";
 import { StateNote } from "../StateNote.js";
 
@@ -37,9 +38,14 @@ export function queryNote({ running, error, refused }: QueryState): ReactNode {
   return null;
 }
 
-/** As `queryNote`, and in 3D a result with neither nodes nor rows is empty, where one with rows only says the table shows it. */
-export function queryNote3d(result: QueryResult | null, state: QueryState): ReactNode {
-  return queryNote(state) ?? (result && result.nodes.length === 0 && result.rows.length === 0 ? <StateNote kind="empty" /> : null);
+/**
+ * As `queryNote`, and a result with neither nodes nor rows says what its write changed, or that it returned no rows.
+ * A result with rows only gets none, so the view says the table shows it.
+ */
+export function viewNote(result: QueryResult | null, state: QueryState): ReactNode {
+  const note = queryNote(state);
+  if (note || !result || result.nodes.length > 0 || result.rows.length > 0) return note;
+  return <StateNote kind="note" message={writtenText(result.counters) ?? EMPTY_RESULT_NOTE} />;
 }
 
 /**

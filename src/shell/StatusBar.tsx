@@ -10,7 +10,10 @@ export interface StatusBarProps {
   end?: ReactNode;
 }
 
-/** The 26px bar along the bottom, in mono 11px with tabular figures. The `end` items are never cut; when room runs out, the `start` items are, each with an ellipsis. */
+/**
+ * The 26px bar along the bottom, in mono 11px with tabular figures. The `end` items are never cut; when room runs out,
+ * the first `start` item is, with an ellipsis, so a long state (an error) leaves the items after it whole.
+ */
 export function StatusBar({ start, end }: StatusBarProps) {
   return (
     <footer className="gu-statusbar">

@@ -487,3 +487,24 @@ for (const theme of ["dark", "light"] as const) {
     await expect(inspector(page)).toHaveScreenshot(`explorer-table-${theme}-${info.project.name}.png`);
   });
 }
+
+test("a long path's note keeps to three lines under the tools, clear of the graph's controls", async ({ page }) => {
+  await open(page);
+  await settled(page);
+  // Every person picked one by one: a path of 17 legs
+  const people = ["richard", "gilfoyle", "dinesh", "jared", "carla", "erlich", "jian-yang", "big-head", "gavin", "hoover", "denpok", "jack", "monica", "laurie", "peter", "ed", "russ", "ron"];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await page.evaluate((ids) => (window as any).__gu.ws.view.onSelectMany(ids, "click", []), people);
+  const note = page.locator(".gu-graph-path-note").first();
+  await expect(note).toContainText("Richard to Gilfoyle");
+  const fit = await note.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const lines = (box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight);
+    const controls = [".gu-legend", ".gu-zoom", ".gu-box-toggle"].map((s) => document.querySelector(s)!.getBoundingClientRect().top);
+    return { lines: Math.round(lines), cut: el.scrollHeight > el.clientHeight, clear: box.bottom < Math.min(...controls) };
+  });
+  // The whole note is still the live region's text
+  expect(fit).toEqual({ lines: 3, cut: true, clear: true });
+  await expect(note).toContainText("Russ to Ron");
+});

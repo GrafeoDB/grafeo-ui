@@ -159,3 +159,13 @@
   --gu-type-measure: 68ch;
 }
 /* design-tokens:end */
+
+/* The browser's own parts (scrollbars, form controls, the canvas behind the page) in the theme's scheme */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

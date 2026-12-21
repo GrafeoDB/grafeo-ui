@@ -406,7 +406,7 @@
   }
 
   .gu-query-tab-button {
-    max-width: 168px;
+    max-width: 194px;
   }
 }
 
@@ -426,7 +426,9 @@
   height: 100%;
 }
 
-.gu-query-tablist {
+/* The strip scrolls the tablist and, beside it, the close buttons placed over the tabs' ends */
+.gu-query-strip {
+  position: relative;
   display: flex;
   min-width: 0;
   overflow-x: auto;
@@ -435,34 +437,21 @@
 
 /* On a narrow screen more tabs than fit is likely: a thin scrollbar shows there are more */
 @media (max-width: 899.98px) {
-  .gu-query-tablist {
+  .gu-query-strip {
     scrollbar-width: thin;
   }
 }
 
 /* A phone scrolls the strip by touch and the keyboard, as a tab strip: no bar under the tabs */
 @media (max-width: 640px), (max-height: 500px) {
-  .gu-query-tablist {
+  .gu-query-strip {
     scrollbar-width: none;
   }
 }
 
-.gu-query-tab {
+.gu-query-tablist {
   display: flex;
   flex: none;
-  align-items: center;
-  border-left: 1px solid var(--gu-border);
-  color: var(--gu-muted-foreground);
-}
-
-.gu-query-tab:hover {
-  color: var(--gu-foreground);
-}
-
-.gu-query-tab[data-active="true"] {
-  background: var(--gu-surface);
-  box-shadow: inset 0 -2px 0 var(--gu-ring);
-  color: var(--gu-foreground);
 }
 
 /* The name being edited (F2 or a double-click): outside the tablist, over its tab's box (placed by QueryTabs), so the
@@ -496,20 +485,34 @@
   outline-offset: calc(-1 * var(--gu-focus-width));
 }
 
+/* The end of a tab is its close button's room (`CLOSE_ROOM` in QueryTabs) */
 .gu-query-tab-button {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  max-width: 240px;
+  max-width: 266px;
   height: 100%;
-  padding: 0 4px 0 14px;
+  padding: 0 30px 0 14px;
   border: 0;
+  border-left: 1px solid var(--gu-border);
   background: none;
-  color: inherit;
+  color: var(--gu-muted-foreground);
   font: 400 12px/1 var(--gu-font-mono);
   font-variant-ligatures: none;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.gu-query-tab-button:hover,
+.gu-query-tab-button[data-hover="true"] {
+  color: var(--gu-foreground);
+}
+
+.gu-query-tab-button[data-active="true"] {
+  background: var(--gu-surface);
+  box-shadow: inset 0 -2px 0 var(--gu-ring);
+  color: var(--gu-foreground);
 }
 
 .gu-query-tab-lang {
@@ -524,13 +527,13 @@
 }
 
 .gu-query-tab-close {
+  position: absolute;
+  top: calc(50% - 9px);
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   width: 18px;
   height: 18px;
-  margin-right: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--gu-radius-control);
@@ -540,10 +543,10 @@
   opacity: 0;
 }
 
-/* The close button shows on the active tab and on hover; touch screens always show it */
-.gu-query-tab[data-active="true"] .gu-query-tab-close,
-.gu-query-tab:hover .gu-query-tab-close,
-.gu-query-tab:focus-within .gu-query-tab-close {
+/* The close button shows on the active tab, the tab with focus and the tab under the pointer; touch screens always
+   show it */
+.gu-query-tab-close[data-shown="true"],
+.gu-query-tab-close:focus-visible {
   opacity: 1;
 }
 
@@ -731,6 +734,12 @@
 
 .gu-statusbar-end .gu-status-item {
   flex: none;
+}
+
+/* On the left the first item gives way: the state, which can be a long error, is cut before the language and model
+   after it */
+.gu-statusbar-group > .gu-status-item + .gu-status-item {
+  flex-shrink: 0;
 }
 
 /* A phone's bar is narrow: closer items leave the left ones more room */

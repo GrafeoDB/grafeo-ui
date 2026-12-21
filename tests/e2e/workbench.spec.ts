@@ -71,7 +71,7 @@ for (const theme of ["dark", "light"] as const) {
     const strip = () =>
       tabs.evaluate((list) => [...list.querySelectorAll('[role="tab"]')].map((t) => {
         const r = t.getBoundingClientRect();
-        return { x: r.x + list.scrollLeft, y: r.y, width: r.width, height: r.height };
+        return { x: r.x + list.parentElement!.scrollLeft, y: r.y, width: r.width, height: r.height };
       }));
     const before = await strip();
     const tab = tabs.getByRole("tab", { name: /friends of Richard/ });
@@ -93,9 +93,9 @@ for (const theme of ["dark", "light"] as const) {
       return [s.fontFamily, s.fontSize, s.fontWeight, s.fontVariantLigatures];
     };
     expect(await field.evaluate(type)).toEqual(await tab.locator(".gu-query-tab-name").evaluate(type));
-    // Clipped to the tablist, so it shows only where its tab does
+    // Clipped to the strip that scrolls the tabs, so it shows only where its tab does
     const clip = (await field.locator("xpath=..").boundingBox())!;
-    const list = (await tabs.boundingBox())!;
+    const list = (await page.locator(".gu-query-strip").boundingBox())!;
     for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(clip[side] - list[side]), side).toBeLessThan(0.5);
     // The window narrows: the field stays over its tab
     const viewport = page.viewportSize()!;
@@ -180,7 +180,7 @@ for (const theme of ["dark", "light"] as const) {
     const focusedNode = () =>
       page.evaluate(() => {
         const el = document.activeElement;
-        return el?.classList.contains("gu-cell-node-button") ? el.getAttribute("aria-label")! : "";
+        return el?.classList.contains("gu-cell-node-button") ? el.querySelector(".gu-cell-text")!.textContent! : "";
       });
     let name = "";
     for (let i = 0; i < 12 && !name; i++) {

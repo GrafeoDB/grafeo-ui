@@ -68,10 +68,12 @@ describe("ResultsTable", () => {
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["name"]);
   });
 
-  it("with onSelect, a node cell is a button named by the node that selects it on click and Enter", async () => {
+  it("with onSelect, a node cell is a button named as it reads, label then node, that selects it on click and Enter", async () => {
     const onSelect = vi.fn();
     wrap(<ResultsTable result={small()} onSelect={onSelect} />);
-    const button = screen.getByRole("button", { name: "Richard" });
+    const button = screen.getByRole("button", { name: "Person Richard" });
+    // The name holds the text it shows, in its order (WCAG 2.5.3)
+    expect(button.textContent).toBe("Person Richard");
     fireEvent.click(button);
     expect(onSelect).toHaveBeenLastCalledWith("a");
     onSelect.mockClear();
@@ -95,7 +97,7 @@ describe("ResultsTable", () => {
       </>,
     );
     const user = userEvent.setup();
-    const b = (name: string) => screen.getByRole("button", { name });
+    const b = (name: string) => screen.getByRole("button", { name: name === "After" ? name : `Person ${name}` });
     await user.tab();
     expect(b("Richard")).toHaveFocus();
     expect(screen.getAllByRole("button").filter((x) => x.tabIndex === 0)).toEqual([b("Richard"), b("After")]);
@@ -125,7 +127,7 @@ describe("ResultsTable", () => {
     const first: QueryResult = { columns: ["a"], rows: [[7], [people[0]], [people[1]]], nodes: people, edges: [] };
     const next: QueryResult = { columns: ["a"], rows: [[people[2]], [people[0]], [people[1]]], nodes: people, edges: [] };
     const { rerender } = wrap(<ResultsTable result={first} onSelect={() => {}} />);
-    screen.getByRole("button", { name: "Gavin" }).focus();
+    screen.getByRole("button", { name: "Person Gavin" }).focus();
     rerender(
       <ThemeProvider>
         <CategoryProvider>
@@ -133,7 +135,7 @@ describe("ResultsTable", () => {
         </CategoryProvider>
       </ThemeProvider>,
     );
-    expect(screen.getAllByRole("button").filter((b) => b.tabIndex === 0)).toEqual([screen.getByRole("button", { name: "Monica" })]);
+    expect(screen.getAllByRole("button").filter((b) => b.tabIndex === 0)).toEqual([screen.getByRole("button", { name: "Person Monica" })]);
   });
 
   it("with onSelect, an edge cell is a button named by its type and ends, in the same tab stop as the nodes", async () => {
@@ -153,7 +155,7 @@ describe("ResultsTable", () => {
     expect(screen.getByRole("table", { name: "Results" })).toHaveAccessibleDescription("Arrow keys, Home and End move between the nodes and relationships.");
     const user = userEvent.setup();
     await user.tab();
-    expect(screen.getAllByRole("button", { name: "Richard Hendricks" })[0]).toHaveFocus();
+    expect(screen.getAllByRole("button", { name: "Person Richard Hendricks" })[0]).toHaveFocus();
     await user.keyboard("{ArrowRight}");
     expect(edge).toHaveFocus();
     await user.keyboard("{ArrowDown}");
@@ -208,7 +210,7 @@ describe("ResultsTable", () => {
   it("ResultsPanel passes onSelect through to the table", () => {
     const onSelect = vi.fn();
     wrap(<ResultsPanel result={small()} onSelect={onSelect} />);
-    fireEvent.click(screen.getByRole("button", { name: "Richard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Person Richard" }));
     expect(onSelect).toHaveBeenCalledWith("a");
   });
 

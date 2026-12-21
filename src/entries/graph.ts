@@ -57,7 +57,9 @@ export type { Point3 } from "kosmeo-view";
 export { pca3 } from "kosmeo-view";
 export { isTap, PICK_RADIUS, pickNearest } from "kosmeo-view";
 export type { ScreenPoint } from "kosmeo-view";
-export { GRAPH_LOAD_NOTE, GRAPH3D_LOAD_NOTE, LAYOUT_NOTE, layoutFallbackNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE } from "../states.js";
+export {
+  EMPTY_RESULT_NOTE, GRAPH_LOAD_NOTE, GRAPH3D_LOAD_NOTE, LAYOUT_NOTE, layoutFallbackNote, NO_GRAPH_NOTE, NO_WEBGL_NOTE, writtenText,
+} from "../states.js";
 // The Explorer: what the views show and select, the selection bar and table, and the stage's keys
 export { useWorkingSet } from "../explorer/useWorkingSet.js";
 export type { FocusRequest, SelectedBy, Selection, WorkingSet, WorkingSetOptions } from "../explorer/useWorkingSet.js";

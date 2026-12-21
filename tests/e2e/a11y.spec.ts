@@ -4,12 +4,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // axe-core over the demo pages the 0.6.0 parts are shown on, as kosmeo-view scans its own: WCAG 2.2 A and AA, each
 // state in dark and light. It can't see inside a canvas
 
-/**
- * The gaps known, as "rule: where": the kit's own (kosmeo-view's a11y spec lists it too). The legend's swatches are 20px
- * and its rows 22px apart, under WCAG 2.5.8's 24px.
- */
-const LEGEND = ["target-size: .gu-legend"];
-
 /** What axe finds on the page: each rule that fails, with the legend if it fails in it, or else the element. */
 async function scan(page: Page): Promise<string[]> {
   await page.evaluate(axe.source);
@@ -38,8 +32,14 @@ async function selectFive(page: Page) {
 
 const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
 
-/** A state to scan: its page, what shows once it is there, the gaps known in it, and how to open it. */
-const STATES: { name: string; url: string; open: (page: Page) => Locator; known?: string[]; act?: (page: Page) => Promise<void> }[] = [
+/**
+ * A known gap, as "rule: where": a sidebar item's name is its label, and the counts it shows after it are its
+ * description, so the name holds only part of its text. The sidebar is a closed drawer on a phone.
+ */
+const SIDEBAR_COUNTS = ["airline-routes", "papers", "silicon-valley"].map((name) => `label-content-name-mismatch: button[aria-label="${name}"]`);
+
+/** A state to scan: its page, what shows once it is there, the gaps known in it ("rule: where"), and how to open it. */
+const STATES: { name: string; url: string; open: (page: Page) => Locator; known?: string[] | ((phone: boolean) => string[]); act?: (page: Page) => Promise<void> }[] = [
   { name: "the form parts", url: "/?part=forms", open: (page) => page.getByRole("form", { name: "New database" }) },
   {
     name: "the form's select, its list open",
@@ -72,14 +72,12 @@ const STATES: { name: string; url: string; open: (page: Page) => Locator; known?
     name: "the explorer: the selection bar and the Inspector's summary",
     url: "/?part=explorer",
     open: (page) => inspector(page).getByRole("heading", { name: "5 selected" }),
-    known: LEGEND,
     act: selectFive,
   },
   {
     name: "the explorer's selection table",
     url: "/?part=explorer",
     open: (page) => inspector(page).getByRole("tab", { name: "Nodes (5)" }),
-    known: LEGEND,
     act: async (page) => {
       await selectFive(page);
       await inspector(page).getByRole("tab", { name: "Selection" }).click();
@@ -106,13 +104,19 @@ const STATES: { name: string; url: string; open: (page: Page) => Locator; known?
     open: (page) => page.getByRole("combobox", { name: "System for office" }),
     act: (page) => page.getByRole("button", { name: "Fill property office" }).click(),
   },
-  { name: "the graph with located nodes", url: "/?part=graph&located=1", open: (page) => page.locator(".gu-graph[data-layout=done]"), known: LEGEND },
+  { name: "the graph with located nodes", url: "/?part=graph&located=1", open: (page) => page.locator(".gu-graph[data-layout=done]") },
+  {
+    name: "the workbench: query tabs, sidebar, graph, results table and status bar",
+    url: "/?part=workbench&run=1",
+    open: (page) => page.getByRole("table", { name: "Results" }),
+    known: (phone) => (phone ? [] : SIDEBAR_COUNTS),
+  },
   { name: "the 3D view with located nodes", url: "/?part=graph3d&located=1", open: (page) => page.locator(".gu-graph3d[data-layout=done]") },
 ];
 
 for (const { name, url, open, known = [], act } of STATES) {
   for (const theme of ["dark", "light"] as const) {
-    test(`axe finds nothing new: ${name}, ${theme}`, async ({ page }) => {
+    test(`axe finds nothing new: ${name}, ${theme}`, async ({ page }, info) => {
       // Faded in or out half way, a text has less contrast than it ends with
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`${url}&theme=${theme}`);
@@ -124,7 +128,9 @@ for (const { name, url, open, known = [], act } of STATES) {
         Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined))),
       );
       // A gap that is fixed fails here too: take it off the list
-      expect(await scan(page)).toEqual(known);
+      expect(await scan(page)).toEqual(typeof known === "function" ? known(info.project.name.startsWith("phone")) : known);
+      // The browser draws its own parts (scrollbars, form controls) in the theme's scheme
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(theme);
     });
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Button, isEditableTarget, useOptionalCategories } from "kosmeo-view/parts";
 import { DataTable, type DataColumn } from "../page/DataTable.js";
 import { TextInput } from "../page/Input.js";
-import { tagTitle } from "../result/cells.js";
+import { tagText, tagTitle } from "../result/cells.js";
 import { toCsv } from "../result/csv.js";
 import { displayName } from "../result/display.js";
 import type { QueryResult } from "../result/types.js";
@@ -48,6 +48,12 @@ function ValueCell({ value }: { value: unknown }) {
       {text}
     </span>
   );
+}
+
+/** A cell's value in the CSV: a point, a temporal value or a decimal as the text its cell shows, bytes as their base64. */
+function csvValue(value: unknown): unknown {
+  const text = tagText(value);
+  return text === undefined ? value : tagTitle(value, text);
 }
 
 /** Starts a download of `text` as a file, through a Blob and an `<a download>`. */
@@ -143,7 +149,7 @@ export function SelectionTable({ workingSet: ws, onQuerySelection, hideUnderscor
     const rows = filtered(tab);
     const head = [...fixed[tab].map(([, header]) => header), ...tables[tab].keys];
     const keys = [...fixed[tab].map(([key]) => key), ...tables[tab].keys.map(prop)];
-    download(tab === "nodes" ? "selection-nodes.csv" : "selection-relationships.csv", toCsv(head, rows.map((row) => keys.map((key) => row[key]))));
+    download(tab === "nodes" ? "selection-nodes.csv" : "selection-relationships.csv", toCsv(head, rows.map((row) => keys.map((key) => csvValue(row[key])))));
   };
   const panel = (t: Tab) => {
     const rows = filtered(t);

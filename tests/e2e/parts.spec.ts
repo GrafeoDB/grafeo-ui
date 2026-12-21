@@ -1073,8 +1073,10 @@ test.describe("phone shell", () => {
     await page.goto("/?part=workbench&phonetabs=1");
     const list = page.getByRole("tablist", { name: "Query tabs" });
     for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "New query tab" }).click();
+    // The strip that scrolls the tablist and its close buttons
     const strip = () =>
-      list.evaluate((el) => {
+      list.evaluate((tablist) => {
+        const el = tablist.parentElement!;
         const style = getComputedStyle(el);
         const box = el.getBoundingClientRect();
         const selected = el.querySelector('[role="tab"][aria-selected="true"]')!.getBoundingClientRect();
@@ -1119,6 +1121,23 @@ test.describe("phone shell", () => {
     for (const item of counts) expect(item.cut, item.text ?? "").toBe(false);
     // The start items can be cut and carry their text as a title; the counts, never cut, carry none
     for (const item of items) expect(item.title).toBe(item.end ? "" : item.text);
+  });
+
+  test("a long state (an error) is cut before the language and model after it", async ({ page }) => {
+    await page.goto("/?part=workbench&phonetabs=1&run=1");
+    const bar = page.getByRole("contentinfo");
+    await expect(bar.getByText("34 nodes")).toBeVisible();
+    const items = await bar.evaluate((el) => {
+      const [state, ...rest] = el.querySelectorAll<HTMLElement>(".gu-statusbar-group:not(.gu-statusbar-end) .gu-status-text");
+      state.textContent = "Syntax error: expected RETURN, WITH, UNWIND, CREATE, MERGE, DELETE, SET or REMOVE ".repeat(4);
+      const group = state.closest(".gu-statusbar-group")!.getBoundingClientRect();
+      return [state, ...rest].map((text) => ({
+        text: text.textContent!.slice(0, 12),
+        cut: text.scrollWidth > text.clientWidth || text.getBoundingClientRect().right > group.right + 0.5,
+      }));
+    });
+    expect(items.map((i) => i.cut)).toEqual([true, ...items.slice(1).map(() => false)]);
+    expect(items.slice(1).map((i) => i.text)).toEqual(["GQL", "LPG"]);
   });
 
   test("counts wider than a narrow phone's bar scroll within it instead of running past its edge", async ({ page }) => {

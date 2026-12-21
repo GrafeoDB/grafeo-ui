@@ -106,7 +106,7 @@ describe("active marks", () => {
   // A 2px mark must reach 3:1, which --gu-primary does not in dark; --gu-ring does (the contrast test checks it on
   // background, surface and selected)
   it("the active query tab and sidebar item are marked in the ring colour", () => {
-    const marks = [...css.matchAll(/\.(gu-query-tab\[data-active="true"\]|gu-sidebar-item\[aria-current="true"\])\s*\{([^}]*)\}/g)];
+    const marks = [...css.matchAll(/\.(gu-query-tab-button\[data-active="true"\]|gu-sidebar-item\[aria-current="true"\])\s*\{([^}]*)\}/g)];
     expect(marks).toHaveLength(2);
     for (const [, , body] of marks) expect(body).toMatch(/box-shadow:\s*inset[^;]*2px[^;]*var\(--gu-ring\)/);
   });
@@ -126,6 +126,15 @@ describe("the shell's drawers", () => {
   it("stay inside the shell: nothing in shell.css is fixed to the window", () => {
     const shell = readFileSync(path.join(src, "shell/shell.css"), "utf8");
     expect(shell).not.toMatch(/position:\s*fixed/);
+  });
+});
+
+describe("an error note's code block", () => {
+  it("keeps its columns: left-aligned, never wrapped, scrolling when wider than the note", () => {
+    const code = rule("gu-state-note-code");
+    expect(code).toMatch(/text-align:\s*left/);
+    expect(code).toMatch(/white-space:\s*pre;/);
+    expect(code).toMatch(/overflow-x:\s*auto/);
   });
 });
 

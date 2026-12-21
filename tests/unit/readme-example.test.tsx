@@ -188,7 +188,7 @@ describe("README example", () => {
     render(<Workbench />);
     await runWith(async () => ok());
     // Select a node from the table, so the inspector shows it
-    fireEvent.click(await screen.findByRole("button", { name: "Richard" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Person Richard" }));
     expect(screen.getByRole("heading", { name: "Richard" })).toBeInTheDocument();
     await runWith(async () => status(403));
     expect(screen.getAllByRole("status").some((s) => s.textContent?.includes(FORBIDDEN_NOTE))).toBe(true);

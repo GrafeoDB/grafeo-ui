@@ -115,3 +115,16 @@
 ):active:not(:disabled, [aria-disabled="true"]) {
   background-image: linear-gradient(color-mix(in srgb, var(--gu-foreground) 6%, transparent), color-mix(in srgb, var(--gu-foreground) 6%, transparent));
 }
+
+/* The kit's swatch buttons at WCAG 2.5.8's 24px, around the same 10px swatch and in the same 10px of layout, and the
+   legend's rows 24px apart, so a button never overlaps the next row's. A selector a step more specific than the
+   kit's, so it wins wherever the kit's stylesheet loads */
+button.gu-swatch-button {
+  width: 24px;
+  height: 24px;
+  margin: -7px;
+}
+
+.gu-legend ul > li {
+  padding: 3px 0;
+}

@@ -22,6 +22,11 @@ export interface QueryResult {
   timeMs?: number;
   plan?: string;
   warnings?: QueryWarning[];
+  /**
+   * What a write changed, as grafeo-server sends it: `nodes_created`, `nodes_deleted`, `edges_created`,
+   * `edges_deleted`, `properties_set`, `labels_added` and `labels_removed`. A read has none.
+   */
+  counters?: Record<string, number>;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
