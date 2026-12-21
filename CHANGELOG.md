@@ -2,6 +2,32 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.6.1] - 2026-12-21
+
+Fix release: the workbench passes axe on its query tabs and results, a syntax error keeps its marker under the text it marks, an empty or write result says so, and the selection's CSV and timestamps hold what the table shows. Before upgrading: a results table's node button is named `Person Richard` where it was `Richard`, a timestamp on a whole second drops its `.000000`, and the legend's rows are 24 px apart, so tests that find a node button by its exact name and screenshot baselines of a graph need updating.
+
+### Added
+
+- **`QueryResult` takes `counters`**: grafeo-server's write counters (`nodes_created`, `edges_created`, `properties_set` and the rest), with which a write without rows says what it changed in the graph views ("Created 2 nodes and 1 relationship."). `writtenText(counters)` gives that text and `EMPTY_RESULT_NOTE` the note for a result with no rows, from the root and `/graph`.
+
+### Changed
+
+- **A node button in the results table is named as it reads**: `Person Richard`, label then name, where it was `Richard` (WCAG 2.5.3, Label in Name). Tests that find it by its exact name add the label.
+- **A timestamp on a whole second has no fraction**: `2026-12-20T11:46:43Z`, where it was `2026-12-20T11:46:43.000000Z`; any other timestamp keeps every microsecond.
+
+### Fixed
+
+- **The query tab list passes axe**: the close buttons sit outside the `tablist`, which now holds only its tabs (axe's critical `aria-required-children`). A close button still shows on the active, hovered or focused tab and closes it on a click.
+- **An empty or write result no longer points at an empty table**: the graph views say "The query returned no rows." or, given `counters`, what the write changed, in 2D, 2.5D and 3D. They said "This result has no nodes or relationships. The table shows it.", and 3D said "Nothing to show yet. Run a query."
+- **A syntax error's marker stands under the text it marks**: `StateNote`'s error shows the message's first line as text and the rest, the source line with its `^^^`, in a left-aligned mono block that scrolls sideways when wider than the note.
+- **A long status no longer cuts the language and model**: of `StatusBar`'s `start` items only the first gives way, with an ellipsis and its full text as its title.
+- **The selection table's CSV holds what the table shows**: Download CSV writes a point, a timestamp and a decimal as their text (`52.3676, 4.9041`, `2026-12-20T11:46:43Z`, `12.50`), where it wrote their `{"$point": ...}` tags. Copy CSV in the results keeps the tags, as before.
+- **A new query tab puts focus in the editor**: in an `AppShell`, a tab added with + focuses the query editor, so typing writes its query.
+- **Ctrl+Enter runs from anywhere in the workbench**: in an `AppShell`, Ctrl+Enter or Cmd+Enter runs the query with focus on a tab, the results or the sidebar, as in the editor. It does nothing while a page or a drawer covers the editor.
+- **A long path's note keeps to three lines**: under the graph's tools, so a path through many nodes no longer covers the graph and its controls. The badges on the graph show each leg, and a screen reader hears the whole note.
+- **Colour dots are 24 px targets**: the kit's swatch buttons in the legend, the schema list and the label chips grow from 20 px to 24 px around the same dot, and the legend's rows from 22 px to 24 px apart (WCAG 2.5.8).
+- **The browser draws its own parts in the theme**: `color-scheme` is `dark` in the dark theme and `light` in the light one, so scrollbars and native controls match.
+
 ## [0.6.0] - 2026-12-21
 
 Kit, points and selection release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and place by location; grafeo 0.6.4's points and timestamps show in the results and the inspector, and in the forms where an app adds `"point"` to their `types` (grafeo marks the `$point` tag experimental, so its reading may change in a later 0.6.x); and new opt-in parts show and act on a multi-selection: a selection bar, a selection table with CSV download, the Inspector's summary of several items, a working set with expand, remove, keep only and one undo, and stage shortcuts listed in the help. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. The package's selects are the kit's `Select` and its text fields listen to `input`, so tests pick an option with `chooseOption` or a click and fire `input`, not `change`; `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
