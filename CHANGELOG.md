@@ -2,7 +2,7 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2026-12-21
 
 Kit, points and selection release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and place by location; grafeo 0.6.4's points and timestamps show in the results and the inspector, and in the forms where an app adds `"point"` to their `types` (grafeo marks the `$point` tag experimental, so its reading may change in a later 0.6.x); and new opt-in parts show and act on a multi-selection: a selection bar, a selection table with CSV download, the Inspector's summary of several items, a working set with expand, remove, keep only and one undo, and stage shortcuts listed in the help. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. The package's selects are the kit's `Select` and its text fields listen to `input`, so tests pick an option with `chooseOption` or a click and fire `input`, not `change`; `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
 
