@@ -180,7 +180,7 @@ for (const theme of ["dark", "light"] as const) {
     const focusedNode = () =>
       page.evaluate(() => {
         const el = document.activeElement;
-        return el?.classList.contains("gu-cell-node-button") ? el.getAttribute("aria-label")! : "";
+        return el?.classList.contains("gu-cell-node-button") ? el.querySelector(".gu-cell-text")!.textContent! : "";
       });
     let name = "";
     for (let i = 0; i < 12 && !name; i++) {

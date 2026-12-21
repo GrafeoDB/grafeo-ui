@@ -63,22 +63,24 @@ function Cell({
   if (isResultNode(value)) {
     const name = caption(value);
     const label = (categories?.categoryOf ?? categoryOf)(value);
+    // A space between the chip and the name that the flex row does not draw: the text reads "Person Richard", as the
+    // button's name does (WCAG 2.5.3)
     const content = (
       <>
-        <LabelChip label={label ?? OTHER_LABEL} category={label} />
+        <LabelChip label={label ?? OTHER_LABEL} category={label} />{" "}
         <span className="gu-cell-text" title={name}>
           {name}
         </span>
       </>
     );
-    // With onSelect the chip and name are one button, named by the node, so a keyboard can select it
+    // With onSelect the chip and name are one button, named as it reads (label, then node), so a keyboard can select it
     return (
       <td>
         {onSelect ? (
           <button
             type="button"
             className="gu-cell-node gu-cell-node-button"
-            aria-label={name}
+            aria-label={`${label ?? OTHER_LABEL} ${name}`}
             tabIndex={stop ? 0 : -1}
             onClick={() => onSelect(value.id)}
           >
