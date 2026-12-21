@@ -2,7 +2,7 @@ import { GraphStage as ViewStage, type GraphStageProps as ViewStageProps } from 
 import type { QueryResult } from "../result/types.js";
 import type { GraphView3DProps } from "./GraphView3D.js";
 import type { GraphViewProps } from "./GraphView.js";
-import { GRAFEO_FLY_HELP_KEY, GRAFEO_VIEW_NOTES, queryNote, queryNote3d, useResultGraph } from "./notes.js";
+import { GRAFEO_FLY_HELP_KEY, GRAFEO_VIEW_NOTES, viewNote, useResultGraph } from "./notes.js";
 
 export interface GraphStageProps extends Omit<ViewStageProps, "nodes" | "edges" | "view" | "view3d"> {
   result: QueryResult | null;
@@ -25,8 +25,8 @@ export function GraphStage({ result, view = {}, view3d = {}, ...stage }: GraphSt
       {...stage}
       nodes={nodes}
       edges={edges}
-      view={{ ...flat, placeholder: queryNote({ running, error, refused }), notes: GRAFEO_VIEW_NOTES }}
-      view3d={{ ...deep, placeholder: queryNote3d(result, { running: running3d, error: error3d, refused }), notes: GRAFEO_VIEW_NOTES, flyHelpKey }}
+      view={{ ...flat, placeholder: viewNote(result, { running, error, refused }), notes: GRAFEO_VIEW_NOTES }}
+      view3d={{ ...deep, placeholder: viewNote(result, { running: running3d, error: error3d, refused }), notes: GRAFEO_VIEW_NOTES, flyHelpKey }}
     />
   );
 }
