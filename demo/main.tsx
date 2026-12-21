@@ -2,12 +2,15 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AnchoredCard, Button, CategoryProvider, NodeDetailsCard, RelationshipCard, displayName, Choice, CompareView, Field, Menu, MenuButton, MenuItem, MenuPopup, SidebarGroup, Fold, ResultsHeader, Sidebar, SidebarItem, SidebarList, SidebarSection, GraphView3D, pca3, type GraphView3DApi, type Point3, GraphMenu, ImportPanel, StatsPanel, TransactionPanel, VectorPanel, type CompareRow, GraphView, Inspector, JsonView, ModelCard, PlanView, NodePopover, QueryEditor, ResultsPanel, ResultsTable, ShortcutHelp,
-  ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type QueryResult, type Refusal, type Theme,
+  locationOf, ToastProvider, useCategories, useToast, ThemeProvider, ThemeSwitch, ViewSwitch, GraphStage, DIMENSIONS, type Dimension, type EditOutcome, type GraphEditing, type GraphMatch, type GraphViewApi, type GraphViewProps, type LabelStyles, type LanguageId, type LayoutName, type MainView, type ModelEditing, type PropertyType, type QueryResult, type Refusal, type Theme,
 } from "../src/index.js";
 import { sampleEdgeTone, sampleGraph, samplePositions, sampleResult as homeSample, sampleStyles } from "../src/sample/index.js";
 import { ShellCoverContext } from "../src/shell/context.js";
+import { ExplorerDemo } from "./explorer.js";
+import { ParamsPart } from "./params.js";
+import { FormsPart } from "./forms.js";
 import { PagesPart, type PagesScreen } from "./pages.js";
-import { gnmResult, largeResult, oneResult, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
+import { gnmResult, largeResult, locatedResult, oneResult, pointsSample, resultsSample, sampleResult, starResult, withWarnings } from "./sample.js";
 import { LessonDemo, PageDemo, SimpleDemo, WorkbenchDemo } from "./workbench.js";
 import beforeSample from "./layout-034-sample.json";
 import "./demo.css";
@@ -15,8 +18,10 @@ import "./demo.css";
 // The demo page routes by query string, so the end-to-end tests can open one part at a time (&strict=1, any part:
 // under StrictMode, as an app in development runs it):
 //   ?part=graph            the graph view with the sample (34 nodes, 67 edges)
-//   ?part=inspector        the inspector with the sample and one node selected; &edit=1 adds Edit and its form
-//   ?part=model            a label's model card (properties, indexes, constraints); &edit=1 adds every write (rename, fill, add, index, constraint, remove, delete all)
+//   ?part=inspector        the inspector with the sample and one node selected; &edit=1 adds Edit and its form;
+//                          &points=1 gives the node a point in each system and the form the point type
+//   ?part=model            a label's model card (properties, indexes, constraints); &edit=1 adds every write (rename, fill, add, index, constraint, remove, delete all);
+//                          &points=1 adds a point property and the point type
 //   ?part=panels           the inspector with the transaction (&open), memory, import and vector tabs
 //   &layers=City           (graph, with a kosmeo &layout=) the 2.5D view: kosmeo hides that label (or &layers=auto its
 //                          choice) on a lower layer, faint, with the paths through it as dashed derived relationships
@@ -29,8 +34,12 @@ import "./demo.css";
 //                          window.__gu.three is its API, window.__gu.remount() mounts it afresh, and
 //                          window.__gu.workers counts the web workers started and still running
 //   ?part=results          the results panel; add &warnings=1 for two warnings (&warnings=20 for twenty), &collapsed=1
-//                          for a collapsed panel
+//                          for a collapsed panel, &points=1 for places with a point in each system
 //   ?part=editor           the query editor with a three-line GQL query (&running shows it running)
+//   ?part=explorer         the selection bar, the selection table, the Inspector's summary and the stage's keys on the
+//                          sample in the workbench shell, with expand, remove, keep only and undo (see explorer.tsx)
+//   ?part=params           the query parameters: a saved query's, one of each type, and the JSON an app sends
+//                          (&empty=1 starts with none; see params.tsx)
 //   ?part=workbench        every part in the workbench shell (also simple, lesson and page; see workbench.tsx);
 //                          &page=databases opens the workbench on its Databases page
 //   ?part=toast            a button that shows "Link copied."; &show=1 shows it on load
@@ -39,9 +48,14 @@ import "./demo.css";
 //                          have descriptions, a sidebar group, a Field with a hint and an error, a results view and a
 //                          ModelCard with Close
 //   ?part=card             an AnchoredCard holding a small form, as a graph menu's New node opens it
+//   ?part=forms            the form parts in one native form whose submit lists what it sends, the shortcut help, a
+//                          dialog holding a field and the kit's Select (&dialog=1 opens it), and the Studio's dialogs and
+//                          restore-to-epoch row from package parts
 //   ?part=pages            the studio's four page screens one under the other, with the shortcut help;
 //                          &screen=databases|details|tokens|saved shows one, &refused=unauthenticated|forbidden
 //                          refuses the database list
+//   &located=1             (graph, graph3d) the sample's cities and companies at their places, drawn there by
+//                          positionOf={locationOf} (on a map in 2D, a globe in 3D), the people laid out around them
 //   &theme=dark|light      the theme on first load (when none is stored)
 //   &before=1              the sample at 0.3.4's layout's positions (300 iterations; with &layout=given), a frozen
 //                          fixture for the phone caption test
@@ -94,6 +108,13 @@ declare global {
       firstPositions?: [string, Point3][];
       remount?(): void;
       workers?: { created: number; live: number };
+      /** ?part=explorer: the working set, each expansion's ids, each Query's selection, and the next held answer (&slow=1). */
+      ws?: import("../src/index.js").WorkingSet;
+      expands?: string[][];
+      queries?: import("../src/index.js").Selection[];
+      answer?(): void;
+      /** ?part=params: the last params object the part gave, null while a row does not read. */
+      params?: Record<string, unknown> | null;
     };
   }
 }
@@ -113,6 +134,9 @@ const interact = params.has("interact");
 const layout = (params.get("layout") ?? undefined) as LayoutName | undefined;
 // &gen=gnm: kosmeo's uniform random test family instead of the clustered one
 const generated = (n: number, m: number) => (params.get("gen") === "gnm" ? gnmResult(n, m) : largeResult(n, m));
+// &located=1: place by location
+const located = params.has("located");
+const placed = located ? { positionOf: locationOf } : {};
 
 window.__gu = {};
 
@@ -198,7 +222,12 @@ function beforePositions(result: QueryResult): QueryResult {
 function GraphPart() {
   // &sample=star: the Playground's first Pied Piper view; &home=1: the Playground's look (surface, sans, no arrows)
   const make = (): Shown => ({
-    result: nodes > 0 ? generated(nodes, edges) : params.get("sample") === "star" ? starResult() : params.has("before") ? beforePositions(sampleResult()) : sampleResult(),
+    result:
+      nodes > 0 ? generated(nodes, edges)
+      : params.get("sample") === "star" ? starResult()
+      : params.has("before") ? beforePositions(sampleResult())
+      : located ? locatedResult()
+      : sampleResult(),
     anchorId: null,
     relayout: "auto",
   });
@@ -278,6 +307,7 @@ function GraphPart() {
             dimension={dimension}
             onDimensionChange={pickDimension}
             layout={layout}
+            {...placed}
             view={shared}
             view3d={{ ...floats, onReady: (api) => void (window.__gu = { ...window.__gu, three: api }) }}
           />
@@ -286,6 +316,7 @@ function GraphPart() {
             result={result}
             {...(params.has("layers") ? { hide: params.get("layers") === "auto" ? ("auto" as const) : { node: params.get("layers")! } } : {})}
             layout={layout}
+            {...placed}
             {...shared}
           />
         )}
@@ -323,7 +354,7 @@ function givenPositions(result: QueryResult): Map<string, Point3> {
 }
 
 function Graph3DPart() {
-  const result = useMemo(() => (nodes > 0 ? generated(nodes, edges) : sampleResult()), []);
+  const result = useMemo(() => (nodes > 0 ? generated(nodes, edges) : located ? locatedResult() : sampleResult()), []);
   const given = useMemo(() => (params.has("given") ? givenPositions(result) : undefined), [result]);
   const [view, setView] = useState<MainView>("3d");
   const [mount, setMount] = useState(0);
@@ -339,11 +370,12 @@ function Graph3DPart() {
       {view === "table" ? (
         <ResultsTable result={result} />
       ) : view === "graph" ? (
-        <GraphView result={result} />
+        <GraphView result={result} {...placed} />
       ) : (
         <GraphView3D
           key={mount}
           result={result}
+          {...placed}
           positions={given}
           showEdges={showEdges}
           showLabels={showLabels}
@@ -394,14 +426,29 @@ function EditorPart() {
   );
 }
 
+// &points=1: the forms offer points too
+const POINT_TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date", "point"];
+const types = params.has("points") ? POINT_TYPES : undefined;
+
+/** Richard with a point in each system, as grafeo 0.6.4 writes them. */
+function withPoints(result: QueryResult): QueryResult {
+  const places = {
+    office: { $point: { crs: "wgs-84", longitude: -122.143, latitude: 37.4419 } },
+    campus: { $point: { crs: "wgs-84-3d", longitude: -122.0839, latitude: 37.3861, height: 32.5 } },
+    desk: { $point: { crs: "cartesian", x: 3, y: -0.5 } },
+    rack: { $point: { crs: "cartesian-3d", x: 0.1, y: 0.2, z: 0.3 } },
+  };
+  return { ...result, nodes: result.nodes.map((n) => (n.id === "richard" ? { ...n, properties: { ...n.properties, ...places } } : n)) };
+}
+
 function InspectorPart() {
-  const result = useMemo(() => sampleResult(), []);
+  const result = useMemo(() => (params.has("points") ? withPoints(sampleResult()) : sampleResult()), []);
   const { assignFrom } = useCategories();
   const [selected, setSelected] = useState<string | null>("richard");
   useEffect(() => assignFrom(result), [assignFrom, result]);
   return (
     <div className="demo-inspector">
-      <Inspector result={result} selectedId={selected} onSelect={setSelected} editing={params.has("edit") ? demoEditing : undefined} />
+      <Inspector result={result} selectedId={selected} onSelect={setSelected} editing={params.has("edit") ? demoEditing : undefined} types={types} />
     </div>
   );
 }
@@ -444,7 +491,9 @@ function ModelPart() {
           { key: "name", types: ["string"], filled: 13 },
           { key: "age", types: ["number"], filled: 9 },
           { key: "founded", types: ["date"], filled: 2 },
+          ...(params.has("points") ? [{ key: "office", types: ["point" as const], filled: 4 }] : []),
         ]}
+        types={types}
         indexes={[{ name: "person_name", property: "name" }]}
         constraints={[{ name: "person_name_unique", property: "name", kind: "unique" }]}
         existingNames={["Person", "Company"]}
@@ -531,7 +580,10 @@ function GraphMenuPart() {
 function ResultsPart() {
   const result = useMemo(
     // &warnings=1 turns the two warnings on; a larger number asks for that many
-    () => (params.has("warnings") ? withWarnings(resultsSample(), Math.max(2, Number(params.get("warnings")) || 0)) : resultsSample()),
+    () =>
+      params.has("points") ? pointsSample()
+      : params.has("warnings") ? withWarnings(resultsSample(), Math.max(2, Number(params.get("warnings")) || 0))
+      : resultsSample(),
     [],
   );
   const { assignFrom } = useCategories();
@@ -858,6 +910,7 @@ const SHELLS: Record<string, () => React.JSX.Element> = {
   simple: SimpleDemo,
   lesson: LessonDemo,
   page: PageDemo,
+  explorer: ExplorerDemo,
 };
 
 const SHORTCUTS = [
@@ -881,7 +934,7 @@ function Demo() {
         <span className="demo-name">Grafeo UI</span>
         <span className="demo-part">{part}</span>
         <span className="demo-spacer" />
-        {part === "pages" ? <ShortcutHelp shortcuts={SHORTCUTS} /> : null}
+        {part === "pages" || part === "forms" ? <ShortcutHelp shortcuts={SHORTCUTS} /> : null}
         <ThemeSwitch />
       </header>
       {part === "graph" ? <GraphPart />
@@ -896,10 +949,12 @@ function Demo() {
         : part === "fold" ? <FoldPart />
         : part === "results" ? <ResultsPart />
         : part === "editor" ? <EditorPart />
+        : part === "params" ? <ParamsPart />
         : part === "toast" ? <ToastPart />
         : part === "tooltip" ? <TooltipPart />
         : part === "app-parts" ? <AppPartsPart />
         : part === "card" ? <CardPart />
+        : part === "forms" ? <FormsPart />
         : part === "details" ? <DetailsPart />
         : part === "pages" ? <PagesPart screen={screen} refused={refused} />
         : <p className="demo-missing">No part named {part}.</p>}

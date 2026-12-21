@@ -1,5 +1,9 @@
+import { Textarea } from "@ui-sdk/react/textarea";
 import { useState } from "react";
-import { Button } from "kosmeo-view";
+import { Button, Select } from "kosmeo-view/parts";
+import { Field } from "../page/Field.js";
+import { FileInput } from "../page/FileInput.js";
+import { TextInput } from "../page/Input.js";
 import { StateNote } from "../StateNote.js";
 import { Choice } from "./Choice.js";
 
@@ -60,8 +64,6 @@ export function ImportPanel({ formats, onImport, progress }: ImportPanelProps) {
   const [picked, setPicked] = useState(false);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  // A new key gives a file input with nothing chosen, so choosing the same file again fires a change
-  const [fileKey, setFileKey] = useState(0);
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -99,7 +101,6 @@ export function ImportPanel({ formats, onImport, progress }: ImportPanelProps) {
     if (result.ok) {
       setText("");
       setFile(null);
-      setFileKey((n) => n + 1);
     }
   }
 
@@ -124,58 +125,39 @@ export function ImportPanel({ formats, onImport, progress }: ImportPanelProps) {
           setId(next);
           setPicked(true);
           setFile(null);
-          setFileKey((n) => n + 1);
           setOutcome(null);
         }}
       />
-      {shown.map((f) => (
-        <label className="gu-panel-field" key={f.id}>
-          <span>{f.name}</span>
-          {f.kind === "choice" ? (
-            <select
-              className="gu-input"
-              disabled={busy}
-              value={valueOf(f)}
-              onChange={(e) => setValues({ ...values, [`${format.id}.${f.id}`]: e.target.value })}
-            >
-              {f.choices?.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              className="gu-input"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={busy}
-              placeholder={f.default}
-              value={valueOf(f)}
-              onChange={(e) => setValues({ ...values, [`${format.id}.${f.id}`]: e.target.value })}
-            />
-          )}
-        </label>
-      ))}
+      {shown.map((f) => {
+        const set = (next: string) => setValues({ ...values, [`${format.id}.${f.id}`]: next });
+        return (
+          <Field label={f.name} key={f.id}>
+            {f.kind === "choice" ? (
+              <Select options={(f.choices ?? []).map((c) => ({ value: c, label: c }))} disabled={busy} value={valueOf(f)} onChange={set} />
+            ) : (
+              <TextInput autoComplete="off" spellCheck={false} disabled={busy} placeholder={f.default} value={valueOf(f)} onChange={set} />
+            )}
+          </Field>
+        );
+      })}
       {format.input === "file" ? (
-        <input
-          key={fileKey}
-          className="gu-input gu-panel-file"
-          type="file"
+        <FileInput
           aria-label="File to import"
-          accept={format.accepts}
+          // Until a format is picked, the picker takes every file format's files, so a chosen file can pick its format
+          accept={picked ? format.accepts : formats.filter((f) => f.input === "file").map((f) => f.accepts).join(",")}
           disabled={busy}
-          onChange={(e) => choose(e.target.files?.[0] ?? null)}
+          value={file}
+          onChange={choose}
         />
       ) : (
-        <textarea
+        <Textarea
           className="gu-input gu-panel-text"
           aria-label="Data to import"
           rows={8}
           spellCheck={false}
           disabled={busy}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onValueChange={setText}
         />
       )}
       <p className="gu-panel-hint">

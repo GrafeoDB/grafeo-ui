@@ -1,6 +1,6 @@
 {
   "name": "@grafeo-db/ui",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Shared React parts for the Grafeo apps: graph view, query editor, results, inspector and app shell.",
   "license": "Apache-2.0",
   "repository": {
@@ -30,7 +30,44 @@
       "types": "./dist/types/testing/index.d.ts",
       "import": "./dist/testing.js"
     },
+    "./editor": {
+      "types": "./dist/types/entries/editor.d.ts",
+      "import": "./dist/editor.js"
+    },
+    "./results": {
+      "types": "./dist/types/entries/results.d.ts",
+      "import": "./dist/results.js"
+    },
+    "./inspector": {
+      "types": "./dist/types/entries/inspector.d.ts",
+      "import": "./dist/inspector.js"
+    },
+    "./editing": {
+      "types": "./dist/types/entries/editing.d.ts",
+      "import": "./dist/editing.js"
+    },
+    "./shell": {
+      "types": "./dist/types/entries/shell.d.ts",
+      "import": "./dist/shell.js"
+    },
+    "./graph": {
+      "types": "./dist/types/entries/graph.d.ts",
+      "import": "./dist/graph.js"
+    },
+    "./parts": {
+      "types": "./dist/types/entries/parts.d.ts",
+      "import": "./dist/parts.js"
+    },
+    "./app": {
+      "types": "./dist/types/entries/app.d.ts",
+      "import": "./dist/app.js"
+    },
+    "./page": {
+      "types": "./dist/types/entries/page.d.ts",
+      "import": "./dist/page.js"
+    },
     "./style.css": "./dist/style.css",
+    "./page.css": "./dist/page.css",
     "./brand/*": "./dist/brand/*"
   },
   "publishConfig": {
@@ -76,7 +113,7 @@
     "@lezer/highlight": "^1.2.5",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
-    "kosmeo-view": "^0.3.3"
+    "kosmeo-view": "^0.4.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -90,10 +127,11 @@
     "@types/react-dom": "19.3.0",
     "@typescript/typescript6": "6.0.2",
     "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "29.1.1",
-    "kosmeo": "^0.2.1",
+    "kosmeo": "~0.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "7.0.2",

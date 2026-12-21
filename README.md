@@ -1,8 +1,8 @@
 <picture>
-  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/header-narrow-dark.svg">
-  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/header-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/header-dark.svg">
-  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/header-light.svg" width="100%">
+  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-narrow-dark.svg">
+  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-dark.svg">
+  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/header-light.svg" width="100%">
 </picture>
 
 [![CI](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
@@ -12,8 +12,8 @@
 React parts for the Grafeo apps: the workbench shell, the query editor, the graph view in 2D and 3D, results, the inspector, label styling, the IDE panels and full-page screens. Every part follows the Grafeo design in dark and light from one set of tokens, and its text passes WCAG AA contrast (4.5:1) in both themes.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/workbench-light.png">
-  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.5.2/docs/workbench-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/workbench-light.png">
+  <img alt="The Grafeo workbench: query tabs, a sidebar with databases and schema, the query editor, a graph of people and companies, the inspector and the results table" src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.0/docs/workbench-dark.png">
 </picture>
 
 ## Install
@@ -163,12 +163,56 @@ export function Workbench() {
 - Parts used outside `AppShell` need an ancestor with the `gu-root` class, which sets the fonts and the box model.
 - Map HTTP 401 to `refused="unauthenticated"` and 403 to `"forbidden"`: the part then says the server refused the request, never that there is nothing to show.
 
+## Choosing an entry
+
+The root, `@grafeo-db/ui`, exports every part and stays: every import from it keeps working. Beside it, entries by function hold the same parts cut by what they do, and two facades say what a kind of page imports. A name that two entries export is one binding, so an app can mix the root and the entries, and move to them at its own pace or never.
+
+| Entry | Holds | Heavy dependency |
+| --- | --- | --- |
+| `/editor` | `QueryEditor`, `QueryParameters` with `paramsJson` and `parseParamsJson`, the query languages and the editor theme | CodeMirror |
+| `/results` | `ResultsPanel`, `ResultsTable`, `JsonView`, `PlanView`, `CompareView`, `CopyResults`, `DataTable`, `StateNote` and the notes, `QueryResult`, `toCsv`, `toJson`, the categories (`CategoryProvider`, `useCategories`) | none |
+| `/inspector` | `Inspector`, `LabelChip`, `PropertyList` | none |
+| `/editing` | `PropertiesForm`, `ModelCard`, `SchemaList`, `ImportPanel`, `VectorPanel`, `TransactionPanel`, `parseInput` and the edit types | none |
+| `/shell` | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar` and its parts, `PhoneTabs`, `StatusBar`, `ShortcutHelp`, `StatsPanel`, the theme | none |
+| `/graph` | `GraphView`, `GraphView3D`, `GraphStage`, `Timeline`, kosmeo-view's graph parts, the working set (`useWorkingSet`, `SelectionBar`, `SelectionTable`, `useStageShortcuts`), the theme | sigma and graphology; three.js loads with the 3D view |
+| `/parts` | `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Dialog`, `ConfirmDialog`, `Choice`, `Page`, `PageSection`, `Fold`, `ToastProvider`, `useToast`, `Button`, `Tooltip`, `Select`, the `Menu` parts, `AnchoredCard` | none |
+
+| Facade | For | Exports | Stylesheet | Theme and page state |
+| --- | --- | --- | --- | --- |
+| `/app` | Full apps: the IDE, the Playground, the Studio | Everything: the same module as the root | `style.css` | `ThemeProvider` sets `data-theme` on `<html>` and stores it under `grafeo-theme`; `AppShell` sets `--gu-shell-bottom` on `<html>`; `ShortcutHelp` listens for `?` on the page |
+| `/page` | Static and docs pages | `/results`, `/parts` and the theme; no shell, editor or graph | `page.css`: every part but the shell | The page's own `data-theme`, or `ThemeProvider`; nothing stored unless it renders one |
+
+Every entry but `/graph` takes the kit's parts from `kosmeo-view/parts`, so no graph library reaches it. The entries carry no stylesheet, so plain Node imports each of them: import `style.css` or `page.css` once. A full app keeps the root, or names it `/app`:
+
+```tsx
+import "@grafeo-db/ui/style.css";
+import { AppShell, QueryEditor, ResultsPanel, ThemeProvider } from "@grafeo-db/ui/app";
+```
+
+A docs page takes the light parts; one that also shows the editor or a graph imports `/editor` or `/graph` beside them, which `page.css` already styles:
+
+```tsx
+import "@grafeo-db/ui/page.css";
+import { ResultsTable, type QueryResult } from "@grafeo-db/ui/page";
+
+export function ResultOnPage({ result }: { result: QueryResult }) {
+  return (
+    <div className="gu-root">
+      <ResultsTable result={result} />
+    </div>
+  );
+}
+```
+
+An `/embed` facade, for notebooks and embeds with scoped styles and no page-wide state, comes in a later 0.6.x release.
+
 ## Parts
 
 | Part | What it does |
 | --- | --- |
 | `AppShell`, `TopBar`, `QueryTabs`, `Sidebar`, `StatusBar`, `Fold` | The shell in three shapes, with resizable areas, drawers on narrow screens and one view at a time on a phone. |
 | `QueryEditor` | CodeMirror 6 for GQL, Cypher, Gremlin, GraphQL, SPARQL and SQL/PGQ; Ctrl+Enter or Cmd+Enter runs. |
+| `QueryParameters` | A query's parameters as rows of name, type and value, given as grafeo's JSON `params`. |
 | `GraphView`, `Legend`, `ZoomControls`, `ViewSwitch` | The result as a graph (Sigma, WebGL), laid out by kosmeo in a worker. |
 | `GraphView3D` | The result in 3D (three.js, loaded only with this view), laid out by kosmeo. |
 | `NodePopover`, `GraphMenu`, `RelationshipCard`, `NodeDetailsCard`, `PropertyList`, `AnchoredCard` | Cards for nodes and relationships, and the graph's context menu. |
@@ -176,10 +220,12 @@ export function Workbench() {
 | `ResultsPanel`, `ResultsHeader`, `ResultsTable`, `JsonView`, `PlanView`, `CopyResults` | Table, JSON and plan tabs, with copies and query warnings. |
 | `CompareView` | The same query in several languages: rows and time per language. |
 | `Inspector`, `LabelChip`, `PropertiesForm` | The selected node or relationship, and the form that edits or creates one. |
+| `useWorkingSet`, `SelectionBar`, `SelectionTable`, `useStageShortcuts` | A multi-selection: what the graph shows with expand, remove, keep only and one undo, the selection's bar and table, and the stage's keys. |
 | `ModelCard` | A label's or edge type's properties, indexes and constraints, with editing. |
 | `SchemaList`, `LabelSwatch`, `LabelStylePopover` | The schema list, and each label's colour, caption, size and shape. |
-| `TransactionPanel`, `StatsPanel`, `ImportPanel`, `VectorPanel`, `Field` | The IDE panels: transactions, statistics, import and vector search. |
+| `TransactionPanel`, `StatsPanel`, `ImportPanel`, `VectorPanel` | The IDE panels: transactions, statistics, import and vector search. |
 | `Page`, `PageSection`, `DataTable`, `Button`, `Dialog`, `ConfirmDialog`, `ShortcutHelp`, `Choice`, `Tooltip` | Full-page screens and the controls they are built from. |
+| `Field`, `FieldSet`, `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput`, `Select` | An app's own forms: a labelled field with its hint and error, a set of fields under a legend, and the controls in the package's look. |
 | `StateNote`, `ToastProvider`, `useToast` | A part's empty, running, failed or refused state in words, and one short message for 4 s. |
 
 The interactive parts run on [UI SDK](https://ui-sdk.dev), which npm installs with this package. `style.css` declares its `ui-sdk` cascade layer first; an app with layers of its own (Tailwind) declares `@layer ui-sdk;` first in its global stylesheet too.
@@ -196,7 +242,7 @@ The interactive parts run on [UI SDK](https://ui-sdk.dev), which npm installs wi
 - `StatusBar` never cuts its `end` items (counts); a cut `start` item carries its full text as its title.
 - `Fold` folds a group under its eyebrow, such as the procedures in a sidebar section.
 - `SidebarItem` takes `disabled` with `disabledReason`; `SidebarList` is a section's item list, and `SidebarGroup` a group under its own eyebrow.
-- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar.
+- `QueryEditor` shows the `languages` given, in their order, with Run, and Explain and Save when `onExplain` and `onSave` are given. `actions` adds the app's own controls at the end of its toolbar. With `onHistoryStep`, Ctrl+Up or Cmd+Up calls it with `1` (an older query) and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
 
 </details>
 
@@ -217,10 +263,10 @@ Layout and drawing:
 
 Selection and highlight:
 
-- Selection or hover lights a node's relationships and dims the rest. `match` (node and edge ids) keeps those lit in `litTone` and fades the rest; `highlight` is a text search.
+- Selection or hover lights a node's relationships and dims the rest. `match` (node and edge ids) keeps those lit in `litTone` and fades the rest; `highlight` is a text search, and the view frames its matches each time they change. `highlightIndex` centres one match and `onHighlightMatches` gives their ids.
 - With `onSelect`, a click on a relationship selects it, with the edge's id (keep node and edge ids apart, as with an `e:` prefix). A relationship picks 13px on each side of its line.
 - Above `EDGE_PICKING_MAX` (3,000) relationships, a view with only `onSelect` stops picking relationships by pointer, to keep pans fast in software rendering; the keyboard cursor still reaches them all.
-- `onSelectMany` adds Shift+click and box select; `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
+- `onSelectMany` adds Shift+click (Ctrl+click, Cmd+click on macOS), box select and lasso select, and gets the ids, `by` (`"box"`, `"lasso"` or `"click"`) and the relationships between them; `selectionMode` sets the mode. `hiddenCategories`, `pinnedIds`, `anchorId`, `connectFrom`, `onContextMenu` and `onDoubleClick` are props too.
 - With classic in 2D and 2.5D, the graph follows a dragged node: the nodes up to 3 hops away move with it. A dropped node stays pinned until `unpin(id)`.
 
 Paths and time:
@@ -248,11 +294,12 @@ Floats and the api:
 <summary><strong>The 3D view</strong></summary>
 
 - `GraphView3D` draws the result in the 2D view's colours, laid out by kosmeo (classic by default) or at given positions, such as `pca3` of vectors. It starts WebGL once its box has a size, so a hidden tab costs nothing.
-- Orbit, zoom and Fit by pointer and keyboard; a tap picks the nearest node.
+- Orbit, zoom and Fit by pointer; a tap picks the nearest node, and the node under the mouse says its name. On the canvas the arrow keys step between nodes, Home, End, Enter and Escape work as in 2D, Shift with an arrow turns the view, + and - zoom and 0 fits.
+- `selectedIds`, `onSelectMany`, `directed` and `onFindPath` work as in 2D: Shift+click (Ctrl+click, Cmd+click on macOS) or Shift+Enter adds a node, and the path through nodes picked one by one is lit, with P and Shift+P to walk it. Box and lasso select are 2D only.
 - Fly, beside Fit, switches to first-person: the arrow keys move (Shift faster), the wheel moves forward and back, a click takes pointer lock so the mouse looks, Esc frees the pointer and then leaves fly mode.
 - `layout` takes a kosmeo preset or a 3D name: `"ball"`, `"orbit"`, `"stack"`, `"cone"`, `"onion"`, `"bubble"`, `"islands"`. A refused one goes to `onLayoutFallback`.
 - `tools` and `note` work as in 2D; `onShowEdgesChange` and `onShowLabelsChange` add Edges and Labels switches.
-- `hide` and `onHideResult` work as in 2.5D: the hidden type lies behind the rest, drawn faint, with the paths through it dashed.
+- `hide` and `onHideResult` work as in 2.5D: the hidden types lie behind the rest, drawn faint, with the paths through them thin and light.
 
 </details>
 
@@ -285,6 +332,106 @@ Floats and the api:
 </details>
 
 <details>
+<summary><strong>Points and timestamps</strong></summary>
+
+grafeo 0.6.4 writes a point as `{"$point": {"crs": "wgs-84", "longitude": 4.9041, "latitude": 52.3676}}` (`"wgs-84-3d"` adds `"height"`, `"cartesian"` has `"x"` and `"y"`, `"cartesian-3d"` adds `"z"`). grafeo marks the tag experimental: its reading and writing here may change in a later 0.6.x.
+
+- `ResultsTable`, `DataTable`, the `Inspector` and the kit's details cards show a point as `pointText` writes it: `52.3676, 4.9041`, `45.8326, 6.8652, 4805.59 m`, `x 3, y -0.5`. A list of points, Copy CSV and the JSON keep the tag.
+- A form edits points where the app offers them: `types={[...the others, "point"]}` on `PropertiesForm`, `ModelCard` or `Inspector` gives a system and a text field per coordinate, checked as grafeo reads a point (`readPoint`) and saved as a `PropertyDraft` of type `"point"` whose `raw` is the tag. Without `"point"`, a stored point stays a read-only map row.
+- `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws each node at its first point property: on a map in 2D, a globe in 3D, the others laid out around them; without it the layout places every node.
+- `pointOf(value)` is a value's point or null, exactly where grafeo reads one; a map with other keys beside `$point` stays a map.
+- `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`, from the integer or bigint, not through a `Date`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text. `temporalText(value)` gives that text, or undefined, for `formatCell` on the kit's cards.
+
+</details>
+
+<details>
+<summary><strong>Query parameters</strong></summary>
+
+`QueryParameters` lists a query's parameters as rows of `$name`, type and value, and gives them as grafeo 0.6.4's JSON `params` object, the one grafeo-server's HTTP API reads.
+
+- The types: string, integer, float, boolean, null, point (a system and a text field per coordinate), timestamp (ISO 8601, in UTC unless the text names an offset) and JSON for lists, maps and grafeo's other tags.
+- Each value goes out as grafeo reads it: an integer as a number, past 2^53 as a bigint and past 64 bits as `{"$decimal": "..."}`; a float that JSON would write as an integer as `{"$float": 2}`, and `NaN`, `Infinity` and `-Infinity` as `{"$float": "NaN"}`; a point as its `$point` tag; a timestamp as `{"$timestamp_us": n}`.
+- `onChange` gets the object on every change, in the rows' order, or `null` while a name is empty, taken or no parameter name, or a value does not read; the message shows on the field. A row left empty is left out.
+- `defaultValue` loads a saved query's parameters when the part mounts: give it a `key` per query. Each row has Move up, Move down and Remove buttons, and Add parameter puts the focus in the new row's name.
+- `paramsJson(params)` writes the object as JSON with a bigint as its digits (`JSON.stringify` throws on one), and `parseParamsJson(text)` reads it back with an integer past 2^53 kept exact. It reads a server's answer the same way (`parseParamsJson(await response.text())`): only the integers past 2^53 become bigints, and the results, `JsonView`, Copy CSV and Copy JSON show and copy every digit.
+
+```tsx
+import { paramsJson, QueryParameters } from "@grafeo-db/ui/editor";
+
+/** A saved query's parameters under its editor; `onParams` gets the JSON to send, or null while a row does not read. */
+export function Parameters({ id, saved, onParams }: { id: string; saved: Record<string, unknown>; onParams(json: string | null): void }) {
+  return <QueryParameters key={id} defaultValue={saved} onChange={(params) => onParams(params && paramsJson(params))} />;
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Exploring a graph</strong></summary>
+
+The working set holds what the graph shows, the selection and one undo; the parts around it show the selection and act on it. All of it is opt-in: an app that passes none of it sees no change.
+
+```tsx
+import { useRef, useState } from "react";
+import {
+  GraphStage, Inspector, SelectionBar, SelectionTable, ShortcutHelp, StatusItem, selectedText, useStageShortcuts, useWorkingSet,
+  type Dimension, type QueryResult, type Selection,
+} from "@grafeo-db/ui";
+
+const KEYS = "my-app:character-keys";
+
+export function Explorer({ result, expand, query, covered }: {
+  result: QueryResult | null;
+  /** One hop from these nodes, queried in the database the result came from. */
+  expand(ids: string[]): Promise<QueryResult | null>;
+  /** Writes the selection as a statement in the app's editor; runs nothing. */
+  query(selection: Selection): void;
+  /** True while the app shows another view (a table, JSON) over the graph. */
+  covered: boolean;
+}) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [dimension, setDimension] = useState<Dimension>("2d");
+  const [tab, setTab] = useState("inspector");
+  // A row of the table opens its item in the Inspector's own tab; Back returns to the table
+  const ws = useWorkingSet(result, { stage, onExpand: expand, onOpen: (id) => setTab(id === null ? "selection" : "inspector") });
+  const keys = useStageShortcuts({ stage, enabled: !covered, dimension, workingSet: ws, characterKeys: KEYS });
+  const bar = <SelectionBar workingSet={ws} onQuerySelection={query} />;
+  return (
+    <>
+      <div ref={stage} tabIndex={-1}>
+        <GraphStage
+          result={ws.result}
+          dimension={dimension}
+          onDimensionChange={setDimension}
+          view={{ ...ws.view, ...keys.view, tools: bar }}
+          view3d={{ ...ws.view3d, ...keys.view3d, tools: bar }}
+        />
+      </div>
+      <Inspector
+        {...ws.inspector}
+        tab={tab}
+        onTabChange={setTab}
+        tabs={[{ id: "selection", name: "Selection", content: <SelectionTable workingSet={ws} onQuerySelection={query} /> }]}
+      />
+      <ShortcutHelp shortcuts={keys.shortcuts} characterKeys={KEYS} />
+      {ws.hasSelection ? <StatusItem>{selectedText(ws.selection.nodes.length)}</StatusItem> : null}
+    </>
+  );
+}
+```
+
+- `useWorkingSet(result, options)` returns `view` for `GraphView` or `GraphStage`'s `view`, `view3d` for the 3D view and `inspector` for `Inspector`, so they read one selection. `hasSelection` is true for a box or lasso selection too, for an app that opens its inspector drawer on it. A new `result` starts afresh; pins stay on the nodes it still has.
+- Its actions: `expand(ids)`, `remove(ids)`, `keepOnly(ids)`, `focus(id)` ("Show neighbours only"), `pin(id)`, `unpin(id)`, `undo()` (the last change to what is shown, one step), `clear()`, `open(id)` and `back()`. In 2D no shown node moves: the new nodes of one node's expansion ring it, those of several go beside their neighbours, and undo puts a removed node back where it was. In 3D the graph is laid out again, and undo restores what is shown but not where.
+- `onExpand(ids)` is the app's query, against the database the result came from: it resolves with the answer, merged by id, or null. One expansion at a time: Expand and Undo wait while one is under way, an answer for an older result is dropped, and an answer that adds nothing says so. The package sends no query; `onQuerySelection` gets the ids, nodes and relationships apart, in the selection's order, for the app to write in its language.
+- `SelectionBar` goes in the views' `tools`: from two selected nodes "12 selected" with Expand, Query and Clear, Undo named for the last change ("Undo remove"), and one polite status for every outcome. Keep it mounted with the view. Focus goes to Undo after Remove or Keep only, and back to the count after Undo.
+- `SelectionTable` is a part the app places: an `InspectorTab` as above, a sidebar section or a phone tab. Nodes and Relationships tabs, sortable, with a filter and at most 1,000 rows; Download CSV writes the shown tab's filtered rows; Keep only, Remove and Expand act on the whole selection. A row's button opens its item through `open(id)`, and "Back to 12 selected" in the Inspector returns focus to it.
+- `Inspector` with `selection` sums up two or more items: the nodes by label, the relationships by type within, out of and into the selection, and each numeric property's count, sum (bigints exactly), minimum and maximum. A node's details offer the working set's actions as plain handlers (`onFocusNode`, `onExpand`, `onPin`, `onUnpin`, `onRemove`), each shown only when given, as on `NodePopover`.
+- `useStageShortcuts` gives B (box select), S (lasso select), L (labels), F (fit) and Escape (clear the selection), page-wide while the graph shows: never while typing in a field or the editor, in a popover, menu or dialog, while the stage is hidden or inert (a page or drawer over the work area), or with `enabled` false. B and S work in 2D. `ShortcutHelp`'s `characterKeys` names where its switch for single-key shortcuts is stored (WCAG 2.1.4); pass the same key to both.
+- `DataTable` takes the table's `sortable`, `oneTabStop` (the row buttons as one Tab stop, Up and Down between them) and `rowLimit` for an app's own lists.
+
+</details>
+
+<details>
 <summary><strong>Labels, panels and pages</strong></summary>
 
 - A label's colour dot opens a popover for its colour, caption, size and, with `CategoryProvider`'s `shapes`, its shape. A `size` is a fixed size or a radius from 3 to 24 px.
@@ -292,9 +439,24 @@ Floats and the api:
 - `CategoryProvider` keeps the styles: `initialStyles`, `onStylesChange`, and `scope` to load another database's styles. `categoryOf`, `propertyOrder` and `hideProperties` decide categories and which keys the cards show.
 - `TransactionPanel`, `StatsPanel`, `ImportPanel` and `VectorPanel` take the app's callbacks, so any backend fits. `Field` is their labelled field.
 - `Button`, `Choice` and `SidebarItem` with `disabledReason` stay focusable and show the reason as tooltip and description. Pass `disabledReason` whether or not the control is disabled, so it stays the same element and keeps focus.
-- `ConfirmDialog` can ask for a name to be typed before it enables; `finalFocus` says where focus goes when it closes.
+- `ConfirmDialog` is an alert dialog (`role="alertdialog"`): it opens on Cancel, and only an answer or Escape closes it, not a press on the backdrop. It can ask for a name to be typed before it enables, and then opens on that field; `finalFocus` says where focus goes when it closes.
 - `Tooltip` is its control's description, or with `type="label"` its name.
 - `isEditableTarget(target)` tells whether a key belongs to where it was pressed, before an app's own shortcut.
+
+</details>
+
+<details>
+<summary><strong>Forms</strong></summary>
+
+- `Field` labels one control and gives it its `hint` and `error`: the control is named by the label, described by the error then the hint, and marked `aria-invalid` with an error. `FieldSet` groups fields under a legend with an optional hint.
+- The controls take data props (`value`, `onChange`, `options`) and a `name`, under which each submits in a native form, the chosen file too.
+- `Select` is the kit's: a button with `role="combobox"` and a listbox, not a native `<select>`. An option can carry a `detail`, shown after its label and read with it.
+- `TextInput` takes the native text attributes (`pattern`, `maxLength`, `placeholder`, `autoComplete`, `spellCheck`, `inputMode`) and listens to the `input` event, so a test fires `input`, not `change`.
+- `NumberInput` keeps its text as typed (`value` and `onChange` are strings, so `52.3676` and `1.000` stay), and Up, Down, Page Up and Page Down step it on its `step`'s grid from `min`; the app checks the value through `Field`'s `error`.
+- `Checkbox` and `CheckboxGroup` (`value` as a list of strings) take a hint per option. `FileInput` shows the chosen file's name with a remove button and refuses a file its `accept` rules out.
+- `Dialog` with `onSubmit` holds its body and footer in one form: Enter in a field and a footer button of `type="submit"` both submit, and the default submit is prevented.
+- `Choice` takes `null` for none chosen (the field holds a value no option has) and an option `detail`, a second line such as a backup's epoch and age.
+- An Escape that an open list or an app's own popup inside a dialog or form takes closes that layer only; the next one closes the dialog.
 
 </details>
 
@@ -311,7 +473,7 @@ Tests can find the parts by role and name. These names are a public contract: a 
 - A legend toggle: `button` named `Hide <name>`, `aria-pressed="true"` while hidden.
 - A relationship's card: `dialog` named by its type and described by its ends; a node's details card by the node's name.
 - The top bar's home link: `link` named by the app. An empty or refused note: `status`. An error: `alert`. A tooltip: `tooltip`.
-- The icon buttons: `Zoom in`, `Zoom out`, `Fit to view`, `Box select`, `New query tab`, `Keyboard shortcuts`, `Switch to light theme` or `Switch to dark theme`, and `Change style of <label>`.
+- The icon buttons: `Zoom in`, `Zoom out`, `Fit to view`, `Box select`, `Lasso select`, `New query tab`, `Keyboard shortcuts`, `Switch to light theme` or `Switch to dark theme`, and `Change style of <label>`.
 - A label's colour dot (`.gu-swatch`) carries its drawn colour in `data-colour` as a hex value, under a `ThemeProvider`.
 
 What a selection, hover or highlight dims is faint on purpose (about 1.6:1 in dark, 1.5:1 in light, 1.3:1 for the rest of a `match`): the dimmed nodes stay in the keyboard cursor's reach and in the results table.
@@ -355,11 +517,13 @@ The subpaths' types resolve with `moduleResolution` set to `bundler`, `node16` o
 <details>
 <summary><strong>Testing</strong></summary>
 
-`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, the popover API, `<dialog>`) and returns a function that undoes it.
+`GraphViewStub` and `GraphView3DStub` record their props (`.props`, `.renders`, `.reset()`), draw the "Graph canvas" group and call `onReady` once per result. GraphViewStub's api is smaller: `graph` answers only `hasNode`, `order` and `size`, `sigma` is undefined, and `settled()` resolves at once. `installDomShims({ matches })` adds what jsdom lacks (`matchMedia`, `scrollIntoView`, `CSS.supports`, the popover API, `<dialog>`) and returns a function that undoes it. The package's selects are buttons with a listbox: `chooseOption(user, combobox, option)` opens one and clicks the option by its name (a string or a pattern), for any `user` with a `click`, such as user-event's.
 
 ```tsx
 import { PHONE_QUERY } from "@grafeo-db/ui";
-import { installDomShims } from "@grafeo-db/ui/testing";
+import { chooseOption, installDomShims } from "@grafeo-db/ui/testing";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 // vi.mock runs before the file's imports, so the stub is imported inside it
@@ -369,6 +533,18 @@ vi.mock("@grafeo-db/ui", async (original) => {
 });
 installDomShims({ matches: [PHONE_QUERY] });
 // After a render, GraphViewStub.props holds what the app gave the graph view
+
+// A select is a button and a listbox: open it, then click the option by its name
+export async function chooseLanguage(language: string) {
+  await chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Query language" }), language);
+}
+```
+
+In Playwright, the same two steps, where `selectOption` worked on a native select:
+
+```ts
+await page.getByRole("combobox", { name: "Query language" }).click();
+await page.getByRole("option", { name: "Cypher" }).click();
 ```
 
 </details>
@@ -423,24 +599,7 @@ The graph views come from [kosmeo-view](https://www.npmjs.com/package/kosmeo-vie
 <details>
 <summary><strong>Vite's dev server</strong></summary>
 
-Leave this package and kosmeo-view out of pre-bundling and pre-bundle the CommonJS packages kosmeo-view uses; without this, a layout on the dev server runs on the main thread:
-
-```ts
-// vite.config.ts
-export default defineConfig({
-  optimizeDeps: {
-    exclude: ["@grafeo-db/ui", "kosmeo-view"],
-    include: [
-      "@grafeo-db/ui > kosmeo-view > graphology",
-      "@grafeo-db/ui > kosmeo-view > sigma",
-      "@grafeo-db/ui > kosmeo-view > sigma/rendering",
-      "@grafeo-db/ui > kosmeo-view > @sigma/node-border",
-      "@grafeo-db/ui > kosmeo-view > graphology-layout/circular.js",
-      "@grafeo-db/ui > kosmeo-view > graphology-layout/random.js",
-    ],
-  },
-});
-```
+No `optimizeDeps` setting is needed: with kosmeo-view 0.4.1 the dev server pre-bundles this package and kosmeo-view as it does any dependency, starts the layout workers and serves `kosmeo_bg.wasm` as `application/wasm`. An app that copied the `exclude` and `include` lists from an earlier version of this README can drop them.
 
 </details>
 

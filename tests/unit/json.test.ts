@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { toJson } from "../../src/result/json.js";
 
 describe("toJson", () => {
-  it("writes a bigint as its digits, nested too", () => {
-    expect(toJson({ ids: [1n, 2n] })).toBe('{"ids":["1","2"]}');
+  it("writes a bigint as a number with every digit, nested and indented too", () => {
+    expect(toJson({ ids: [1n, 2n] })).toBe('{"ids":[1,2]}');
+    expect(toJson(9007199254740993n)).toBe("9007199254740993");
+    expect(toJson({ big: -9223372036854775808n }, 2)).toBe('{\n  "big": -9223372036854775808\n}');
+  });
+
+  it("leaves a string of digits a string", () => {
+    expect(toJson({ id: "9007199254740993", big: 9007199254740993n })).toBe('{"id":"9007199254740993","big":9007199254740993}');
   });
 
   it("a circular value falls back to its string form instead of throwing", () => {

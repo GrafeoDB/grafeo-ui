@@ -77,6 +77,30 @@ body {
   border-bottom: 1px solid var(--gu-border);
 }
 
+/* The parameters at an editor pane's width, the JSON they send under them */
+.demo-params {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(720px, 100%);
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.demo-params-sent {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--gu-border);
+  border-radius: var(--gu-radius-control);
+  background: var(--gu-surface);
+  color: var(--gu-muted-foreground);
+  font: 400 12px/1.5 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Shell demos (?part=workbench, simple, lesson, page) ---------- */
 
 /* The shell is the whole page, without the demo's own header */
@@ -266,6 +290,56 @@ body {
   }
 }
 
+/* ?part=forms: the form at a dialog's width */
+.demo-forms {
+  padding: 16px;
+  overflow: auto;
+}
+
+.demo-forms-form {
+  max-width: 420px;
+  gap: 14px;
+}
+
+/* The Studio's dialogs under the form, after a hairline */
+.demo-studio {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gu-border);
+}
+
+.demo-studio .gu-eyebrow {
+  margin: 0;
+}
+
+.demo-studio-openers {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.demo-studio-more {
+  gap: 16px;
+  padding-top: 8px;
+}
+
+/* A section's name, then its tier, on one row per section */
+.demo-studio-tiers {
+  display: grid;
+  gap: 6px;
+}
+
+.demo-studio-tiers .gu-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+}
+
+.demo-studio-tiers .gu-select-trigger {
+  justify-content: space-between;
+}
+
 .demo-app-parts .gu-results {
   height: 120px;
 }
@@ -273,4 +347,35 @@ body {
 /* ?tools=1: the Find field in the graph's tools */
 .demo-find {
   width: 160px;
+}
+
+/* page.html: a static page on the /page facade, scrolling as a document does */
+.demo-page-facade {
+  min-height: 100%;
+  overflow: auto;
+}
+
+/* ?part=explorer: the graph's stage fills the main area, and the table lies over it while shown */
+.demo-explorer-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-explorer-stage > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-explorer-stage:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: calc(-1 * var(--gu-focus-width));
+}
+
+.demo-explorer-over {
+  position: absolute;
+  inset: 0;
+  padding: 48px 12px 12px;
+  overflow: auto;
+  background: var(--gu-surface);
 }

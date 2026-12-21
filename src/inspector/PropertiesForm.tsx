@@ -1,8 +1,11 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { EdgePatch, EditOutcome, NodePatch, PropertyDraft, PropertyType } from "../editing/types.js";
 import { isFormDate, parseInput, valueText, valueType } from "../editing/values.js";
-import { Button } from "kosmeo-view";
+import { Button, Select } from "kosmeo-view/parts";
 import { toJson } from "../result/json.js";
+import { EMPTY_POINT, pointDraft, readPointDraft, type PointDraft, type PointField } from "../result/point.js";
+import { PointInput } from "../editing/PointInput.js";
+import { TextInput } from "../page/Input.js";
 import { StateNote } from "../StateNote.js";
 import { LabelChip } from "./LabelChip.js";
 
@@ -24,6 +27,12 @@ interface FormProps {
   children?: ReactNode;
   /** The form element. */
   ref?: Ref<HTMLFormElement>;
+  /**
+   * The types a row can take, in the type list's order. Default: string, number, boolean, null, list, vector and
+   * date. With `"point"`, a stored point loads as a point row and a row can be typed as one; without it a point is a
+   * read-only map row.
+   */
+  types?: PropertyType[];
 }
 
 export type PropertiesFormProps = FormProps &
@@ -52,6 +61,10 @@ export type PropertiesFormProps = FormProps &
   );
 
 const TYPES: PropertyType[] = ["string", "number", "boolean", "null", "list", "vector", "date"];
+const BOOLEAN_OPTIONS = [
+  { value: "true", label: "true" },
+  { value: "false", label: "false" },
+];
 const PLACEHOLDERS: Partial<Record<PropertyType, string>> = { list: '["a", "b"]', vector: "[0.1, 0.2]", date: "YYYY-MM-DD" };
 
 interface Row extends PropertyDraft {
@@ -61,6 +74,8 @@ interface Row extends PropertyDraft {
   original?: PropertyDraft;
   /** A map value: the form cannot write it, so the row is read-only and only Remove applies. */
   map?: boolean;
+  /** A point row's system and coordinates as typed; `raw` is the point's tag as JSON once it reads as one. */
+  point?: PointDraft;
 }
 
 /** A plain object that is not a form date, decimal or vector: no PropertyType holds it. */
@@ -70,11 +85,23 @@ function isMap(value: unknown): boolean {
   );
 }
 
-function loadRow([key, value]: [string, unknown], id: number): Row {
+function loadRow([key, value]: [string, unknown], id: number, points: boolean): Row {
+  // A point is a map unless the form offers points
+  const point = points ? pointDraft(value) : undefined;
+  if (point) {
+    const draft: PropertyDraft = { key, raw: valueText(value), type: "point" };
+    return { id, ...draft, touched: false, original: draft, point };
+  }
   const draft: PropertyDraft = isMap(value)
     ? { key, raw: toJson(value), type: "string" }
     : { key, raw: valueText(value), type: valueType(value) };
   return { id, ...draft, touched: false, original: draft, map: isMap(value) };
+}
+
+/** A point row's raw text: the tag as JSON when the draft reads as a point, else empty. */
+function pointRaw(point: PointDraft): string {
+  const read = readPointDraft(point);
+  return read.ok ? JSON.stringify(read.value) : "";
 }
 
 /** A loaded row as it was loaded. */
@@ -91,30 +118,41 @@ function patchOf(rows: Row[], loaded: string[]): EdgePatch {
   return { set, remove };
 }
 
-/** The text a row keeps on a type change: a boolean or null has no text of its own to carry into another type. */
+/** The text a row keeps on a type change: a boolean, null or point has no text of its own to carry into another type. */
 function retyped(row: PropertyDraft, type: PropertyType): string {
-  if (type === "null") return "";
+  if (type === "null" || type === "point") return "";
   if (type === "boolean") return row.raw === "true" ? "true" : "false";
-  return row.type === "boolean" || row.type === "null" ? "" : row.raw;
+  return row.type === "boolean" || row.type === "null" || row.type === "point" ? "" : row.raw;
 }
 
-function problems(rows: Row[], create: boolean): Map<number, { key?: string; value?: string }> {
+interface Problem {
+  key?: string;
+  value?: string;
+  /** The coordinate a point's refusal names. */
+  field?: PointField;
+}
+
+function problems(rows: Row[], create: boolean): Map<number, Problem> {
   // Every row with a repeated key is marked, so the row being edited shows it, not only the later one
   const count = new Map<string, number>();
   for (const row of rows) count.set(row.key.trim(), (count.get(row.key.trim()) ?? 0) + 1);
-  const out = new Map<number, { key?: string; value?: string }>();
+  const out = new Map<number, Problem>();
   for (const row of rows) {
     const key = row.key.trim();
     const keyError = key === "" ? "A key is needed." : (count.get(key) ?? 0) > 1 ? "This key is already used." : undefined;
     // An edit never sends an unchanged stored value, so one the form cannot read back (a bigint past a number's range) is not checked
-    const parsed = !create && unchanged(row) ? { ok: true as const } : parseInput(row.raw, row.type);
+    const parsed: { ok: true } | { ok: false; message: string; field?: PointField } =
+      !create && unchanged(row) ? { ok: true }
+      : row.type === "point" ? readPointDraft(row.point ?? EMPTY_POINT)
+      : parseInput(row.raw, row.type);
     const valueError = parsed.ok ? undefined : parsed.message;
-    if (keyError || valueError) out.set(row.id, { key: keyError, value: valueError });
+    const field = parsed.ok ? undefined : parsed.field;
+    if (keyError || valueError) out.set(row.id, { key: keyError, value: valueError, ...(field ? { field } : {}) });
   }
   return out;
 }
 
-const FIRST_FIELD = "input:not([disabled]):not([readonly]), select";
+const FIRST_FIELD = 'input:not([disabled]):not([readonly]), [role="combobox"]:not([disabled])';
 
 /** Focus a form's first field, or its first button when it has none (an edge without properties). */
 export function focusFirstField(form: Element) {
@@ -126,7 +164,8 @@ export function focusFirstField(form: Element) {
  * property, Save and Cancel. It edits stored values (`mode` "edit") or fills in a new node or edge ("create").
  */
 export function PropertiesForm(props: PropertiesFormProps) {
-  const { heading: Heading, labels: initialLabels, properties, onCancel, autoFocus = false, children, ref } = props;
+  const { heading: Heading, labels: initialLabels, properties, onCancel, autoFocus = false, children, ref, types = TYPES } = props;
+  const typeOptions = types.map((type) => ({ value: type, label: type }));
   const create = props.mode === "create";
   const ids = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -134,7 +173,7 @@ export function PropertiesForm(props: PropertiesFormProps) {
   useImperativeHandle(ref, () => form.current!, []);
   const [labels, setLabels] = useState(initialLabels ?? []);
   const [newLabel, setNewLabel] = useState("");
-  const [rows, setRows] = useState<Row[]>(() => Object.entries(properties).map(loadRow));
+  const [rows, setRows] = useState<Row[]>(() => Object.entries(properties).map((entry, id) => loadRow(entry, id, types.includes("point"))));
   // The keys as loaded: a refresh while the form is open must not turn a new property into a removal
   const [loaded] = useState(() => Object.keys(properties));
   // Row ids stay stable while keys are typed; new rows count on from the loaded ones
@@ -151,7 +190,7 @@ export function PropertiesForm(props: PropertiesFormProps) {
   }, [focus]);
 
   const bad = problems(rows, create);
-  const change = (id: number, patch: Partial<PropertyDraft>) =>
+  const change = (id: number, patch: Partial<Row>) =>
     setRows((all) => all.map((row) => (row.id === id ? { ...row, ...patch, touched: true } : row)));
 
   function addLabel() {
@@ -203,7 +242,8 @@ export function PropertiesForm(props: PropertiesFormProps) {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
+    // An Escape an open select took (marked handled) closes only its list
+    if (event.key === "Escape" && !event.defaultPrevented) {
       // Escape cancels the form only, not a drawer the Inspector sits in; during a write it waits for the outcome
       event.preventDefault();
       event.stopPropagation();
@@ -246,13 +286,13 @@ export function PropertiesForm(props: PropertiesFormProps) {
                 ) : null}
               </span>
             ))}
-            <input
-              className="gu-input gu-props-add-label"
+            <TextInput
+              className="gu-props-add-label"
               data-add-label=""
               aria-label="Add label"
               placeholder="Add label"
               value={newLabel}
-              onChange={(event) => setNewLabel(event.target.value)}
+              onChange={setNewLabel}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
                 event.preventDefault();
@@ -272,31 +312,30 @@ export function PropertiesForm(props: PropertiesFormProps) {
           const valueError = `${ids}-value-${row.id}`;
           return (
             <div className="gu-props-row" key={row.id} data-touched={row.touched ? "" : undefined}>
-              <input
-                className="gu-input"
+              <TextInput
                 data-row-key={row.id}
                 aria-label="Key"
                 aria-invalid={shown?.key ? true : undefined}
                 aria-describedby={shown?.key ? keyError : undefined}
                 readOnly={row.map || (create && !!row.original)}
                 value={row.key}
-                onChange={(event) => change(row.id, { key: event.target.value })}
+                onChange={(key) => change(row.id, { key })}
               />
               {row.map ? (
                 <span className="gu-props-map">map</span>
               ) : (
-                <select
-                  className="gu-input gu-props-type"
+                <Select
+                  className="gu-select-fill gu-props-type"
+                  size="sm"
                   aria-label={`Type of ${name}`}
+                  // A loaded type the app does not offer still shows as the row's own
+                  options={types.includes(row.type) ? typeOptions : [...typeOptions, { value: row.type, label: row.type }]}
                   value={row.type}
-                  onChange={(event) => change(row.id, { type: event.target.value as PropertyType, raw: retyped(row, event.target.value as PropertyType) })}
-                >
-                  {TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => {
+                    const type = next as PropertyType;
+                    change(row.id, { type, raw: retyped(row, type), point: type === "point" ? EMPTY_POINT : undefined });
+                  }}
+                />
               )}
               {/* A new node's given keys stay; only rows added here can go */}
               {create && row.original ? null : (
@@ -312,28 +351,32 @@ export function PropertiesForm(props: PropertiesFormProps) {
                   ×
                 </button>
               )}
-              {row.type === "boolean" ? (
-                <select
-                  className="gu-input gu-props-value"
+              {row.type === "point" ? (
+                <PointInput
+                  label={(part) => `${part} of ${name}`}
+                  value={row.point ?? EMPTY_POINT}
+                  onChange={(point) => change(row.id, { point, raw: pointRaw(point) })}
+                  invalid={shown?.value ? { field: shown.field, errorId: valueError } : undefined}
+                />
+              ) : row.type === "boolean" ? (
+                <Select
+                  className="gu-select-fill gu-props-value"
                   aria-label={`Value of ${name}`}
+                  options={BOOLEAN_OPTIONS}
                   value={row.raw === "true" ? "true" : "false"}
-                  onChange={(event) => change(row.id, { raw: event.target.value })}
-                >
-                  <option value="true">true</option>
-                  <option value="false">false</option>
-                </select>
+                  onChange={(raw) => change(row.id, { raw })}
+                />
               ) : (
-                <input
-                  className="gu-input gu-props-value"
+                <TextInput
+                  className="gu-props-value"
                   aria-label={`Value of ${name}`}
                   aria-invalid={shown?.value ? true : undefined}
                   aria-describedby={shown?.value ? valueError : undefined}
                   readOnly={row.map}
                   disabled={row.type === "null"}
                   placeholder={row.type === "null" ? "null" : PLACEHOLDERS[row.type]}
-                  inputMode={row.type === "number" ? "decimal" : undefined}
                   value={row.type === "null" ? "" : row.raw}
-                  onChange={(event) => change(row.id, { raw: event.target.value })}
+                  onChange={(raw) => change(row.id, { raw })}
                 />
               )}
               {shown?.key ? (

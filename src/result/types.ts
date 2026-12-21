@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from "kosmeo-view";
+import type { GraphEdge, GraphNode } from "kosmeo-view/parts";
 
 export type ResultNode = GraphNode;
 export type ResultEdge = GraphEdge;

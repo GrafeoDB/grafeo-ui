@@ -1,6 +1,6 @@
 import { language } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { isApple } from "../../src/editor/platform.js";
 import {
   getLanguageExtension, QueryEditor, ThemeProvider, ThemeSwitch, type LanguageId, type QueryEditorProps,
 } from "../../src/index.js";
+import { chooseOption } from "../../src/testing/index.js";
 
 beforeEach(() => {
   localStorage.clear();
@@ -16,6 +17,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 type Partial_ = Partial<QueryEditorProps>;
+
+/** The languages the picker offers, read from its list, which closes again. */
+async function offered() {
+  await userEvent.click(screen.getByRole("combobox", { name: "Query language" }));
+  const names = within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+  await userEvent.keyboard("{Escape}");
+  return names;
+}
 
 /** A QueryEditor that owns its value, like an app would. */
 function Harness(props: Partial_) {
@@ -65,6 +74,26 @@ describe("QueryEditor", () => {
     await userEvent.click(screen.getByRole("textbox", { name: "Query editor" }));
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
     expect(onRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ctrl+Up and Cmd+Up step back through the history, Ctrl+Down and Cmd+Down forward", async () => {
+    const onHistoryStep = vi.fn();
+    render(<Harness onHistoryStep={onHistoryStep} />);
+    await userEvent.click(screen.getByRole("textbox", { name: "Query editor" }));
+    await userEvent.keyboard("{Control>}{ArrowUp}{/Control}");
+    await userEvent.keyboard("{Meta>}{ArrowUp}{/Meta}");
+    await userEvent.keyboard("{Control>}{ArrowDown}{/Control}");
+    await userEvent.keyboard("{Meta>}{ArrowDown}{/Meta}");
+    expect(onHistoryStep.mock.calls).toEqual([[1], [1], [-1], [-1]]);
+  });
+
+  it("without onHistoryStep, the editor leaves Ctrl+Up to CodeMirror's keys and the browser", () => {
+    const { rerender } = render(<QueryEditor value="" onChange={() => {}} language="gql" onRun={() => {}} />);
+    const editor = screen.getByRole("textbox", { name: "Query editor" });
+    // fireEvent answers false when a handler took the key (preventDefault)
+    expect(fireEvent.keyDown(editor, { key: "ArrowUp", code: "ArrowUp", keyCode: 38, ctrlKey: true })).toBe(true);
+    rerender(<QueryEditor value="" onChange={() => {}} language="gql" onRun={() => {}} onHistoryStep={() => {}} />);
+    expect(fireEvent.keyDown(editor, { key: "ArrowUp", code: "ArrowUp", keyCode: 38, ctrlKey: true })).toBe(false);
   });
 
   it("Ctrl+Enter does nothing while running", async () => {
@@ -177,16 +206,15 @@ describe("QueryEditor", () => {
     const onLanguageChange = vi.fn();
     render(<Harness languages={["gql", "cypher"]} onLanguageChange={onLanguageChange} />);
     const select = screen.getByRole("combobox", { name: "Query language" });
-    expect([...(select as HTMLSelectElement).options].map((o) => o.text)).toEqual(["GQL", "Cypher"]);
-    await userEvent.selectOptions(select, "cypher");
+    expect(await offered()).toEqual(["GQL", "Cypher"]);
+    await chooseOption(userEvent, select, "Cypher");
     expect(onLanguageChange).toHaveBeenCalledWith("cypher");
-    expect(select).toHaveValue("cypher");
+    expect(select).toHaveTextContent("Cypher");
   });
 
-  it("the language select lists all six languages by default", () => {
+  it("the language select lists all six languages by default", async () => {
     render(<Harness />);
-    const select = screen.getByRole("combobox", { name: "Query language" }) as HTMLSelectElement;
-    expect(select.options).toHaveLength(6);
+    expect(await offered()).toHaveLength(6);
   });
 
   it("shows the database in the toolbar", () => {
@@ -209,7 +237,7 @@ describe("QueryEditor", () => {
   it("a language change keeps the editor and its text", async () => {
     render(<Harness value="MATCH (n) RETURN n" />);
     const before = document.querySelector(".cm-editor");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Query language" }), "cypher");
+    await chooseOption(userEvent, screen.getByRole("combobox", { name: "Query language" }), "Cypher");
     expect(document.querySelector(".cm-editor")).toBe(before);
     expect(editorView().state.doc.toString()).toBe("MATCH (n) RETURN n");
   });
@@ -247,9 +275,8 @@ describe("the shortcut hint's platform", () => {
 });
 
 describe("QueryEditor languages order", () => {
-  it("the picker follows the order of the languages prop", () => {
+  it("the picker follows the order of the languages prop", async () => {
     render(<Harness language="sparql" languages={["sparql", "graphql"]} />);
-    const select = screen.getByRole("combobox", { name: "Query language" }) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["sparql", "graphql"]);
+    expect(await offered()).toEqual(["SPARQL", "GraphQL"]);
   });
 });

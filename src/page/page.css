@@ -170,6 +170,36 @@
   text-align: right;
 }
 
+/* A sortable column: the header's text is its button, the arrow after it says the order */
+.gu-data-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-ligatures: inherit;
+  cursor: pointer;
+}
+
+.gu-data-table-sort:hover,
+.gu-data-table th[aria-sort] .gu-data-table-sort {
+  color: var(--gu-foreground);
+}
+
+.gu-data-table-sort:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+/* Holds its width while empty, so a header does not shift when its column becomes the sorted one */
+.gu-data-table-arrow {
+  min-width: 1ch;
+}
+
 /* Rows that open something, and marked rows: a selected band with a primary edge */
 .gu-data-table-links tbody tr {
   cursor: pointer;
@@ -228,10 +258,19 @@
 }
 
 /* ---------- Dialog ---------- */
+/* UI SDK shows the dialog and its backdrop in the top layer; the dialog sits in the middle of the window and scrolls
+   when it is taller */
 .gu-dialog {
+  position: fixed;
+  inset: 0;
   box-sizing: border-box;
   width: 452px;
   max-width: calc(100vw - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 1px solid var(--gu-border-strong);
   border-radius: var(--gu-radius-box);
@@ -241,7 +280,14 @@
   font: 400 13px/1.45 var(--gu-font-ui);
 }
 
-.gu-dialog::backdrop {
+.gu-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: color-mix(in srgb, var(--gu-background) 70%, transparent);
 }
 
@@ -366,6 +412,11 @@
   font-variant-ligatures: none;
 }
 
+/* The switch for single-key shortcuts, under the list */
+.gu-shortcuts-switch {
+  margin-top: 16px;
+}
+
 /* The toast: a floating layer at the bottom right (above the phone tab bar on a phone); a new message fades in over
    the one it replaces */
 .gu-toast-region {
@@ -431,9 +482,198 @@
   font: 400 12px/1 var(--gu-font-ui);
 }
 
-/* A Field with a hint or an error: the field, then those lines, as one block of the form */
+/* A Select as wide as its field or column, as the native select it replaced was, its chevron at the end */
+.gu-panel-field > .gu-select,
+.gu-select.gu-select-fill {
+  display: flex;
+}
+
+.gu-panel-field > .gu-select > .gu-select-trigger,
+.gu-select-fill > .gu-select-trigger {
+  flex: 1 1 auto;
+}
+
+.gu-panel-field > .gu-select .gu-select-value,
+.gu-select-fill .gu-select-value {
+  flex: 1 1 auto;
+  text-align: start;
+}
+
+/* A Field: the label and control, then its error and hint lines, as one block of the form */
 .gu-panel-field-group {
   display: grid;
   gap: 4px;
   font: 500 12px/1.4 var(--gu-font-ui);
+}
+
+/* ---------- Checkbox, CheckboxGroup, FileInput, FieldSet ---------- */
+/* The box: a control, so a softer corner than a container's; filled with the primary colour while checked */
+.gu-checkbox {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--gu-input);
+  border-radius: calc(var(--gu-radius-control) - 3px);
+  background: var(--gu-background);
+  color: var(--gu-primary-foreground);
+  cursor: pointer;
+}
+
+.gu-checkbox[data-checked] {
+  border-color: var(--gu-primary);
+  background: var(--gu-primary);
+}
+
+.gu-checkbox[aria-invalid="true"] {
+  border-color: var(--gu-destructive);
+}
+
+.gu-checkbox:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-checkbox[data-disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gu-checkbox-mark {
+  display: flex;
+}
+
+/* A box with its text and hint beside it; the box sits on the text's first line */
+.gu-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gu-check > .gu-checkbox {
+  margin-top: 1px;
+}
+
+.gu-check-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gu-check-text > label {
+  font: 400 13px/1.4 var(--gu-font-ui);
+  cursor: pointer;
+}
+
+.gu-check[data-disabled] .gu-check-text > label {
+  color: var(--gu-muted-foreground);
+  cursor: not-allowed;
+}
+
+.gu-check-group {
+  display: grid;
+  gap: 8px;
+}
+
+/* A file: the button, the file's name and its remove button on one row */
+.gu-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gu-file-name {
+  min-width: 0;
+  overflow: hidden;
+  font: 400 12.5px/1.4 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gu-file-none {
+  color: var(--gu-muted-foreground);
+  font-family: var(--gu-font-ui);
+}
+
+/* The remove button at the small button's height, beside it */
+.gu-icon-button.gu-file-remove {
+  width: 24px;
+  height: 24px;
+}
+
+/* A set of fields: no box, a legend in the eyebrow style over them */
+.gu-fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gu-fieldset-legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--gu-muted-foreground);
+  font: 500 11px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A fold: its eyebrow is the button, a chevron at the end of the row turns as it opens (the legend's fold) */
+.gu-fold-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gu-fold-trigger .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-fold-trigger:hover .gu-eyebrow {
+  color: var(--gu-foreground);
+}
+
+.gu-fold-trigger::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border: solid var(--gu-muted-foreground);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--gu-duration-fast) var(--gu-ease-out);
+}
+
+/* Closed points right, open points down */
+.gu-fold-trigger[aria-expanded="false"]::after {
+  transform: translateX(-2px) rotate(-45deg);
+}
+
+.gu-fold-trigger:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-fold-trigger::after {
+    transition: none;
+  }
 }

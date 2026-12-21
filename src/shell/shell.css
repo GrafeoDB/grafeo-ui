@@ -669,61 +669,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A fold: its eyebrow is the button, a chevron at the end of the row turns as it opens (the legend's fold) */
-.gu-fold-trigger {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--gu-radius-control);
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.gu-fold-trigger .gu-eyebrow {
-  margin: 0;
-}
-
-.gu-fold-trigger:hover .gu-eyebrow {
-  color: var(--gu-foreground);
-}
-
-.gu-fold-trigger::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
-  border: solid var(--gu-muted-foreground);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform var(--gu-duration-fast) var(--gu-ease-out);
-}
-
-/* Closed points right, open points down */
-.gu-fold-trigger[aria-expanded="false"]::after {
-  transform: translateX(-2px) rotate(-45deg);
-}
-
-.gu-fold-trigger:focus-visible {
-  outline: var(--gu-focus-width) solid var(--gu-ring);
-  outline-offset: var(--gu-focus-offset);
-}
-
 /* A step apart from what is above it in a section, as the lists are */
 .gu-sidebar-body > * + .gu-fold,
 .gu-sidebar-body > * + .gu-sidebar-group {
   margin-top: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gu-fold-trigger::after {
-    transition: none;
-  }
 }
 
 /* A refusal in a section: a compact note in line with the items, not a centred block */

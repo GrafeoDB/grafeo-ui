@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import { build, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { thirdPartyNotices } from "./scripts/third-party.ts";
 
@@ -72,8 +72,40 @@ function kitStyleFromApp(): Plugin {
   };
 }
 
+/**
+ * page.css for `@grafeo-db/ui/page`: every sheet but the shell's (src/styles/page-sheet.css), through the same CSS
+ * pipeline in a second build in memory, its fonts named as style.css names them, and the kit's stylesheet imported first.
+ */
+function pageSheet(): Plugin {
+  return {
+    name: "grafeo-page-sheet",
+    apply: "build",
+    async generateBundle() {
+      const result = await build({
+        root: fileURLToPath(new URL(".", import.meta.url)),
+        configFile: false,
+        logLevel: "silent",
+        base: "./",
+        build: {
+          write: false,
+          assetsDir: ".",
+          assetsInlineLimit: 0,
+          rollupOptions: { input: fileURLToPath(new URL("./src/styles/page-sheet.css", import.meta.url)), output: { assetFileNames: "[name][extname]" } },
+        },
+      });
+      const output = (Array.isArray(result) ? result[0] : result) as { output: { type: string; fileName: string; source?: string | Uint8Array }[] };
+      const css = output.output.find((item) => item.type === "asset" && item.fileName.endsWith(".css"));
+      if (typeof css?.source !== "string") throw new Error("pageSheet: the page sheet built no CSS");
+      this.emitFile({ type: "asset", fileName: "page.css", source: `@import "kosmeo-view/style.css";\n${css.source}` });
+    },
+  };
+}
+
+/** The entries by function and the facades (`@grafeo-db/ui/<name>`), each a thin file of re-exports in src/entries/. */
+const ENTRIES = ["editor", "results", "inspector", "editing", "shell", "graph", "parts", "app", "page"];
+
 export default defineConfig({
-  plugins: [react(), fontLicences(), thirdParty(), brand(), kitStyleFromApp()],
+  plugins: [react(), fontLicences(), thirdParty(), brand(), kitStyleFromApp(), pageSheet()],
   // Relative asset URLs, so style.css finds its fonts wherever the package is served from
   base: "./",
   build: {
@@ -84,8 +116,19 @@ export default defineConfig({
     // Fonts stay files (the playground's CSP allows `font-src 'self'` only); base.css marks them ?no-inline, because library mode inlines assets otherwise
     assetsInlineLimit: 0,
     // The parts; the sample as data only (`@grafeo-db/ui/sample`: no React, no Sigma, no CSS); the parts' logic without
-    // React (`headless`); and stand-ins for an app's unit tests (`testing`)
-    lib: { entry: { index: "src/index.ts", sample: "src/sample/index.ts", headless: "src/headless/index.ts", testing: "src/testing/index.tsx" }, formats: ["es"], fileName: (_format, name) => `${name}.js`, cssFileName: "style" },
+    // React (`headless`); stand-ins for an app's unit tests (`testing`); and the entries by function and the facades
+    lib: {
+      entry: {
+        index: "src/index.ts",
+        sample: "src/sample/index.ts",
+        headless: "src/headless/index.ts",
+        testing: "src/testing/index.tsx",
+        ...Object.fromEntries(ENTRIES.map((name) => [name, `src/entries/${name}.ts`])),
+      },
+      formats: ["es"],
+      fileName: (_format, name) => `${name}.js`,
+      cssFileName: "style",
+    },
     rollupOptions: { external },
   },
   test: {

@@ -6,10 +6,10 @@ import { GRAFEO_FLY_HELP_KEY, GRAFEO_VIEW_NOTES, queryNote, queryNote3d, useResu
 
 export interface GraphStageProps extends Omit<ViewStageProps, "nodes" | "edges" | "view" | "view3d"> {
   result: QueryResult | null;
-  /** The 2D and 2.5D view's other props; its `refused` shows in 3D too, as the query's. */
-  view?: Omit<GraphViewProps, "result" | "layout" | "hide" | "onHideChange">;
+  /** The 2D and 2.5D view's other props; its `refused` shows in 3D too, as the query's. `positionOf` is the stage's. */
+  view?: Omit<GraphViewProps, "result" | "layout" | "hide" | "onHideChange" | "positionOf">;
   /** The 3D view's other props. */
-  view3d?: Omit<GraphView3DProps, "result" | "layout" | "hide">;
+  view3d?: Omit<GraphView3DProps, "result" | "layout" | "hide" | "positionOf">;
 }
 
 /**

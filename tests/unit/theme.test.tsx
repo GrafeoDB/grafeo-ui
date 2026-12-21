@@ -117,16 +117,4 @@ describe("the kit's ThemeProvider and Grafeo's", () => {
     render(<ThemeProvider preset="print"><ThemeSwitch /></ThemeProvider>);
     expect(document.querySelector(".gu-theme")).toHaveAttribute("data-preset", "print");
   });
-
-  it("palettes, deprecated, lays its colours over Grafeo's preset, keeps Grafeo's tokens, and warns once", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const palettes = { light: { ...LIGHT, background: "#fefefe" }, dark: { ...DARK, background: "#010101" } };
-    let palette: { background?: string } | undefined;
-    const view = render(<ThemeProvider palettes={palettes}><Probe onPalette={(p) => (palette = p as typeof palette)} /></ThemeProvider>);
-    expect(palette?.background).toBe("#010101");
-    // The palette's own background reaches its token; every other token is Grafeo's
-    expect(rootTokens()).toEqual({ ...GRAFEO_PRESET.dark.tokens, background: "#010101" });
-    view.rerender(<ThemeProvider palettes={palettes}><Probe onPalette={(p) => (palette = p as typeof palette)} /></ThemeProvider>);
-    expect(warn.mock.calls.filter(([text]) => String(text).includes("palettes"))).toHaveLength(1);
-  });
 });

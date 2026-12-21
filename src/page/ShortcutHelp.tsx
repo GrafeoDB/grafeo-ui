@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
-import { CLOSE_LABEL, SHORTCUTS_LABEL } from "../states.js";
-import { Button } from "kosmeo-view";
+import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import { useState } from "react";
+import { CHARACTER_KEYS_HINT, CHARACTER_KEYS_LABEL, CLOSE_LABEL, SHORTCUTS_LABEL } from "../states.js";
+import { Button } from "kosmeo-view/parts";
+import { useCharacterKeys } from "./character-keys.js";
+import { Checkbox } from "./Checkbox.js";
 import { Dialog } from "./Dialog.js";
-import { Tooltip } from "kosmeo-view";
+import { Tooltip } from "kosmeo-view/parts";
 
 export interface Shortcut {
   /** The keys pressed together, each drawn as one key cap: `["Ctrl", "Enter"]`. */
@@ -12,40 +15,26 @@ export interface Shortcut {
 
 export interface ShortcutHelpProps {
   shortcuts: Shortcut[];
-}
-
-/** True when a key press there types text: a text field, a select or the query editor (contenteditable). */
-function typingIn(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable || target.closest("[contenteditable='true'], .cm-editor")) return true;
-  const tag = target.tagName;
-  if (tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (tag === "INPUT") {
-    const type = (target as HTMLInputElement).type;
-    return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file", "image"].includes(type);
-  }
-  return false;
+  /**
+   * The key the switch for single-character shortcuts is stored under (`localStorage`), named for the app. With it the
+   * list shows the switch (WCAG 2.1.4), on by default; off, `?` and the stage's B, S, L and F do nothing, after a
+   * reload too. Pass the same key to `useStageShortcuts`.
+   */
+  characterKeys?: string;
 }
 
 /**
- * The help button (an icon button named "Keyboard shortcuts") and the list it opens. `?` opens the
- * list too, except while typing in a field or the editor.
+ * The help button (an icon button named "Keyboard shortcuts") and the list it opens. `?` opens the list too, except
+ * while typing in a field or the editor, and never over an open dialog (UI SDK's shortcuts pause under a modal).
  */
-export function ShortcutHelp({ shortcuts }: ShortcutHelpProps) {
+export function ShortcutHelp({ shortcuts, characterKeys }: ShortcutHelpProps) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-      if (typingIn(e.target)) return;
-      // Another dialog is open (a confirmation, or this one): help never stacks on top
-      if (document.querySelector("dialog[open]")) return;
-      e.preventDefault();
-      setOpen(true);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  const [characters, setCharacters] = useCharacterKeys(characterKeys);
+  const show = () => setOpen(true);
+  // UI SDK matches Shift exactly, and `?` takes Shift on most layouts: both forms open the list
+  useShortcut(characters ? "shift+?" : null, show, { description: SHORTCUTS_LABEL });
+  useShortcut(characters ? "?" : null, show, { description: SHORTCUTS_LABEL });
+  const hint = useShortcutHint("?");
 
   return (
     <>
@@ -54,8 +43,8 @@ export function ShortcutHelp({ shortcuts }: ShortcutHelpProps) {
           type="button"
           className="gu-icon-button"
           aria-label={SHORTCUTS_LABEL}
-          aria-keyshortcuts="?"
-          onClick={() => setOpen(true)}
+          aria-keyshortcuts={characters ? hint.ariaKeyshortcuts : undefined}
+          onClick={show}
         >
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="8" cy="8" r="6.2" />
@@ -81,6 +70,11 @@ export function ShortcutHelp({ shortcuts }: ShortcutHelpProps) {
             </div>
           ))}
         </dl>
+        {characterKeys !== undefined ? (
+          <div className="gu-shortcuts-switch">
+            <Checkbox label={CHARACTER_KEYS_LABEL} hint={CHARACTER_KEYS_HINT} checked={characters} onChange={setCharacters} />
+          </div>
+        ) : null}
       </Dialog>
     </>
   );

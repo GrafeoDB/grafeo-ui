@@ -1,4 +1,4 @@
-export type PropertyType = "string" | "number" | "boolean" | "null" | "list" | "vector" | "date";
+export type PropertyType = "string" | "number" | "boolean" | "null" | "list" | "vector" | "date" | "point";
 
 /** A property as typed in a form: the key, the text, and the type the text is read as. */
 export interface PropertyDraft {

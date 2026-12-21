@@ -36,7 +36,8 @@
   font: 500 12px/1.4 var(--gu-font-ui);
 }
 
-.gu-panel-field > span {
+.gu-panel-field > span,
+.gu-panel-field > label {
   color: var(--gu-muted-foreground);
 }
 
@@ -61,11 +62,6 @@
   resize: vertical;
   font-family: var(--gu-font-mono);
   font-variant-ligatures: none;
-}
-
-.gu-panel-file {
-  height: auto;
-  padding: 6px 8px;
 }
 
 .gu-panel-outcome p {
@@ -108,38 +104,35 @@
   border-radius: var(--gu-radius-control);
 }
 
-.gu-choice-item {
+/* The kit styles the items; in a panel they share the row */
+.gu-choice > .gu-choice-item {
   flex: 1;
-  height: var(--gu-density-compact-control);
-  padding: 0 10px;
-  border: 0;
-  border-radius: calc(var(--gu-radius-control) - 2px);
-  background: none;
-  color: var(--gu-muted-foreground);
-  font: 400 12px/1 var(--gu-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
 }
 
-.gu-choice-item:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--gu-foreground);
+/* An option with a detail line: its name over the detail, in mono for the numbers a detail holds */
+.gu-choice-item.gu-choice-detailed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: var(--gu-density-compact-control);
+  min-width: 0;
+  padding: 6px 10px;
+  text-align: start;
+  /* In a narrow column the detail wraps, so the group never runs past a phone's edge */
+  white-space: normal;
 }
 
-/* As a disabled button; aria-disabled keeps focus, for an option that says why */
-.gu-choice-item:disabled,
-.gu-choice-item[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: not-allowed;
+.gu-choice-name {
+  font-weight: 500;
 }
 
-.gu-choice-item[data-pressed] {
-  background: var(--gu-selected);
-  color: var(--gu-foreground);
-}
-
-.gu-choice-item:focus-visible {
-  outline: var(--gu-focus-width) solid var(--gu-ring);
-  outline-offset: var(--gu-focus-offset);
+.gu-choice-detail {
+  font: 400 11px/1.2 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Transaction log ---------- */

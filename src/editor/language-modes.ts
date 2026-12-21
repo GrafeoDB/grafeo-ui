@@ -178,18 +178,22 @@ const SQL_KEYWORDS = new Set([
   "RETURN", "SET", "VALUES",
 ]);
 
-const languageExtensions: Record<LanguageId, Extension> = {
-  gql: StreamLanguage.define(makeStreamParser(GQL_KEYWORDS, { lineComment: ["//", "#"], typeAfterColon: true })),
-  cypher: StreamLanguage.define(
-    makeStreamParser(CYPHER_KEYWORDS, { lineComment: ["//"], variablePrefix: ["$"], typeAfterColon: true }),
-  ),
-  gremlin: StreamLanguage.define(makeStreamParser(GREMLIN_KEYWORDS, { lineComment: ["//"] })),
-  graphql: StreamLanguage.define(makeStreamParser(GRAPHQL_KEYWORDS, { lineComment: ["#"], variablePrefix: ["$"] })),
-  sparql: StreamLanguage.define(makeStreamParser(SPARQL_KEYWORDS, { lineComment: ["#"], variablePrefix: ["?", "$"] })),
-  sql: StreamLanguage.define(makeStreamParser(SQL_KEYWORDS, { lineComment: ["--"] })),
+// Made into CodeMirror languages on first use, not at import: a bundle that only reads LANGUAGES (the results' compare
+// view) holds no CodeMirror
+const PARSERS: Record<LanguageId, () => StreamParser<SimpleState>> = {
+  gql: () => makeStreamParser(GQL_KEYWORDS, { lineComment: ["//", "#"], typeAfterColon: true }),
+  cypher: () => makeStreamParser(CYPHER_KEYWORDS, { lineComment: ["//"], variablePrefix: ["$"], typeAfterColon: true }),
+  gremlin: () => makeStreamParser(GREMLIN_KEYWORDS, { lineComment: ["//"] }),
+  graphql: () => makeStreamParser(GRAPHQL_KEYWORDS, { lineComment: ["#"], variablePrefix: ["$"] }),
+  sparql: () => makeStreamParser(SPARQL_KEYWORDS, { lineComment: ["#"], variablePrefix: ["?", "$"] }),
+  sql: () => makeStreamParser(SQL_KEYWORDS, { lineComment: ["--"] }),
 };
+const made = new Map<LanguageId, Extension>();
 
-/** The CodeMirror language for `lang`; an unknown id falls back to GQL. */
+/** The CodeMirror language for `lang`, the same object on every call; an unknown id falls back to GQL. */
 export function getLanguageExtension(lang: LanguageId): Extension {
-  return languageExtensions[lang] ?? languageExtensions.gql;
+  const id = Object.hasOwn(PARSERS, lang) ? lang : "gql";
+  let extension = made.get(id);
+  if (!extension) made.set(id, (extension = StreamLanguage.define(PARSERS[id]())));
+  return extension;
 }

@@ -63,6 +63,9 @@ for (const theme of ["dark", "light"] as const) {
   test(`renaming a query tab ${theme}: the field covers the tab, the strip keeps still`, async ({ page }) => {
     await page.goto(`/?part=workbench&theme=${theme}`);
     const tabs = page.getByRole("tablist", { name: "Query tabs" });
+    // The fonts load after goto returns: measured in the fallback font, the tabs widen by about 20 px when they land
+    await expect(tabs).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     // The tabs' boxes in the strip's own coordinates: a tab cut by the strip's edge scrolls it when clicked, which is
     // not the rename moving anything
     const strip = () =>

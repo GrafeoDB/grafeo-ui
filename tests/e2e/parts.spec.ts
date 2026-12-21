@@ -26,7 +26,8 @@ test.describe("inspector editing", () => {
       await page.getByRole("button", { name: "Edit" }).click();
       await page.getByRole("button", { name: "Add property" }).click();
       await page.getByRole("textbox", { name: "Key" }).last().fill("founded");
-      await page.getByRole("combobox", { name: "Type of founded" }).selectOption("number");
+      await page.getByRole("combobox", { name: "Type of founded" }).click();
+      await page.getByRole("option", { name: "number" }).click();
       await page.getByRole("textbox", { name: "Value of founded" }).fill("twenty");
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByRole("textbox", { name: "Value of founded" })).toBeFocused();
@@ -35,6 +36,53 @@ test.describe("inspector editing", () => {
       await expect(page).toHaveScreenshot(`inspector-edit-invalid-${theme}-${info.project.name}.png`);
     });
   }
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`edit form with a point in each system ${theme} screenshot`, async ({ page }, info) => {
+      await page.goto(`/?part=inspector&edit=1&points=1&theme=${theme}`);
+      await page.getByRole("button", { name: "Edit" }).click();
+      await expect(page.getByRole("textbox", { name: "Latitude of office" })).toHaveValue("37.4419");
+      await expect(page.getByRole("textbox", { name: "z of rack" })).toHaveValue("0.3");
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("form.gu-props-form")).toHaveScreenshot(`inspector-edit-points-${theme}-${info.project.name}.png`);
+    });
+  }
+
+  test("a point row: Tab walks key, type, remove, system and coordinates; Enter checks and saves it", async ({ page }) => {
+    await page.goto("/?part=inspector&edit=1&points=1");
+    await page.getByRole("button", { name: "Edit" }).click();
+    const type = page.getByRole("combobox", { name: "Type of office" });
+    await type.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(":focus")).toHaveValue("office");
+    for (const next of [
+      type,
+      page.getByRole("button", { name: "Remove office" }),
+      page.getByRole("combobox", { name: "System of office" }),
+      page.getByRole("textbox", { name: "Latitude of office" }),
+      page.getByRole("textbox", { name: "Longitude of office" }),
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(next).toBeFocused();
+    }
+    const latitude = page.getByRole("textbox", { name: "Latitude of office" });
+    await latitude.fill("95");
+    await page.keyboard.press("Enter");
+    await expect(latitude).toBeFocused();
+    await expect(latitude).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Latitude is outside -90 to 90.")).toBeVisible();
+    // The system by keyboard: Cartesian 3D adds the z field
+    await page.getByRole("combobox", { name: "System of desk" }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("combobox", { name: "System of desk" })).toHaveText("Cartesian 3D");
+    await page.getByRole("textbox", { name: "z of desk" }).fill("1.25");
+    await latitude.fill("37.44191234");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Ran: MATCH \(n\)/)).toContainText('"latitude":37.44191234');
+    await expect(page.getByText(/^Ran: MATCH \(n\)/)).toContainText('{"$point":{"crs":"cartesian-3d","x":3,"y":-0.5,"z":1.25}}');
+  });
 
   test("Save runs the write and shows the statement; Cancel returns focus to Edit", async ({ page }) => {
     await page.goto("/?part=inspector&edit=1");
@@ -72,6 +120,36 @@ test.describe("model card", () => {
     });
   }
 
+  for (const theme of ["dark", "light"] as const) {
+    test(`model card fill a point ${theme} screenshot`, async ({ page }, info) => {
+      await page.goto(`/?part=model&edit=1&points=1&theme=${theme}`);
+      await page.getByRole("button", { name: "Fill property office" }).click();
+      await expect(page.getByRole("combobox", { name: "System for office" })).toBeFocused();
+      await page.getByRole("textbox", { name: "Latitude for office" }).fill("95");
+      await page.getByRole("textbox", { name: "Longitude for office" }).fill("-122.143");
+      await page.getByRole("button", { name: "Fill", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Latitude for office" })).toBeFocused();
+      await expect(page.getByText("Latitude is outside -90 to 90.")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`model-fill-point-${theme}-${info.project.name}.png`);
+    });
+  }
+
+  test("Fill a point by keyboard: the system, then each coordinate, and Enter writes it", async ({ page }) => {
+    await page.goto("/?part=model&edit=1&points=1");
+    await page.getByRole("button", { name: "Fill property office" }).click();
+    await expect(page.getByRole("combobox", { name: "System for office" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("37.4419");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "Longitude for office" })).toBeFocused();
+    await page.keyboard.type("-122.143");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Ran: MATCH \(n:Person\) WHERE n.office IS NULL/)).toContainText(
+      '{"$point":{"crs":"wgs-84","longitude":-122.143,"latitude":37.4419}}',
+    );
+  });
+
   test("the open rename form leaves one visible Rename button", async ({ page }) => {
     await page.goto("/?part=model&edit=1");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
@@ -86,7 +164,7 @@ test.describe("model card", () => {
     await expect(page.getByText("Ran: CREATE CONSTRAINT FOR (n:Person) REQUIRE n.age IS UNIQUE")).toBeVisible();
     await page.getByRole("button", { name: "Drop unique constraint on property name" }).click();
     await expect(page.getByRole("heading", { name: "Drop the unique constraint on name?" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Drop constraint" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Drop constraint" }).click();
     await expect(page.getByText("Ran: DROP CONSTRAINT person_name_unique")).toBeVisible();
     await page.getByRole("button", { name: "Rename property age" }).click();
     await page.getByRole("textbox", { name: "New name for age" }).fill("years");
@@ -107,21 +185,26 @@ test.describe("model card", () => {
     await deleteAll.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Delete all 13 Person nodes?" })).toBeVisible();
+    // A confirmation opens on Cancel, and a press on the backdrop leaves it open: only an answer or Escape closes it
+    await expect(page.getByRole("alertdialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.mouse.click(4, 4);
+    await expect(page.getByRole("alertdialog", { name: "Delete all 13 Person nodes?" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(deleteAll).toBeFocused();
     await page.getByRole("button", { name: "Remove property age" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Remove age" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove age" }).click();
     await expect(page.getByText("Ran: MATCH (n:Person) REMOVE n.age")).toBeVisible();
   });
 });
 
 test.describe("results", () => {
   for (const theme of ["dark", "light"] as const) {
-    for (const variant of ["", "-warnings"] as const) {
+    for (const variant of ["", "-warnings", "-points"] as const) {
       test(`results${variant} ${theme} screenshot`, async ({ page }, info) => {
-        const flag = variant ? "&warnings=1" : "";
+        const flag = variant ? `&${variant.slice(1)}=1` : "";
         await page.goto(`/?part=results&theme=${theme}${flag}`);
         await expect(page.getByRole("table", { name: "Results" })).toBeVisible();
+        if (variant === "-points") await expect(page.getByRole("cell", { name: "37.4419, -122.143", exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`results${variant}-${theme}-${info.project.name}.png`);
       });
@@ -257,7 +340,7 @@ test.describe("pages", () => {
     test(`pages dialog ${theme} screenshot`, async ({ page }, info) => {
       await page.goto(`/?part=pages&screen=details&theme=${theme}`);
       await page.getByRole("button", { name: "Delete database" }).click();
-      const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+      const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
       await dialog.getByRole("textbox", { name: "Type movies to confirm" }).fill("movi");
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`pages-dialog-${theme}-${info.project.name}.png`);
@@ -267,10 +350,12 @@ test.describe("pages", () => {
   test("a typed confirmation, Escape and focus return in the browser", async ({ page }) => {
     await page.goto("/?part=pages&screen=details&theme=dark");
     const opener = page.getByRole("button", { name: "Delete database" });
-    await opener.click();
-    const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+    // Opened from the keyboard: WebKit, as Safari, gives a clicked button no focus, so only a focused opener gets it back
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
     const field = dialog.getByRole("textbox", { name: "Type movies to confirm" });
-    // The native modal dialog focuses the field and makes the page behind it inert
+    // The confirmation opens on its typed-name field and makes the page behind it inert
     await expect(field).toBeFocused();
     const confirm = dialog.getByRole("button", { name: "Delete database" });
     await expect(confirm).toBeDisabled();
@@ -287,7 +372,7 @@ test.describe("pages", () => {
   test("under StrictMode a dialog stays open until it is answered, as in an app in development", async ({ page }) => {
     await page.goto("/?part=pages&screen=details&theme=dark&strict=1");
     const opener = page.getByRole("button", { name: "Delete database" });
-    const dialog = page.getByRole("dialog", { name: "Delete movies?" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete movies?" });
     await opener.click();
     await expect(dialog).toBeVisible();
     await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
@@ -738,9 +823,10 @@ test.describe("panels", () => {
     await page.goto("/?part=panels");
     await page.getByRole("tab", { name: "Import" }).click();
     await page.getByRole("button", { name: "CSV" }).click();
-    await expect(page.getByRole("combobox", { name: "Mode" })).toHaveValue("Nodes");
+    await expect(page.getByRole("combobox", { name: "Mode" })).toHaveText("Nodes");
     await expect(page.getByRole("textbox", { name: "Label" })).toBeVisible();
-    await page.getByRole("combobox", { name: "Mode" }).selectOption("Edges");
+    await page.getByRole("combobox", { name: "Mode" }).click();
+    await page.getByRole("option", { name: "Edges" }).click();
     await expect(page.getByRole("textbox", { name: "Edge type" })).toBeVisible();
   });
 

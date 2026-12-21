@@ -17,36 +17,6 @@
   padding: 8px 12px;
 }
 
-/* The language select: 28px, the control radius, the 3:1 field border (the buttons are the shared Button) */
-.gu-editor-select {
-  height: 28px;
-  padding: 0 26px 0 10px;
-  border: 1px solid var(--gu-input);
-  border-radius: var(--gu-radius-control);
-  color: var(--gu-foreground);
-  font: 400 13px/1 var(--gu-font-ui);
-  cursor: pointer;
-  appearance: none;
-  /* The chevron, drawn in the muted colour */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--gu-muted-foreground) 50%) right 11px top 12px / 4px 4px no-repeat,
-    linear-gradient(135deg, var(--gu-muted-foreground) 50%, transparent 50%) right 7px top 12px / 4px 4px no-repeat,
-    var(--gu-background);
-}
-
-.gu-editor-select:hover:not(:disabled) {
-  border-color: var(--gu-muted-foreground);
-}
-
-.gu-editor-select:disabled {
-  cursor: default;
-}
-
-.gu-editor-select:focus-visible {
-  outline: var(--gu-focus-width) solid var(--gu-ring);
-  outline-offset: var(--gu-focus-offset);
-}
-
 .gu-editor-database {
   min-width: 0;
   margin-left: auto;
@@ -80,4 +50,205 @@
 .gu-editor-code .cm-editor {
   min-height: 72px;
   max-height: 240px;
+}
+
+/* Query parameters, laid out by the part's own width: narrow, $name, type and the row's buttons, the value under them;
+   wide, one line per row (a point's system and coordinates too), any message under it */
+.gu-params {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--gu-foreground);
+  container: gu-params / inline-size;
+}
+
+.gu-params-head {
+  display: none;
+}
+
+.gu-params-head,
+.gu-params-row {
+  grid-template-columns: minmax(0, 1fr) 112px 76px;
+  align-items: center;
+  gap: 6px;
+}
+
+.gu-params-row {
+  display: grid;
+}
+
+.gu-params-head .gu-eyebrow {
+  margin: 0;
+}
+
+.gu-params-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gu-params-row {
+  padding: 6px 0;
+  border-top: 1px solid var(--gu-border);
+}
+
+/* The $ the query writes, inside the name's field */
+.gu-params-name {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.gu-params-dollar {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1 var(--gu-font-mono);
+  font-variant-ligatures: none;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.gu-params-name .gu-input {
+  padding-left: 20px;
+}
+
+.gu-params .gu-input:disabled {
+  color: var(--gu-muted-foreground);
+  background: var(--gu-surface);
+}
+
+/* The value, and a message, take the line under the row */
+.gu-params-row > .gu-params-value,
+.gu-params-row > .gu-point-input {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.gu-params-error {
+  grid-column: 1 / -1;
+}
+
+/* A point: its system on the fields' line, under their labels; a pane too narrow for both puts the fields under it */
+.gu-params .gu-point-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.gu-params .gu-point-fields {
+  flex: 1 1 12rem;
+}
+
+.gu-params-error {
+  margin: 0;
+  color: var(--gu-destructive);
+  font: 400 12px/1.4 var(--gu-font-ui);
+}
+
+.gu-params-buttons {
+  display: flex;
+  grid-row: 1;
+  grid-column: -2;
+  gap: 2px;
+}
+
+.gu-params-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gu-radius-control);
+  background: none;
+  color: var(--gu-muted-foreground);
+  font: 400 15px/1 var(--gu-font-ui);
+  cursor: pointer;
+}
+
+.gu-params-button:hover:not([aria-disabled="true"]) {
+  border-color: var(--gu-border-strong);
+  color: var(--gu-foreground);
+}
+
+.gu-params-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gu-params-button:focus-visible {
+  outline: var(--gu-focus-width) solid var(--gu-ring);
+  outline-offset: var(--gu-focus-offset);
+}
+
+.gu-params-empty {
+  margin: 0;
+  color: var(--gu-muted-foreground);
+  font: 400 13px/1.4 var(--gu-font-ui);
+}
+
+/* The ghost button's text lines up with the fields above it */
+.gu-params-add {
+  justify-self: start;
+  margin-left: -8px;
+}
+
+/* A wide pane: each row on one line, the name in a column as wide as a name needs */
+@container gu-params (min-width: 600px) {
+  .gu-params-head {
+    display: grid;
+  }
+
+  .gu-params-head,
+  .gu-params-row {
+    grid-template-columns: minmax(112px, 160px) 112px minmax(0, 1fr) 76px;
+  }
+
+  .gu-params-row > .gu-params-value,
+  .gu-params-row > .gu-point-input {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .gu-params .gu-point-input {
+    align-items: center;
+  }
+
+  .gu-params .gu-point-fields {
+    display: flex;
+    flex: 1 1 12rem;
+  }
+
+  .gu-params .gu-point-field {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* No room beside the fields: the labels are read out, not shown (each field keeps its accessible name) */
+  .gu-params .gu-point-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Room for each coordinate's label before its field */
+@container gu-params (min-width: 900px) {
+  .gu-params .gu-point-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
 }

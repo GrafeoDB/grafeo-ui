@@ -113,10 +113,26 @@ export const GraphView3DStub = recording<GraphView3DProps, (props: GraphView3DPr
 );
 
 /**
- * What jsdom lacks and the parts use: Web Animations' `getAnimations`, `scrollIntoView`, the popover API (an open
- * popover shows, a closed one stays hidden) and `<dialog>`'s `showModal` and `close`, each only when missing. With
- * `matches`, `matchMedia` answers true for exactly those queries (`PHONE_QUERY` does not imply `NARROW_QUERY`), and
- * without it a missing `matchMedia` answers false. Call it before rendering: a hook already subscribed hears no change.
+ * Picks `option` in a `Select` (the kit's, which the package's forms use): clicks `combobox`, then the option of its
+ * list named `option`, its whole text as a screen reader reads it (a string matches exactly, a RegExp tests it). `user`
+ * is Testing Library's `userEvent.setup()`, or anything with an async `click`.
+ */
+export async function chooseOption(user: { click(element: Element): Promise<unknown> }, combobox: Element, option: string | RegExp): Promise<void> {
+  await user.click(combobox);
+  const list = combobox.ownerDocument.getElementById(combobox.getAttribute("aria-controls") ?? "");
+  const options = [...(list?.querySelectorAll('[role="option"]') ?? [])];
+  const name = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  const found = options.find((el) => (typeof option === "string" ? name(el) === option : option.test(name(el))));
+  if (!found) throw new Error(`chooseOption: no option ${String(option)} in [${options.map(name).join(", ")}]`);
+  await user.click(found);
+}
+
+/**
+ * What jsdom lacks and the parts use: Web Animations' `getAnimations`, `scrollIntoView`, `CSS.supports`, the popover
+ * API (an open popover shows, a closed one stays hidden) and `<dialog>`'s `showModal` and `close`, each only when
+ * missing. With `matches`, `matchMedia` answers true for exactly those queries (`PHONE_QUERY` does not imply
+ * `NARROW_QUERY`), and without it a missing `matchMedia` answers false. Call it before rendering: a hook already
+ * subscribed hears no change.
  * Returns a function that undoes what this call added.
  */
 export function installDomShims({ matches }: { matches?: string[] } = {}): () => void {
@@ -141,6 +157,8 @@ export function installDomShims({ matches }: { matches?: string[] } = {}): () =>
   patch(window, "matchMedia", media(matches ?? []), matches !== undefined);
   patch(Element.prototype, "getAnimations", () => []);
   patch(Element.prototype, "scrollIntoView", () => {});
+  // UI SDK's modal dialogs ask CSS.supports for their scroll lock, which jsdom's CSS lacks
+  if (typeof CSS !== "undefined") patch(CSS, "supports", () => false);
   // jsdom hides a [popover] that is not :popover-open, which it never is: the shim marks the open ones
   patch(HTMLElement.prototype, "showPopover", function (this: HTMLElement) {
     this.setAttribute("data-gu-popover-open", "");

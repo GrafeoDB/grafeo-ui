@@ -1,7 +1,7 @@
-import { VIEW_NOTES } from "kosmeo-view";
+import { VIEW_NOTES } from "kosmeo-view/parts";
 
 // The views' own texts that Grafeo keeps as they are, under their old names
-export { OTHER_LABEL } from "kosmeo-view";
+export { OTHER_LABEL } from "kosmeo-view/parts";
 export const LAYOUT_NOTE = VIEW_NOTES.layout;
 
 export const EMPTY_NOTE = "Nothing to show yet. Run a query.";
@@ -41,6 +41,9 @@ export const DATABASE_PREFIX = "database:";
 export const CANCEL_LABEL = "Cancel";
 export const CLOSE_LABEL = "Close";
 export const SHORTCUTS_LABEL = "Keyboard shortcuts";
+/** ShortcutHelp's switch for the shortcuts of one key (WCAG 2.1.4). */
+export const CHARACTER_KEYS_LABEL = "Single-key shortcuts";
+export const CHARACTER_KEYS_HINT = "Keys pressed without Ctrl, Alt or Cmd, such as ?. Turn them off when they get in the way of speech input.";
 export const BREADCRUMB_LABEL = "Breadcrumb";
 /** The field label of a typed confirmation reads "Type <text> to confirm". */
 export const CONFIRM_TYPE_START = "Type";
@@ -48,3 +51,29 @@ export const CONFIRM_TYPE_END = "to confirm";
 
 /** Why the server refused a request: 401 is "unauthenticated", 403 is "forbidden". */
 export type Refusal = "unauthenticated" | "forbidden";
+
+// The selection and the working set (one count everywhere: the bar, the table, the status bar and the inspector)
+/** "12 selected": the nodes in a selection, for the bar, the inspector and an app's `StatusItem`. */
+export const selectedText = (nodes: number): string => `${nodes.toLocaleString("en")} selected`;
+/** The working set's changes to what is shown, as their buttons and undo name them. */
+export type ShownChange = "expand" | "remove" | "keep" | "focus";
+const CHANGE_NAMES: Record<ShownChange, string> = { expand: "expand", remove: "remove", keep: "keep only", focus: "show neighbours only" };
+/** "Undo remove": the bar's Undo, named for the change it takes back. */
+export const undoLabel = (change: ShownChange): string => `Undo ${CHANGE_NAMES[change]}`;
+/** "Remove undone": the status after an undo. */
+export const undoneText = (change: ShownChange): string => `${CHANGE_NAMES[change][0].toUpperCase()}${CHANGE_NAMES[change].slice(1)} undone`;
+export const removedText = (nodes: number): string => `${nodes.toLocaleString("en")} removed`;
+export const keptText = (nodes: number): string => `${nodes.toLocaleString("en")} kept`;
+/** What an expansion added: its new nodes, or its new relationships when it added only those. */
+export const addedText = (nodes: number, edges: number): string =>
+  nodes > 0 ? `${nodes.toLocaleString("en")} added` : `${edges.toLocaleString("en")} ${edges === 1 ? "relationship" : "relationships"} added`;
+export const NOTHING_NEW_NOTE = "Nothing new to add";
+export const SELECTION_CLEARED_NOTE = "Selection cleared";
+export const SHOW_NEIGHBOURS_LABEL = "Show neighbours only";
+export const EXPAND_NEIGHBOURS_LABEL = "Expand neighbours";
+export const REMOVE_FROM_VIEW_LABEL = "Remove from view";
+/** The selection table's note while nothing is selected. */
+export const NO_SELECTION_TABLE_NOTE = "Select nodes on the graph to list them here.";
+export const NO_NODES_NOTE = "No nodes in the selection.";
+export const NO_EDGES_NOTE = "No relationships between the selected nodes.";
+export const NO_MATCH_NOTE = "No rows match the filter.";

@@ -13,6 +13,11 @@ const pkg = JSON.parse(read("package.json"));
 // A Windows drive path: a capital letter, a colon and a slash or backslash (case-sensitive, so "https://" is not one)
 const DRIVE_PATH = /(?<![A-Za-z])[A-Z]:[\\/]/;
 
+// The module specifiers of a chunk, in statement position: `import … from "x"`, `export … from "x"`, a bare
+// `import "x"`, or `import("x")`; text in a string that only looks like one is not
+const specifiers = (code: string) =>
+  [...code.matchAll(/(?:(?:^|[;{}]|\*\/)\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']|(?:^|[;{}]|\*\/)\s*import\s*["']|\bimport\s*\(\s*["'`])([^"'`]+)["'`]/gm)].map((m) => m[1]);
+
 /** An 8-bit RGBA PNG's size and pixels (enough of the format for the favicon). */
 function decodePng(png: Buffer) {
   const width = png.readUInt32BE(16);
@@ -58,9 +63,13 @@ describe("package contents", () => {
     execFileSync(process.execPath, [path.join(root, "node_modules/vite/bin/vite.js"), "build", "--outDir", fresh, "--emptyOutDir", "--logLevel", "error"], {
       cwd: root,
       stdio: "pipe",
+      // As `npm run build` runs it: Vitest's NODE_ENV=test would build React's development JSX
+      env: { ...process.env, NODE_ENV: "production" },
     });
     // The tarball is built from dist/ (prepack builds it on publish): build it when a fresh checkout has none
-    if (!existsSync(path.join(root, "dist/index.js"))) execSync("npm run build", { cwd: root, stdio: "ignore" });
+    if (!existsSync(path.join(root, "dist/index.js"))) {
+      execSync("npm run build", { cwd: root, stdio: "ignore", env: { ...process.env, NODE_ENV: "production" } });
+    }
     const out = execSync("npm pack --dry-run --json --ignore-scripts", { cwd: root, encoding: "utf8" });
     files = JSON.parse(out)[0].files.map((f: { path: string }) => f.path.replace(/\\/g, "/"));
   }, 120_000);
@@ -136,15 +145,55 @@ describe("package contents", () => {
     // A Node process start: about 0.3 s alone, over 6 s on a loaded machine
   }, 30_000);
 
-  it("style.css imports the installed kit's stylesheet first and repeats none of its rules", () => {
-    const built = readFileSync(path.join(fresh, "style.css"), "utf8");
-    expect(built.startsWith('@import "kosmeo-view/style.css";')).toBe(true);
+  it("every entry by function and facade loads in plain Node, and a name it shares with the root is the root's binding", () => {
+    const entries = ["editor", "results", "inspector", "editing", "shell", "graph", "parts", "app", "page"];
+    const url = (name: string) => JSON.stringify(pathToFileURL(path.join(fresh, `${name}.js`)).href);
+    const out = execFileSync(
+      process.execPath,
+      ["--input-type=module", "-e", `const root = await import(${url("index")}); let shared = 0; for (const name of [${entries.map(url).join(", ")}]) { for (const [key, value] of Object.entries(await import(name))) { if (root[key] !== value) throw new Error(name + " " + key); shared++; } } console.log(shared);`],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(Number(out.trim())).toBeGreaterThan(300);
+    for (const name of entries) expect(files, name).toContain(`dist/${name}.js`);
+    expect(files).toContain("dist/page.css");
+  }, 30_000);
+
+  it("the build holds each source module once, so a context two entries share is one context", async () => {
+    const { build } = await import("vite");
+    const result = await build({ configFile: path.join(root, "vite.config.ts"), root, logLevel: "silent", build: { write: false, outDir: path.join(fresh, "unwritten") } });
+    const chunks = (Array.isArray(result) ? result[0] : result as { output: unknown[] }).output as { type: string; fileName: string; modules?: Record<string, { renderedLength: number }> }[];
+    const owner = new Map<string, string[]>();
+    for (const chunk of chunks) {
+      if (chunk.type !== "chunk") continue;
+      for (const [id, info] of Object.entries(chunk.modules ?? {})) if (info.renderedLength > 0) owner.set(id, [...(owner.get(id) ?? []), chunk.fileName]);
+    }
+    expect([...owner.keys()].some((id) => id.split(path.sep).join("/").endsWith("src/page/Toast.tsx"))).toBe(true);
+    expect([...owner].filter(([, inChunks]) => inChunks.length > 1)).toEqual([]);
+  }, 60_000);
+
+  it("style.css and page.css import the installed kit's stylesheet first and repeat none of its rules", () => {
     const selectors = (css: string) => new Set([...css.matchAll(/([^{}@;]+)\{[^{}]*\}/g)].map((m) => m[1].trim()));
-    const own = selectors(built);
     // The token rules are the one overlap, on purpose: Grafeo's values come after the kit's and win
     const kit = [...selectors(readFileSync(path.join(root, "node_modules/kosmeo-view/dist/style.css"), "utf8"))];
     expect(kit.length).toBeGreaterThan(100);
-    expect(kit.filter((s) => own.has(s) && !s.startsWith(":root"))).toEqual([]);
+    for (const sheet of ["style.css", "page.css"]) {
+      const built = readFileSync(path.join(fresh, sheet), "utf8");
+      expect(built.startsWith('@import "kosmeo-view/style.css";\n@layer ui-sdk;'), sheet).toBe(true);
+      const own = selectors(built);
+      expect(kit.filter((s) => own.has(s) && !s.startsWith(":root")), sheet).toEqual([]);
+    }
+  });
+
+  it("page.css is style.css without the shell: the fonts and every part's rules, no shell rule", () => {
+    const style = readFileSync(path.join(fresh, "style.css"), "utf8");
+    const page = readFileSync(path.join(fresh, "page.css"), "utf8");
+    expect(page.match(/url\(\.\/[\w-]+\.woff2\)/g)).toEqual(style.match(/url\(\.\/[\w-]+\.woff2\)/g));
+    for (const name of [".gu-results", ".gu-dialog", ".gu-fold-trigger", ".gu-panel-field", ".gu-editor"]) expect(page, name).toContain(name);
+    // Rules only shell.css has (base.css names a few shell classes in shared rules, which page.css keeps)
+    for (const name of [".gu-shell{", ".gu-statusbar{", ".gu-query-tabs", ".gu-sidebar-list"]) {
+      expect(style, name).toContain(name);
+      expect(page, name).not.toContain(name);
+    }
   });
 
   it("the sample entry is data only: it loads in plain Node and imports no React, Sigma or CSS", () => {
@@ -164,10 +213,6 @@ describe("package contents", () => {
   }, 30_000);
 
   it("the headless entry loads in plain Node and imports no React, Sigma, three.js or CSS", () => {
-    // The module specifiers of a chunk, in statement position: `import … from "x"`, `export … from "x"`, a bare
-    // `import "x"`, or `import("x")`; text in a string that only looks like one is not
-    const specifiers = (code: string) =>
-      [...code.matchAll(/(?:(?:^|[;{}]|\*\/)\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']|(?:^|[;{}]|\*\/)\s*import\s*["']|\bimport\s*\(\s*["'`])([^"'`]+)["'`]/gm)].map((m) => m[1]);
     expect(specifiers('import "./a.js";\nexport { b } from "./c.js";\nimport * as r from "react/jsx-runtime";\nconst s = "import x from \'sigma\'";\nawait import("./d.js");')).toEqual([
       "./a.js", "./c.js", "react/jsx-runtime", "./d.js",
     ]);
@@ -204,6 +249,35 @@ describe("package contents", () => {
     expect(files).toContain("dist/headless.js");
   }, 30_000);
 
+  it("the light entries load no graph library: page, results, inspector, editing and editor reach the kit only by its parts entry", () => {
+    // A graph library by its name, its add-ons too (`graphology-types`, `@sigma/edge-curve`), never another that starts the same
+    const graphLibrary = /^(?:@?sigma|three|graphology)(?:[/-]|$)/;
+    expect(["graphology", "graphology-types", "@sigma/edge-curve", "three/addons/x.js", "threejs-lite", "sigmatic"].map((n) => graphLibrary.test(n))).toEqual([true, true, true, true, false, false]);
+    // Each entry and every chunk it reaches, lazy ones included, and the installed kit's parts entry and its chunks; the
+    // kit's root brings the graph views, so reaching it fails here as a graph library does
+    const kit = path.join(root, "node_modules", "kosmeo-view");
+    const kitExports = JSON.parse(readFileSync(path.join(kit, "package.json"), "utf8")).exports;
+    const kitEntries: Record<string, string> = {
+      "kosmeo-view/parts": path.join(kit, kitExports["./parts"].import),
+      "kosmeo-view/headless": path.join(kit, kitExports["./headless"].import),
+    };
+    const reached = new Map<string, string[]>();
+    const walk = (file: string) => {
+      if (reached.has(file)) return;
+      const found = specifiers(readFileSync(file, "utf8"));
+      reached.set(file, found);
+      for (const name of found) {
+        if (name.startsWith("./") || name.startsWith("../")) walk(path.resolve(path.dirname(file), name));
+        else if (kitEntries[name]) walk(kitEntries[name]);
+      }
+    };
+    for (const entry of ["page", "results", "inspector", "editing", "editor"]) walk(path.join(fresh, `${entry}.js`));
+    expect(reached.has(kitEntries["kosmeo-view/parts"])).toBe(true);
+    for (const [file, found] of reached) {
+      expect(found.filter((n) => graphLibrary.test(n) || n === "kosmeo-view"), path.relative(root, file)).toEqual([]);
+    }
+  }, 30_000);
+
   it("the testing entry loads in plain Node, with the stubs and the shims", () => {
     const entry = pathToFileURL(path.join(fresh, "testing.js")).href;
     const out = execFileSync(process.execPath, ["--input-type=module", "-e", `const t = await import(${JSON.stringify(entry)}); console.log(typeof t.GraphViewStub, typeof t.GraphView3DStub, typeof t.installDomShims)`], {
@@ -216,7 +290,9 @@ describe("package contents", () => {
   }, 30_000);
 
   it("leaves process.env.NODE_ENV to the app's bundler, so development warnings stay out of production", () => {
-    expect(readFileSync(path.join(fresh, "index.js"), "utf8")).toContain("process.env.NODE_ENV");
+    const code = readdirSync(fresh).filter((f) => f.endsWith(".js")).map((f) => readFileSync(path.join(fresh, f), "utf8"));
+    expect(code.some((text) => text.includes("process.env.NODE_ENV"))).toBe(true);
+    expect(code.filter((text) => text.includes("jsx-dev-runtime"))).toEqual([]);
   });
 
   it("ships nothing from the repo's internals", () => {

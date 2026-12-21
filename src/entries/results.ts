@@ -1,0 +1,34 @@
+// @grafeo-db/ui/results: a query's result as a table, JSON, a plan or a comparison, its notes, and the kit's categories.
+
+export type { QueryResult, QueryWarning, ResultEdge, ResultNode } from "../result/types.js";
+export { isResultEdge, isResultNode } from "../result/types.js";
+export { categoryOf, displayName, relationshipName, type CategoryOf } from "../result/display.js";
+export { CategoryRegistry, countBy, SLOTS } from "kosmeo-view/parts";
+export type { SlotChoice } from "kosmeo-view/parts";
+export { mixOver } from "kosmeo-view/parts";
+export { CategoryProvider, useCategories } from "kosmeo-view/parts";
+export type { CategoriesValue, CategoryProviderProps } from "kosmeo-view/parts";
+export { EMPTY_NOTE, ERROR_TITLE, FORBIDDEN_NOTE, NO_PLAN_NOTE, OTHER_LABEL, RUNNING_NOTE, UNAUTHENTICATED_NOTE } from "../states.js";
+export type { Refusal } from "../states.js";
+export { StateNote } from "../StateNote.js";
+export type { StateNoteProps } from "../StateNote.js";
+export { vectorCell } from "../result/cells.js";
+export { pointOf, pointText } from "../result/point.js";
+export type { GraphPoint } from "../result/point.js";
+export { temporalText } from "../result/temporal.js";
+export { toCsv } from "../result/csv.js";
+export { toJson } from "../result/json.js";
+export { ROW_LIMIT, ResultsTable } from "../results/ResultsTable.js";
+export type { ResultsTableProps } from "../results/ResultsTable.js";
+export { CopyResults } from "../results/CopyResults.js";
+export type { CopyResultsProps } from "../results/CopyResults.js";
+export { JsonView } from "../results/JsonView.js";
+export type { JsonViewProps } from "../results/JsonView.js";
+export { PlanView } from "../results/PlanView.js";
+export type { PlanViewProps } from "../results/PlanView.js";
+export { ResultsHeader, ResultsPanel } from "../results/ResultsPanel.js";
+export type { ResultsHeaderProps, ResultsPanelProps, ResultsTab } from "../results/ResultsPanel.js";
+export { COMPARE_EMPTY_NOTE, CompareView } from "../results/CompareView.js";
+export type { CompareRow, CompareViewProps } from "../results/CompareView.js";
+export { DataTable } from "../page/DataTable.js";
+export type { DataColumn, DataTableProps } from "../page/DataTable.js";

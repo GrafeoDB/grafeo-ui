@@ -3,7 +3,7 @@
 import type { GraphMatch } from "kosmeo-view";
 import type { EdgeTone } from "kosmeo-view";
 import type { QueryResult } from "../result/types.js";
-import type { LabelStyles } from "kosmeo-view";
+import type { LabelStyles } from "kosmeo-view/parts";
 import { sampleGraph, toInserts, type SampleEdge, type SampleEdgeType, type SampleGraph, type SampleLabel, type SampleNode } from "./graph.js";
 import { SAMPLE_POSITIONS } from "./positions.js";
 import { SAMPLE_VIEW } from "./view.js";

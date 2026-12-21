@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { ViewCoverContext, ViewRootContext } from "kosmeo-view";
+import { ViewCoverContext, ViewRootContext } from "kosmeo-view/parts";
 
 /** What the shell shares with the top bar and the sidebar items: the narrow-screen sidebar drawer. */
 export interface ShellContextValue {

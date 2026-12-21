@@ -13,5 +13,7 @@ if (typeof HTMLElement !== "undefined") {
   HTMLElement.prototype.showPopover ??= function () {};
   HTMLElement.prototype.hidePopover ??= function () {};
   Element.prototype.getAnimations ??= () => [];
+  // A modal dialog asks CSS.supports for its scroll lock, which jsdom's CSS lacks
+  if (typeof CSS !== "undefined") CSS.supports ??= () => false;
   document.head.append(Object.assign(document.createElement("style"), { textContent: "[popover] { display: block !important }" }));
 }

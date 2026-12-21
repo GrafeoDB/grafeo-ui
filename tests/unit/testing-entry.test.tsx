@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GraphView3DApi, GraphViewApi, QueryResult } from "../../src/index.js";
-import { GraphView3DStub, GraphViewStub, installDomShims } from "../../src/testing/index.js";
+import { Select, type GraphView3DApi, type GraphViewApi, type QueryResult } from "../../src/index.js";
+import { chooseOption, GraphView3DStub, GraphViewStub, installDomShims } from "../../src/testing/index.js";
 
 afterEach(() => {
   cleanup();
@@ -172,5 +173,45 @@ describe("installDomShims", () => {
       Object.defineProperty(HTMLElement.prototype, "showPopover", showPopover!);
       Object.defineProperty(HTMLElement.prototype, "hidePopover", hidePopover!);
     }
+  });
+});
+
+describe("chooseOption", () => {
+  const OPTIONS = [
+    { value: "cosine", label: "Cosine" },
+    { value: "dot", label: "Dot product", detail: "For normalised vectors." },
+  ];
+  function Metric({ onChange }: { onChange(value: string): void }) {
+    const [value, setValue] = useState<string | null>("cosine");
+    return (
+      <Select
+        aria-label="Metric"
+        options={OPTIONS}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange(next);
+        }}
+      />
+    );
+  }
+
+  it("opens the select and picks the option by its whole text, or by a pattern", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Metric onChange={onChange} />);
+    const metric = screen.getByRole("combobox", { name: "Metric" });
+    await chooseOption(user, metric, "Dot product For normalised vectors.");
+    expect(onChange).toHaveBeenLastCalledWith("dot");
+    expect(metric).toHaveTextContent("Dot product");
+    await chooseOption(user, metric, /^Cos/);
+    expect(onChange).toHaveBeenLastCalledWith("cosine");
+  });
+
+  it("names the options it found when none matches", async () => {
+    render(<Metric onChange={() => {}} />);
+    await expect(chooseOption(userEvent.setup(), screen.getByRole("combobox", { name: "Metric" }), "Dot")).rejects.toThrow(
+      "chooseOption: no option Dot in [Cosine, Dot product For normalised vectors.]",
+    );
   });
 });

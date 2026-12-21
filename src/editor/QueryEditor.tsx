@@ -9,7 +9,7 @@ import { selectAllInput } from "./select-all-input.js";
 import {
   DATABASE_PREFIX, EXPLAIN_LABEL, LANGUAGE_LABEL, QUERY_EDITOR_NAME, RUN_LABEL, RUNNING_LABEL, SAVE_LABEL,
 } from "../states.js";
-import { Button } from "kosmeo-view";
+import { Button, Select } from "kosmeo-view/parts";
 import { grafeoEditorTheme } from "./grafeo-theme.js";
 import { getLanguageExtension, LANGUAGES, type LanguageId } from "./language-modes.js";
 import { isApple, type PlatformHints } from "./platform.js";
@@ -33,21 +33,26 @@ export interface QueryEditorProps {
   database?: string;
   /** Controls of the app's own at the toolbar's end, such as a mode choice or a Compare menu; they wrap under it on a narrow editor. */
   actions?: ReactNode;
+  /**
+   * Steps through the app's query history: Ctrl+Up or Cmd+Up gives 1 (an older query), Ctrl+Down or Cmd+Down gives -1.
+   * Without it those keys move the cursor as CodeMirror's do.
+   */
+  onHistoryStep?: (step: 1 | -1) => void;
 }
 
 const IS_MAC = isApple(typeof navigator !== "undefined" ? (navigator as PlatformHints) : undefined);
 const RUN_HINT = IS_MAC ? "⌘ ↵" : "Ctrl ↵";
 
 export function QueryEditor({
-  value, onChange, language, languages, onLanguageChange, onRun, onExplain, onSave, running = false, database, actions,
+  value, onChange, language, languages, onLanguageChange, onRun, onExplain, onSave, running = false, database, actions, onHistoryStep,
 }: QueryEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const languageSlot = useRef(new Compartment());
   // The editor is built once; the keymap and the change listener read the latest props from here
-  const latest = useRef({ onChange, onRun, running });
+  const latest = useRef({ onChange, onRun, running, onHistoryStep });
   useEffect(() => {
-    latest.current = { onChange, onRun, running };
+    latest.current = { onChange, onRun, running, onHistoryStep };
   });
   // The language the editor holds, so a state built for a new value keeps it
   const shownLanguage = useRef(language);
@@ -59,10 +64,19 @@ export function QueryEditor({
       if (!latest.current.running) latest.current.onRun();
       return true;
     };
+    // Unhandled without onHistoryStep, so CodeMirror's own binding of the key runs
+    const step = (by: 1 | -1) => () => {
+      latest.current.onHistoryStep?.(by);
+      return latest.current.onHistoryStep !== undefined;
+    };
     extensions.current = [
       keymap.of([
         { key: "Ctrl-Enter", run, preventDefault: true },
         { key: "Meta-Enter", run, preventDefault: true },
+        { key: "Ctrl-ArrowUp", run: step(1) },
+        { key: "Meta-ArrowUp", run: step(1) },
+        { key: "Ctrl-ArrowDown", run: step(-1) },
+        { key: "Meta-ArrowDown", run: step(-1) },
       ]),
       lineNumbers(),
       highlightActiveLineGutter(),
@@ -117,17 +131,13 @@ export function QueryEditor({
   return (
     <section className="gu-editor">
       <div className="gu-editor-toolbar">
-        <select
-          className="gu-editor-select"
+        <Select
           aria-label={LANGUAGE_LABEL}
+          options={offered.map((l) => ({ value: l.id, label: l.name }))}
           value={language}
           disabled={!onLanguageChange}
-          onChange={(e) => onLanguageChange?.(e.target.value as LanguageId)}
-        >
-          {offered.map((l) => (
-            <option key={l.id} value={l.id}>{l.name}</option>
-          ))}
-        </select>
+          onChange={(next) => onLanguageChange?.(next as LanguageId)}
+        />
         {/* aria-disabled, not disabled, while running: a disabled button drops keyboard focus */}
         <Button
           variant="primary"

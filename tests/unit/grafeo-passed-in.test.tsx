@@ -64,6 +64,23 @@ describe("what a Grafeo app passes the kit, against the kit's default", () => {
     expect(merged.edges).toHaveLength(result.edges.length + 1);
   });
 
+  it("kosmeo-view 0.4.1's search steps and 3D selection reach the kit's views", () => {
+    const onHighlightMatches = vi.fn();
+    render(<GraphView result={null} highlight="a" highlightIndex={2} onHighlightMatches={onHighlightMatches} />);
+    expect(seen.view.highlightIndex).toBe(2);
+    expect(seen.view.onHighlightMatches).toBe(onHighlightMatches);
+    const onSelectMany = vi.fn();
+    const onFindPath = vi.fn(async () => ({ legs: [null] }));
+    render(<GraphView3D result={null} selectedIds={["a", "b"]} onSelectMany={onSelectMany} directed onFindPath={onFindPath} />);
+    expect(seen.view3d.selectedIds).toEqual(["a", "b"]);
+    expect(seen.view3d.onSelectMany).toBe(onSelectMany);
+    expect(seen.view3d.directed).toBe(true);
+    expect(seen.view3d.onFindPath).toBe(onFindPath);
+    render(<GraphStage result={null} dimension="3d" view3d={{ selectedIds: ["a"], onSelectMany }} />);
+    expect((seen.stage.view3d as { selectedIds: string[] }).selectedIds).toEqual(["a"]);
+    expect((seen.stage.view3d as { onSelectMany: unknown }).onSelectMany).toBe(onSelectMany);
+  });
+
   it("a timeline's shown reaches the kit's 2D view through Grafeo's", () => {
     const shown = { nodes: new Set(["a"]), outside: "hide" as const };
     render(<GraphView result={null} shown={shown} />);

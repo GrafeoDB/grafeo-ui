@@ -2,6 +2,75 @@
 
 All notable changes to @grafeo-db/ui, the shared React parts for the Grafeo apps.
 
+## [0.6.0] - 2026-12-21
+
+Kit, points and selection release: the graph views move to kosmeo-view 0.4.1, with lasso select, the path in 3D and place by location; grafeo 0.6.4's points and timestamps show in the results and the inspector, and in the forms where an app adds `"point"` to their `types` (grafeo marks the `$point` tag experimental, so its reading may change in a later 0.6.x); and new opt-in parts show and act on a multi-selection: a selection bar, a selection table with CSV download, the Inspector's summary of several items, a working set with expand, remove, keep only and one undo, and stage shortcuts listed in the help. Before upgrading: `highlight` now moves the camera to its matches, `onSelectMany`'s `by` can be `"lasso"`, the 3D view's arrow keys step between nodes, and kosmeo 0.4 places a `classic` layout's nodes elsewhere, so screenshot tests of a laid-out graph need new baselines. The package's selects are the kit's `Select` and its text fields listen to `input`, so tests pick an option with `chooseOption` or a click and fire `input`, not `change`; `ConfirmDialog` is now an `alertdialog`, found by that role, which a backdrop click no longer closes and which opens with focus on Cancel or on its typed-name field.
+
+### Added
+
+- **Entry points by function**: `@grafeo-db/ui/editor`, `/results`, `/inspector`, `/editing`, `/shell`, `/graph` and `/parts` export the parts by what they do. A name two entries export is one binding, and every import from the root keeps working.
+- **Two facades by environment**: `/app` is the root under a full app's name, and `/page` exports the results, the parts and the theme for a static or docs page, styled by `page.css` (every part but the shell, 6.4 KB gzipped against `style.css`'s 8.3 KB).
+- **Form parts**: `TextInput`, `NumberInput`, `Checkbox`, `CheckboxGroup`, `FileInput` and `FieldSet` join `Field` in `/parts`, on UI SDK and in the package's look. `NumberInput` keeps its text as typed (`52.3676`, `1.000`), and Up, Down, Page Up and Page Down step it on its `step`'s grid.
+- **The kit's `Select` is exported**: from `/parts` and the root, a button with a listbox; inside a `Field` the field's label names it and its error marks it.
+- **Point values show as places**: a grafeo 0.6.4 `$point` shows as the kit writes it (`52.3676, 4.9041`, `x 3, y -0.5`) in `ResultsTable`, `DataTable` and the `Inspector`. A list of points, Copy CSV and the JSON keep the tag.
+- **Points are typed in the forms that offer them**: `PropertiesForm`, `ModelCard` and `Inspector` take `types`, and with `"point"` a point is a system and a text field per coordinate, checked as grafeo reads it and written as its `$point` tag. Without it nothing changes, and a stored point stays a read-only map row.
+- **`readPoint` checks a point as grafeo reads one**: in `/editing`, with a message and the coordinate at fault for each refusal; `parseInput`, `valueType` and `valueText` read and write the `"point"` type.
+- **Place by location**: the root and `/graph` export the kit's `locationOf`, `pointOf`, `pointText`, `GraphPoint` and `PositionOf`, and `positionOf={locationOf}` on `GraphView`, `GraphView3D` or `GraphStage` draws nodes at their points, on a map in 2D and a globe in 3D. `/results` exports `pointOf` and `pointText`.
+- **Timestamps show as dates**: `{"$timestamp_us": n}` shows as ISO 8601 in UTC with every microsecond (`2026-12-20T11:46:43.123456Z`), and `$date`, `$datetime`, `$zoned_datetime`, `$time` and `$duration` as their text, in the same three parts. `temporalText` in `/results` gives that text for an app's `formatCell`.
+- **Grafeo's other tagged values show as text**: `$float` as its name (`NaN`, `Infinity`, `-Infinity`), `$decimal` as its digits, `$bytes` as `4 bytes` with the base64 in the title, `$term` as N-Triples writes it (`<http://example.org/a>`, `"Pomme"@fr`), `$gcounter` and `$pncounter` as their total and `$path` as `path (2 relationships)`, in `ResultsTable`, `DataTable` and the `Inspector`. Copy CSV and the JSON keep the tags.
+- **A working set holds what the graph shows**: `useWorkingSet(result, options)` in `/graph` gives the 2D and 3D views and the `Inspector` one selection, with `expand`, `remove`, `keepOnly`, `focus` ("Show neighbours only"), pins and one `undo`. In 2D no shown node moves and undo puts removed nodes back where they were; `onExpand` is the app's query, against the database the result came from.
+- **The selection bar**: `SelectionBar`, in the views' `tools`, shows "12 selected" with Expand, Query and Clear from two selected nodes, Undo named for the last change ("Undo remove"), and one polite status for every outcome.
+- **The selection table**: `SelectionTable`, a part the app places, lists the selected nodes and relationships in two tabs, sortable and filtered, with Download CSV, Keep only, Remove and Expand, all on the tabs' line from 760 px wide. A row opens its item in the `Inspector`, and Back returns to the row.
+- **The Inspector sums up a selection**: with `selection` and two or more items, its tab counts the nodes by label and the relationships by type within, out of and into the selection, with each numeric property's count, sum, minimum and maximum. A node's details take `onFocusNode`, `onExpand`, `onPin`, `onUnpin` and `onRemove`.
+- **The stage's keys**: `useStageShortcuts` adds B (box select), S (lasso select), L (labels), F (fit) and Escape (clear the selection) while the graph shows, never while typing, in a popover or under a dialog, and lists them for `ShortcutHelp`. `ShortcutHelp`'s `characterKeys` adds a switch that turns the single-key shortcuts off, after a reload too.
+- **Query parameters are typed in rows**: `QueryParameters` in `/editor` takes and gives a query's parameters as grafeo 0.6.4's JSON `params` (string, integer, float, boolean, null, point, timestamp and JSON rows), one line per row where the part is 600 px wide or more, a point's system and coordinates included. `paramsJson` writes the object with a bigint for an integer past 2^53, and `parseParamsJson` reads it, or a server's answer, back exactly.
+- **`DataTable` sorts and takes one Tab stop**: `sortable` puts a sort button with `aria-sort` in each header (numbers and bigints compared exactly, empty values last), `oneTabStop` makes the row buttons one Tab stop with Up, Down, Home and End, and `rowLimit` caps the rows.
+- **`nodesInPolygon` is exported**: from the root and `/graph`, beside `nodesInBox`, for an app's own lasso.
+- **`Dialog` takes `onSubmit`**: its body and footer are then one form, so Enter in a field and a footer button of `type="submit"` both submit.
+- **`Choice` takes `null` and an option `detail`**: `null` chooses none, for a field that holds a value no option has, and `detail` adds a second line, such as a backup's epoch and age.
+- **`QueryEditor` takes `onHistoryStep`**: Ctrl+Up or Cmd+Up calls it with `1` and Ctrl+Down or Cmd+Down with `-1`, ahead of the editor's own keys.
+- **`chooseOption` in `@grafeo-db/ui/testing`**: opens one of the package's selects and clicks an option by its name, for Testing Library tests.
+- **Lasso select in 2D**: with `onSelectMany`, `GraphView` and `GraphStage` show a Lasso select toggle above Box select, and `selectionMode` takes `"lasso"`. Escape cancels a lasso under way.
+- **A multi-selection reports its relationships**: `onSelectMany` gets a third argument, the relationships drawn between the selected nodes, each as its `id` or `[source, target]`.
+- **Ctrl+click and Cmd+click add to a selection**: as Shift+click does, in 2D and 3D; Cmd+click on macOS, Ctrl+click elsewhere.
+- **A search steps through its matches**: `highlightIndex` centres one match of `highlight`, and `onHighlightMatches` gives the matches' ids each time they change.
+- **The path draws in 3D**: `GraphView3D` takes `selectedIds`, `onSelectMany`, `directed` and `onFindPath` as `GraphView` does, and `GraphStage` lights the path there in place of its note.
+- **The 3D view names its nodes**: the node under the mouse says its name at any size, and on the canvas Home, End, Enter and Escape work as in 2D.
+- **`hide` takes several types**: `hide={{ node: ["City", "Place"], edge: "NEAR" }}` in 2.5D and 3D, and `onHideResult` also gives `hiddenTypes`.
+- **`print` draws four shapes**: under the `print` preset, the 8 category slots are circles, squares, triangles and diamonds in 2D, in the legend and on the details card. The style popover offers Triangle.
+
+### Changed
+
+- **`highlight` moves the camera to its matches**: the view frames them each time they change, zooming in up to 4 times past the fit, where the camera stayed put before.
+- **`onSelectMany`'s `by` can be `"lasso"`**: as can `selectionMode` and `onSelectionModeChange`'s mode. Code that handles only `"box"` and `"click"` needs a case for it.
+- **Arrow keys step between nodes in 3D**: they turned the view before; Shift with an arrow does that now.
+- **`hide` is dropped on layouts that refuse it**: `tree`, `radial` and the other structured layouts draw without layers instead of an error.
+- **Relationships through the hidden layer are solid and light**: in 2.5D and 3D, thinner than the rest and at half their alpha, instead of dashed.
+- **Graphs are laid out anew**: kosmeo 0.4 places a `classic` layout's nodes elsewhere than 0.3 did, and `hide: "auto"` picks the type that takes out the most nodes and relationships (Company in the demo's graph, where it was KNOWS).
+- **The package's selects are the kit's `Select`**: in `PropertiesForm`, `ModelCard`, `ImportPanel`, `VectorPanel` and `QueryEditor`'s language picker, a button with a listbox in place of a native select. Tests that call `selectOption` or `selectOptions` on them click the option instead, through `chooseOption` or the README's Playwright recipe.
+- **Text fields listen to `input`**: the forms', panels' and `ConfirmDialog`'s fields are `TextInput`, so a Testing Library test fires `input`, not `change`, to type into them.
+- **`ImportPanel`'s file is a `FileInput`**: it refuses a file the format's `accept` rules out, and its text is UI SDK's `Textarea`. Its label now names a button, so a test uploads to its `input[type="file"]`, with `pointerEventsCheck: 0` in user-event.
+- **`PropertyType` gains `"point"`**: an exhaustive switch over it needs a case.
+- **`ConfirmDialog` is an alert dialog**: tests find it by `role="alertdialog"`. It opens with focus on Cancel, or on its typed-name field, and a press on the backdrop no longer cancels it; `onCancel` runs on Cancel and Escape.
+- **`Dialog` runs on UI SDK**: same props and `.gu-dialog` classes, and a press that starts in a field and ends on the backdrop no longer closes it. Inside, it is a `div` with `role="dialog"` in the top layer, and the backdrop is `.gu-dialog-backdrop` in place of `::backdrop`.
+- **`Field` runs on UI SDK**: same props; a click on its label also focuses a `TextInput`, toggles a `Checkbox` or opens a `Select`, and the control keeps its place when an error appears, so typing goes on.
+- **A `Dialog` in jsdom needs `installDomShims`**: a `Dialog` or `ConfirmDialog` opens through the popover API, which jsdom lacks, so a unit test that finds one calls `installDomShims()` from `/testing` before it renders. The shims now also cover `CSS.supports`, which UI SDK's modal dialogs call.
+- **Vite's dev server needs no settings**: with kosmeo-view 0.4.1 it pre-bundles this package and kosmeo-view, starts the layout workers and serves `kosmeo_bg.wasm` as `application/wasm`, so the `optimizeDeps` lists the README asked for since 0.5.x can go.
+- **A bigint is written as a JSON number**: `toJson`, the JSON tab, Copy JSON and a list or map in Copy CSV and the tables write `9007199254740993`, where they wrote `"9007199254740993"`, so a copy reads back as the number the server sent.
+- **A results table brings neither CodeMirror nor graphology**: an app that imports `ResultsTable` without `QueryEditor` bundles 45 KB of gzipped JavaScript, down from 138 KB. The query languages are made when the editor first uses them, and the kit's parts come from `kosmeo-view/parts`.
+
+### Removed
+
+- **`ThemeProvider`'s `palettes`**: deprecated since 0.5.0; pass `preset` instead.
+
+### Fixed
+
+- **Negative numbers can be typed on iPhones**: a number value in `PropertiesForm` opens the full keyboard, as do a point's coordinates and a `NumberInput` that can go below 0, since iOS's decimal keypad has no minus.
+
+### Dependencies
+
+- **kosmeo-view 0.4.1** (requires `^0.4.1`): lasso select, the path in 3D, search steps, `print`'s shapes and the `kosmeo-view/parts` entry without the graph views, on kosmeo 0.4.
+
 ## [0.5.2] - 2026-12-09
 
 Patch release: a `GraphView` given its nodes after it mounts frames them again. Apps on 0.5.1 that show a `viewBox` graph after a start-up, as the Playground does, should upgrade.
