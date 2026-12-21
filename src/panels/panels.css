@@ -118,8 +118,11 @@
   gap: 2px;
   height: auto;
   min-height: var(--gu-density-compact-control);
+  min-width: 0;
   padding: 6px 10px;
   text-align: start;
+  /* In a narrow column the detail wraps, so the group never runs past a phone's edge */
+  white-space: normal;
 }
 
 .gu-choice-name {
