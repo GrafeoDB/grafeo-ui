@@ -366,7 +366,7 @@ describe("FileInput", () => {
         <FileInput value={null} onChange={() => {}} />
       </Field>,
     );
-    const trigger = screen.getByRole("button", { name: /^Schema/ });
+    const trigger = screen.getByRole("button", { name: "Schema Choose a file" });
     expect(trigger).toHaveAccessibleDescription("A JSON file.");
   });
 });

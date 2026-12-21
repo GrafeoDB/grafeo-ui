@@ -1,6 +1,6 @@
 import { FileInput as SdkFileInput, FileInputItemRemove, FileInputTrigger } from "@ui-sdk/react/file-input";
 import { Button } from "kosmeo-view/parts";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 
 export interface FileInputProps {
   /** The chosen file, or null for none. */
@@ -29,9 +29,11 @@ export interface FileInputProps {
  */
 export function FileInput({
   value, onChange, accept, name, disabled, required, buttonLabel = "Choose a file", placeholder = "No file chosen",
+  "aria-labelledby": labelledBy,
   ...trigger
 }: FileInputProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const textId = useId();
   return (
     <SdkFileInput
       className="gu-file"
@@ -42,8 +44,9 @@ export function FileInput({
       disabled={disabled}
       required={required}
     >
-      <FileInputTrigger {...trigger} ref={button} render={<Button size="sm" />}>
-        {buttonLabel}
+      {/* Named by a label, the button keeps its own text in its name too (WCAG 2.5.3, label in name) */}
+      <FileInputTrigger {...trigger} aria-labelledby={labelledBy && `${labelledBy} ${textId}`} ref={button} render={<Button size="sm" />}>
+        <span id={textId}>{buttonLabel}</span>
       </FileInputTrigger>
       <span className={value ? "gu-file-name" : "gu-file-name gu-file-none"}>{value ? value.name : placeholder}</span>
       {value && !disabled ? (
