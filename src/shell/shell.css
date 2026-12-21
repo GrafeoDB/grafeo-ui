@@ -736,6 +736,12 @@
   flex: none;
 }
 
+/* On the left the first item gives way: the state, which can be a long error, is cut before the language and model
+   after it */
+.gu-statusbar-group > .gu-status-item + .gu-status-item {
+  flex-shrink: 0;
+}
+
 /* A phone's bar is narrow: closer items leave the left ones more room */
 @media (max-width: 640px), (max-height: 500px) {
   .gu-statusbar,

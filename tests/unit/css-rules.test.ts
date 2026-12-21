@@ -129,6 +129,15 @@ describe("the shell's drawers", () => {
   });
 });
 
+describe("an error note's code block", () => {
+  it("keeps its columns: left-aligned, never wrapped, scrolling when wider than the note", () => {
+    const code = rule("gu-state-note-code");
+    expect(code).toMatch(/text-align:\s*left/);
+    expect(code).toMatch(/white-space:\s*pre;/);
+    expect(code).toMatch(/overflow-x:\s*auto/);
+  });
+});
+
 describe("the query tab rename field", () => {
   it("is styled at every width: its rules sit outside any media query", () => {
     const shell = readFileSync(path.join(src, "shell/shell.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
