@@ -11,11 +11,12 @@ describe("temporalText", () => {
     expect(temporalText({ $timestamp_us: 1797767203123456n })).toBe("2026-12-20T11:46:43.123456Z");
   });
 
-  it("before 1970, at it, with zero microseconds and on a leap day", () => {
+  it("before 1970, at it, on a whole second (no fraction) and on a leap day", () => {
     expect(temporalText({ $timestamp_us: -1 })).toBe("1969-12-31T23:59:59.999999Z");
-    expect(temporalText({ $timestamp_us: 0 })).toBe("1970-01-01T00:00:00.000000Z");
+    expect(temporalText({ $timestamp_us: 0 })).toBe("1970-01-01T00:00:00Z");
     expect(temporalText({ $timestamp_us: 1 })).toBe("1970-01-01T00:00:00.000001Z");
-    expect(temporalText({ $timestamp_us: -62135596800000000n })).toBe("0001-01-01T00:00:00.000000Z");
+    expect(temporalText({ $timestamp_us: -62135596800000000n })).toBe("0001-01-01T00:00:00Z");
+    expect(temporalText({ $timestamp_us: 1797767203000000 })).toBe("2026-12-20T11:46:43Z");
     expect(temporalText({ $timestamp_us: 951868799999999 })).toBe("2000-02-29T23:59:59.999999Z");
   });
 

@@ -55,13 +55,16 @@ function isoMicros(micros: bigint): string {
   const yearText = year >= 0 && year <= 9999 ? pad(year, 4) : `${year < 0 ? "-" : "+"}${pad(Math.abs(year), 6)}`;
   const seconds = Math.floor(ofDay / 1_000_000);
   const time = `${pad(Math.floor(seconds / 3600), 2)}:${pad(Math.floor(seconds / 60) % 60, 2)}:${pad(seconds % 60, 2)}`;
-  return `${yearText}-${pad(month, 2)}-${pad(day, 2)}T${time}.${pad(ofDay % 1_000_000, 6)}Z`;
+  // A whole second has no fraction
+  const fraction = ofDay % 1_000_000 === 0 ? "" : `.${pad(ofDay % 1_000_000, 6)}`;
+  return `${yearText}-${pad(month, 2)}-${pad(day, 2)}T${time}${fraction}Z`;
 }
 
 /**
  * A Grafeo temporal value's text, for a cell: `{ "$timestamp_us": n }` as ISO 8601 in UTC with every microsecond
- * (`2026-12-20T11:46:43.123456Z`, `n` a whole number or a bigint), and `$date`, `$datetime`, `$zoned_datetime`, `$time`
- * and `$duration` as the ISO text they hold. Undefined for any other value, so it passes as it is to `formatCell`.
+ * (`2026-12-20T11:46:43.123456Z`, a whole second without a fraction, `n` a whole number or a bigint), and `$date`,
+ * `$datetime`, `$zoned_datetime`, `$time` and `$duration` as the ISO text they hold. Undefined for any other value, so
+ * it passes as it is to `formatCell`.
  */
 export function temporalText(value: unknown): string | undefined {
   const tag = tagOf(value);

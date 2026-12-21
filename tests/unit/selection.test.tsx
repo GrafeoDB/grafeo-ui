@@ -270,6 +270,30 @@ describe("SelectionTable", () => {
     );
   });
 
+  it("the CSV holds what the table shows for a point, a timestamp and a decimal, not their tags", async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:selection";
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const at = { $point: { crs: "wgs-84", longitude: 4.9041, latitude: 52.3676 } };
+    const tagged: QueryResult = {
+      ...RESULT,
+      nodes: [{ id: "a", labels: ["Place"], properties: { at, since: { $timestamp_us: 1797767203000000 }, price: { $decimal: "12.50" } } }],
+      edges: [],
+    };
+    render(<Explorer result={tagged} />);
+    select(["a"]);
+    const shown = within(table().getAllByRole("row")[1]).getAllByRole("cell").map((cell) => cell.textContent);
+    fireEvent.click(table().getByRole("button", { name: "Download CSV" }));
+    const [, row] = (await blobs[0].text()).split("\r\n");
+    expect(row).toBe(toCsv(["x"], [shown.map((text) => text!)]).split("\r\n")[1]);
+    expect(row).not.toContain("$");
+    expect(row).toContain("2026-12-20T11:46:43Z");
+  });
+
   it("names its actions with the selection's count", () => {
     const expand = vi.fn(async () => null);
     render(<Explorer onExpand={expand} />);
