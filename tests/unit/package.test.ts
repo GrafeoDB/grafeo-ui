@@ -67,7 +67,9 @@ describe("package contents", () => {
       env: { ...process.env, NODE_ENV: "production" },
     });
     // The tarball is built from dist/ (prepack builds it on publish): build it when a fresh checkout has none
-    if (!existsSync(path.join(root, "dist/index.js"))) execSync("npm run build", { cwd: root, stdio: "ignore" });
+    if (!existsSync(path.join(root, "dist/index.js"))) {
+      execSync("npm run build", { cwd: root, stdio: "ignore", env: { ...process.env, NODE_ENV: "production" } });
+    }
     const out = execSync("npm pack --dry-run --json --ignore-scripts", { cwd: root, encoding: "utf8" });
     files = JSON.parse(out)[0].files.map((f: { path: string }) => f.path.replace(/\\/g, "/"));
   }, 120_000);
