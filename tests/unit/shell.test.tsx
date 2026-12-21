@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AppShell, CategoryProvider, EMPTY_NOTE, Fold, FORBIDDEN_NOTE, NodePopover, QueryTabs, ResultsPanel, Sidebar, SidebarItem, SidebarList, SidebarSection, StatusBar, StatusItem,
+  AppShell, CategoryProvider, EMPTY_NOTE, Fold, FORBIDDEN_NOTE, NodePopover, QueryEditor, QueryTabs, ResultsPanel, Sidebar, SidebarItem, SidebarList, SidebarSection, StatusBar, StatusItem,
   ThemeProvider, TopBar, UNAUTHENTICATED_NOTE, type AppShellProps, type QueryTab,
 } from "../../src/index.js";
 
@@ -584,10 +584,11 @@ describe("QueryTabs", () => {
     function Host({ tabs }: { tabs: QueryTab[] }) {
       return <QueryTabs tabs={tabs} activeId="t1" onSelect={() => {}} onClose={() => {}} onAdd={() => {}} onRename={() => {}} />;
     }
-    /** The strip at (100, 10) with its tablist 500 wide, and the routes tab 92 by 40 at (260, 10). */
+    /** The strip at (100, 10) with its scrolling part 500 wide, and the routes tab 92 by 40 at (260, 10). */
     function layout() {
       const tab = screen.getByRole("tab", { name: /routes/ });
-      const list = screen.getByRole("tablist");
+      // The part of the strip that scrolls: the tablist and the close buttons beside it
+      const list = screen.getByRole("tablist").parentElement!;
       at(list.closest(".gu-query-tabs")!, 100, 10, 600, 40);
       at(list, 100, 10, 500, 40);
       at(tab, 260, 10, 92, 40);
@@ -595,16 +596,16 @@ describe("QueryTabs", () => {
     }
     const clip = (field: HTMLElement) => field.parentElement!;
 
-    it("sits outside the tablist, over its tab's box, clipped to the tablist; the tab stays in the strip", async () => {
+    it("sits outside the tablist, over its tab's box, clipped to the scrolling strip; the tab stays in the strip", async () => {
       const user = userEvent.setup();
       render(<Host tabs={TABS} />);
       const { tab, list } = layout();
       await user.dblClick(tab);
       const field = screen.getByRole("textbox", { name: "Rename routes" });
       expect(list.contains(field)).toBe(false);
-      // Only tabs (and their close buttons) in the tablist, all three still there
+      // Only tabs in the tablist, all three still there
       expect(screen.getAllByRole("tab")).toHaveLength(3);
-      // The clip covers the tablist, so a tab scrolled half out of the strip shows half a field
+      // The clip covers the scrolling strip, so a tab scrolled half out of it shows half a field
       expect(clip(field)).toHaveClass("gu-query-tab-rename");
       expect(clip(field)).toHaveStyle({ left: "0px", top: "0px", width: "500px", height: "40px" });
       expect(field).toHaveStyle({ left: "160px", top: "0px", width: "92px", height: "40px" });
@@ -665,12 +666,16 @@ describe("QueryTabs", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("each tab has a named close button, out of the tab order (Delete closes from the keyboard)", async () => {
+  it("each tab has a named close button, outside the tablist and the tab order (Delete closes from the keyboard)", async () => {
     const onClose = vi.fn();
     render(<QueryTabs tabs={TABS} activeId="t1" onSelect={() => {}} onClose={onClose} onAdd={() => {}} />);
     const close = screen.getByRole("button", { name: "Close tab routes" });
     expect(close).not.toHaveAttribute("aria-hidden");
     expect(close.tabIndex).toBe(-1);
+    // A tablist holds tabs only (ARIA's required children): no button, no wrapper around a tab
+    const list = screen.getByRole("tablist");
+    expect(list.contains(close)).toBe(false);
+    expect([...list.children].map((el) => el.getAttribute("role"))).toEqual(["tab", "tab", "tab"]);
     await userEvent.click(close);
     expect(onClose).toHaveBeenCalledWith("t3");
   });
@@ -680,6 +685,65 @@ describe("QueryTabs", () => {
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "false", "false"]);
     expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1]);
+  });
+});
+
+describe("the workbench's tabs and editor", () => {
+  /** The tabs in the top bar and one editor for the active tab, as the Studio places them, with a sidebar to focus. */
+  function Workbench({ onRun, page }: { onRun(): void; page?: boolean }) {
+    const [tabs, setTabs] = useState(TABS);
+    const [active, setActive] = useState("t1");
+    const [text, setText] = useState("MATCH (n) RETURN n");
+    const add = () => {
+      const id = `t${tabs.length + 1}`;
+      setTabs([...tabs, { id, name: "new", language: "gql" }]);
+      setActive(id);
+      setText("");
+    };
+    return (
+      <ThemeProvider>
+        <AppShell
+          variant="workbench"
+          top={<TopBar appName="Studio" tabs={<QueryTabs tabs={tabs} activeId={active} onSelect={setActive} onClose={() => {}} onAdd={add} />} />}
+          sidebar={<Sidebar><SidebarSection title="Server"><SidebarItem label="Databases" /></SidebarSection></Sidebar>}
+          editor={<QueryEditor value={text} onChange={setText} language="gql" onRun={onRun} />}
+          main={<p>graph</p>}
+          page={page ? <p>databases page</p> : undefined}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  it("a new tab from + sends focus to the editor, so typing writes its query", async () => {
+    const user = userEvent.setup();
+    render(<Workbench onRun={() => {}} />);
+    await user.click(screen.getByRole("button", { name: "New query tab" }));
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getByRole("textbox", { name: "Query editor" })).toHaveFocus();
+    // A Space typed now is the query's, not another tab
+    await user.keyboard(" ");
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+  });
+
+  it("Ctrl+Enter or Cmd+Enter runs the query from anywhere in the shell, once, and not under a page", async () => {
+    const user = userEvent.setup();
+    const onRun = vi.fn();
+    const { rerender } = render(<Workbench onRun={onRun} />);
+    screen.getByRole("button", { name: "Databases" }).focus();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(onRun).toHaveBeenCalledTimes(1);
+    screen.getAllByRole("tab")[1].focus();
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    expect(onRun).toHaveBeenCalledTimes(2);
+    // In the editor its own key runs it, once
+    screen.getByRole("textbox", { name: "Query editor" }).focus();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(onRun).toHaveBeenCalledTimes(3);
+    // A page over the work areas: the editor is away, and the key is the page's
+    rerender(<Workbench onRun={onRun} page />);
+    screen.getByRole("button", { name: "Databases" }).focus();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(onRun).toHaveBeenCalledTimes(3);
   });
 });
 

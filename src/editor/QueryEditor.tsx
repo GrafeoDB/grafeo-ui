@@ -4,7 +4,7 @@ import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers,
 } from "@codemirror/view";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { selectAllInput } from "./select-all-input.js";
 import {
   DATABASE_PREFIX, EXPLAIN_LABEL, LANGUAGE_LABEL, QUERY_EDITOR_NAME, RUN_LABEL, RUNNING_LABEL, SAVE_LABEL,
@@ -14,6 +14,7 @@ import { grafeoEditorTheme } from "./grafeo-theme.js";
 import { getLanguageExtension, LANGUAGES, type LanguageId } from "./language-modes.js";
 import { isApple, type PlatformHints } from "./platform.js";
 import { isSlotContent } from "../page/slot.js";
+import { ShellRootContext } from "../shell/context.js";
 
 export interface QueryEditorProps {
   value: string;
@@ -111,6 +112,21 @@ export function QueryEditor({
       extensions: [...extensions.current!, languageSlot.current.of(getLanguageExtension(shownLanguage.current))],
     });
   }
+
+  // In an AppShell, Ctrl+Enter or Cmd+Enter runs the query from anywhere in the shell, as the editor's own key does,
+  // while the editor shows (not under a page); a key a part handled is left to it
+  const root = useContext(ShellRootContext);
+  useEffect(() => {
+    if (!root) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented) return;
+      if (!host.current || host.current.closest("[hidden], [inert]")) return;
+      event.preventDefault();
+      if (!latest.current.running) latest.current.onRun();
+    };
+    root.addEventListener("keydown", onKey);
+    return () => root.removeEventListener("keydown", onKey);
+  }, [root]);
 
   useEffect(() => {
     const v = view.current;

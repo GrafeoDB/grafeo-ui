@@ -1073,8 +1073,10 @@ test.describe("phone shell", () => {
     await page.goto("/?part=workbench&phonetabs=1");
     const list = page.getByRole("tablist", { name: "Query tabs" });
     for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "New query tab" }).click();
+    // The strip that scrolls the tablist and its close buttons
     const strip = () =>
-      list.evaluate((el) => {
+      list.evaluate((tablist) => {
+        const el = tablist.parentElement!;
         const style = getComputedStyle(el);
         const box = el.getBoundingClientRect();
         const selected = el.querySelector('[role="tab"][aria-selected="true"]')!.getBoundingClientRect();
