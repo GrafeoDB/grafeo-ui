@@ -35,10 +35,10 @@ On Windows, run Vitest from PowerShell or cmd. From Git Bash the drive letter's 
 
 ## The README screenshots
 
-README images load from the published package through jsDelivr, so each version's npm page shows that version's pictures: `https://cdn.jsdelivr.net/npm/@grafeo-db/ui@<version>/docs/…`. For a release:
+The README's screenshots load from the published package through jsDelivr, so each version's npm page shows that version's pictures: `https://cdn.jsdelivr.net/npm/@grafeo-db/ui@<version>/docs/…`. The banner (`docs/header-*.svg`) loads from the `main` branch, so a new look shows without a release. For a release:
 
 1. Copy `tests/e2e/__screenshots__/workbench-{dark,light}-desktop-linux.png` to `docs/workbench-{dark,light}.png` when the workbench look changed.
-2. Set the version in the README's image URLs to the new `package.json` version; `tests/unit/package.test.ts` fails until they match.
+2. Set the version in the README's screenshot URLs to the new `package.json` version; `tests/unit/package.test.ts` fails until they match.
 
 ## What goes public
 
@@ -49,7 +49,7 @@ The tarball holds `dist/`, `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE` and `
 A version tag publishes to npm through `.github/workflows/release.yml`, using npm trusted publishing: no token, with provenance. The `npm` GitHub environment admits only `v*` tags and has no approval step, so push a tag only when releasing.
 
 1. The build bundles the installed kosmeo into the layout workers, so release with the kosmeo the package depends on, from npm: after a kosmeo release, `npm install` (to refresh the lock), rebuild and run the checks. Never release from a tree with a local kosmeo tarball installed.
-2. Set `version` in `package.json`, date the CHANGELOG heading (`## [<version>] - YYYY-MM-DD`), and point the README image URLs at the new version.
+2. Set `version` in `package.json`, date the CHANGELOG heading (`## [<version>] - YYYY-MM-DD`), and point the README screenshot URLs at the new version.
 3. Merge to `main`, then `git tag v<version> && git push origin v<version>`.
 4. The workflow checks that the tag matches `package.json`, runs lint and tests, and publishes with `scripts/npm-publish.sh`. A version already on npm is skipped, and a prerelease goes out under `next`.
 
