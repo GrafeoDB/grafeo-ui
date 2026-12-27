@@ -376,12 +376,17 @@ describe("public text", () => {
     expect(named).toEqual([]);
   });
 
-  it("README images load from the published package at this version", () => {
+  it("the README banner loads from main, its other images from the published package at this version", () => {
     const images = [...readme.matchAll(/(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]);
     expect(images.length).toBeGreaterThan(0);
     // jsDelivr serves the published tarball's files, so each version's page shows that version's pictures
     const base = `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}/docs/`;
-    for (const url of images) expect(url.startsWith(base), url).toBe(true);
+    const banner = "https://raw.githubusercontent.com/GrafeoDB/grafeo-ui/main/docs/header-";
+    const [banners, others] = [images.filter((u) => u.includes("/header-")), images.filter((u) => !u.includes("/header-"))];
+    expect(banners).toHaveLength(4);
+    for (const url of banners) expect(url.startsWith(banner), url).toBe(true);
+    expect(others.length).toBeGreaterThan(0);
+    for (const url of others) expect(url.startsWith(base), url).toBe(true);
   });
 
   it("the CHANGELOG has a heading for this version, open or dated, without em dashes", () => {

@@ -1,8 +1,8 @@
 <picture>
-  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-narrow-dark.svg">
-  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-dark.svg">
-  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://cdn.jsdelivr.net/npm/@grafeo-db/ui@0.6.1/docs/header-light.svg" width="100%">
+  <source media="(max-width: 556px) and (prefers-color-scheme: dark), (min-width: 768px) and (max-width: 844px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/GrafeoDB/grafeo-ui/main/docs/header-narrow-dark.svg">
+  <source media="(max-width: 556px), (min-width: 768px) and (max-width: 844px)" srcset="https://raw.githubusercontent.com/GrafeoDB/grafeo-ui/main/docs/header-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/GrafeoDB/grafeo-ui/main/docs/header-dark.svg">
+  <img alt="@grafeo-db/ui: The Grafeo apps' parts: the workbench, the query editor and the graph in 2D and 3D." src="https://raw.githubusercontent.com/GrafeoDB/grafeo-ui/main/docs/header-light.svg" width="100%">
 </picture>
 
 [![CI](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/GrafeoDB/grafeo-ui/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
